@@ -1,0 +1,58 @@
+:root { color-scheme: light; font-family: "Segoe UI", sans-serif; color: #182d32; background: #f3f5f1; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1120px; margin: auto; padding: 48px 28px 24px; }
+.eyebrow, .step { font-size: .72rem; font-weight: 700; letter-spacing: .12em; }
+.eyebrow { color: #38654a; }
+h1 { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.12; letter-spacing: -.04em; margin: 20px 0 16px; }
+h1 span { color: #4e7060; }
+header p { color: #536362; margin-bottom: 26px; }
+.notice { background: #e6ecdf; border-left: 3px solid #618348; padding: 16px 20px; font-size: .9rem; line-height: 1.6; margin-bottom: 26px; border-radius: 6px; }
+.layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.controls, .results { display: grid; gap: 20px; min-width: 0; }
+.panel { padding: 26px; border: 1px solid #dce2d8; border-radius: 14px; background: white; }
+.step { color: #667572; }
+h2 { font-size: 1.18rem; margin: 12px 0 20px; letter-spacing: -.02em; }
+label { display: block; font-weight: 600; font-size: .88rem; margin: 18px 0 8px; }
+input { width: 100%; border: 1px solid #adbeb4; border-radius: 7px; padding: 13px; font: inherit; background: #fafcf9; color: inherit; }
+button { display: block; border: 1px solid #254f3e; border-radius: 7px; background: #254f3e; color: white; padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; margin-top: 16px; width: 100%; }
+button:hover { background: #17382b; }
+button span { float: right; }
+.secondary { color: #254f3e; background: white; }
+.secondary:hover { background: #eef3eb; }
+button:disabled { opacity: .55; cursor: wait; }
+:focus-visible { outline: 3px solid #b17c23; outline-offset: 3px; }
+small { display: block; margin-top: 8px; color: #536362; line-height: 1.5; }
+.actions { display: flex; gap: 12px; }
+.balance-card { border-radius: 14px; background: #183e32; color: #f1f4e9; padding: 28px; }
+.balance-card .step { color: #becdbb; }
+.balance-card h2 { font-weight: 400; font-size: .95rem; margin-bottom: 12px; }
+.balance { font-size: clamp(1.3rem, 3vw, 2.25rem); margin: 0; font-weight: 650; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.currency { font-size: .9rem; color: #c6d4bd; }
+#nome-conta { margin-bottom: 0; color: #c6d4bd; overflow-wrap: anywhere; }
+.response-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.response-heading h2 { margin: 0; }
+.badge { border-radius: 16px; background: #eef3eb; padding: 6px 10px; font-size: .75rem; white-space: nowrap; }
+#mensagem { font-size: .9rem; line-height: 1.5; }
+pre { background: #f2f5f0; border-radius: 8px; padding: 16px; font-size: .8rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow: auto; }
+.walkthrough { padding: 0 8px; color: #4b5e55; font-size: .9rem; }
+.walkthrough h2 { font-size: .95rem; margin-bottom: 8px; }
+ol { padding-left: 22px; line-height: 1.8; }
+code { font-weight: 600; }
+footer { border-top: 1px solid #dce2d8; margin-top: 32px; padding-top: 20px; font-size: .8rem; color: #617268; }
+@media (max-width: 720px) { main { padding: 28px 18px; } .layout { grid-template-columns: 1fr; } .panel { padding: 22px; } }
+/* Extrato: preservar dígitos e permitir leitura em telas pequenas. */
+.extrato-scroll { overflow-x: auto; margin-top: 1rem; }
+.extrato-panel table { width: 100%; border-collapse: collapse; text-align: left; font-size: .85rem; }
+.extrato-panel th, .extrato-panel td { padding: .75rem .5rem; border-bottom: 1px solid #cbd5e1; vertical-align: top; }
+.extrato-panel td { overflow-wrap: anywhere; min-width: 6rem; }
+.extrato-panel caption { text-align: left; padding: .5rem; }
+.extrato-panel [hidden] { display: none; }
+.extrato-panel .actions { flex-wrap: wrap; }
+
+#lista-contas { list-style: none; padding: 0; }
+#lista-contas li { padding: 1rem 0; border-bottom: 1px solid #ddd; overflow-wrap: anywhere; }
+#lista-contas strong { display: block; }
+#lista-contas details { margin: .5rem 0; }
+#lista-contas summary { cursor: pointer; }
+#lista-contas button { width: auto; }

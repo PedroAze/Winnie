@@ -26,3 +26,40 @@ packages/
 *.log
 *.tmp
 *.temp
+
+# Test results
+TestResults/
+*.trx
+.DS_Store
+Thumbs.db
+*.swp
+
+# Python browser tooling
+__pycache__/
+*.pyc
+.venv/
+
+# Assistente: segredos e armazenamento privado
+**/keyring/
+**/secrets/
+*.keystore
+*.jks
+*.pfx
+*.p12
+*.key
+*.sqlite
+*.sqlite-*
+*.db3
+*.db3-*
+*.apk
+*.aab
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+.env
+.env.*
+**/private-payloads/
+
+# Ferramentas e dados locais de desenvolvimento
+.local/

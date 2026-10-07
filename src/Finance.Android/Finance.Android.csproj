@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <!-- APK completo para instalar via adb sem depender do deploy da IDE. -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>br.com.finance.assistente</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <!--
+      Enables trim analyzers and full trimming during Release mode.
+      To learn more, see: https://learn.microsoft.com/dotnet/core/deploying/trimming/trimming-options#trimming-granularity
+    -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Finance.Mobile.Core/Finance.Mobile.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' And Exists('../../.local/https_local.cer')">
+    <AndroidResource Remove="Resources/xml/network_security_config.xml" />
+    <AndroidResource Include="../../.local/network_security_config.xml" Link="Resources/xml/network_security_config.xml" />
+    <AndroidResource Include="../../.local/https_local.cer" Link="Resources/raw/https_local.cer" />
+  </ItemGroup>
+</Project>

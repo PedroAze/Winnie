@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "Finance.sln",
+    "projects": [
+      "src\\Finance.Api\\Finance.Api.csproj",
+      "src\\Finance.Domain\\Finance.Domain.csproj",
+      "src\\Finance.Infrastructure\\Finance.Infrastructure.csproj",
+      "src\\Finance.Mobile.Core\\Finance.Mobile.Core.csproj",
+      "tests\\Finance.Api.Tests\\Finance.Api.Tests.csproj",
+      "tests\\Finance.Domain.Tests\\Finance.Domain.Tests.csproj",
+      "tests\\Finance.Mobile.Core.Tests\\Finance.Mobile.Core.Tests.csproj"
+    ]
+  }
+}

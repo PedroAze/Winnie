@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="FinanceTheme" parent="android:style/Theme.Material.Light">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:colorAccent">#006456</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowBackground">#F5F8F7</item>
+    <item name="android:colorPrimary">#006456</item>
+    <item name="android:colorPrimaryDark">#F5F8F7</item>
+  </style>
+</resources>

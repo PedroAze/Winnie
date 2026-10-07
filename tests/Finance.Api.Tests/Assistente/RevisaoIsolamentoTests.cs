@@ -1,0 +1,201 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Finance.Domain.Assistente;
+using Finance.Infrastructure.Assistente;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.Net;
+namespace Finance.Api.Tests.Assistente;
+
+public class RevisaoIsolamentoTests
+{
+    [Theory]
+    [InlineData("/api/assistente/pendencias")]
+    [InlineData("/api/assistente/pendencias/11111111-1111-1111-1111-111111111111")]
+    [InlineData("/api/assistente/movimentacoes/11111111-1111-1111-1111-111111111111")]
+    public async Task RevisaoExigeAutenticacao(string rota)
+    {
+        using var banco = new AssistenteFixture();
+        using var api = new ApiAssistenteCenario(banco);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.Client.GetAsync(rota)).StatusCode);
+    }
+
+    private static object Dados(string valor = "12.34", string data = "2026-10-03") => new { valor, moeda = "BRL", tipo = "saida", data, categoria = "alimentacao", fonte = "Mercado", descricao = "Compra de teste" };
+
+    private static async Task<Guid> Semear(ApiAssistenteCenario api, AssistenteFixture banco, PessoaTeste pessoa)
+    {
+        await using var db = banco.Context();
+        var idPessoa = (await db.Users.SingleAsync(x => x.Email == pessoa.Email)).Id;
+        var instalacao = new Instalacao(Guid.NewGuid(), idPessoa);
+        var obs = new Observacao(Guid.NewGuid(), idPessoa, instalacao.Id, Guid.NewGuid(), "bradesco", "fixture.sintetica", banco.Relogio.GetUtcNow(), banco.Relogio.GetUtcNow(), Guid.NewGuid().ToString("N"));
+        obs.AguardarRevisao("formato_nao_validado");
+        db.Instalacoes.Add(instalacao); db.Observacoes.Add(obs);
+        using var scope = api.Factory.Services.CreateScope();
+        var protecao = scope.ServiceProvider.GetRequiredService<ProtecaoObservacoes>();
+        db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue = protecao.Proteger(idPessoa, obs.Id, "EVIDENCIA_SINTETICA");
+        await db.SaveChangesAsync();
+        return obs.Id;
+    }
+
+    private static async Task<HttpResponseMessage> Enviar(HttpClient client, HttpMethod method, string url, object? dados = null, string? etag = null)
+    {
+        using var request = new HttpRequestMessage(method, url);
+        if (dados is not null) request.Content = JsonContent.Create(dados);
+        if (etag is not null) request.Headers.TryAddWithoutValidation("If-Match", etag);
+        return await client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task DuasPessoasNaoLeemNemAlteramDadosAlheios()
+    {
+        using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
+        using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        using var bia = await api.PrepararPessoa(banco.PessoaB, banco, "Bia");
+        var id = await Semear(api, banco, banco.PessoaA);
+        var antes = await ana.GetAsync($"/api/assistente/pendencias/{id}");
+        var etag = antes.Headers.ETag!.ToString();
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistente/pendencias/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Delete, $"/api/assistente/pendencias/{id}", etag: etag)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag)).StatusCode);
+        var depois = await ana.GetAsync($"/api/assistente/pendencias/{id}");
+        Assert.Equal(etag, depois.Headers.ETag!.ToString());
+        Assert.Equal(await antes.Content.ReadAsStringAsync(), await depois.Content.ReadAsStringAsync());
+        var lista = await bia.GetFromJsonAsync<JsonElement>("/api/assistente/pendencias");
+        Assert.Equal(0, lista.GetProperty("itens").GetArrayLength());
+        var confirmado = await Enviar(ana, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag);
+        Assert.Equal(HttpStatusCode.OK, confirmado.StatusCode);
+        var m = await confirmado.Content.ReadFromJsonAsync<JsonElement>();
+        var mid = m.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistente/movimentacoes/{mid}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Put, $"/api/assistente/movimentacoes/{mid}", Dados("200"), confirmado.Headers.ETag!.ToString())).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Delete, $"/api/assistente/movimentacoes/{mid}", etag: confirmado.Headers.ETag!.ToString())).StatusCode);
+        var proprio = await ana.GetFromJsonAsync<JsonElement>($"/api/assistente/movimentacoes/{mid}");
+        Assert.Equal("12.34", proprio.GetProperty("valor").GetString());
+    }
+
+    [Fact]
+    public async Task RevisaoRejeitaInvalidosEConflitoSemMutarELimpaEvidencia()
+    {
+        using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
+        using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var id = await Semear(api, banco, banco.PessoaA);
+        var consulta = await client.GetAsync($"/api/assistente/pendencias/{id}");
+        var etag = consulta.Headers.ETag!.ToString();
+        Assert.Equal((HttpStatusCode)428, (await Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados())).StatusCode);
+        foreach (var valor in new[] { "0", "-1", "0.001", "79228162514264337593543950335.01", "1e2" })
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(valor), etag)).StatusCode);
+        var intacto = await client.GetAsync($"/api/assistente/pendencias/{id}");
+        Assert.Equal(etag, intacto.Headers.ETag!.ToString());
+        Assert.Equal(await consulta.Content.ReadAsStringAsync(), await intacto.Content.ReadAsStringAsync());
+        var resposta = await Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag);
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var movimento = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        var mid = movimento.GetProperty("id").GetGuid();
+        var versaoInicial = resposta.Headers.ETag!.ToString();
+        var corrigido = await Enviar(client, HttpMethod.Put, $"/api/assistente/movimentacoes/{mid}", Dados("10", "2026-09-30"), versaoInicial);
+        Assert.Equal(HttpStatusCode.OK, corrigido.StatusCode);
+        Assert.NotEqual(versaoInicial, corrigido.Headers.ETag!.ToString());
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Enviar(client, HttpMethod.Put, $"/api/assistente/movimentacoes/{mid}", Dados("999"), versaoInicial)).StatusCode);
+        await using (var db = banco.Context())
+        {
+            var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync(x => x.Id == id);
+            Assert.Null(db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue);
+            var salvo = await db.Movimentacoes.IgnoreQueryFilters().SingleAsync();
+            Assert.Equal(10m, salvo.Dominio().Valor);
+            Assert.Equal(new DateOnly(2026, 9, 30), salvo.Data);
+        }
+        Assert.Equal(HttpStatusCode.NoContent, (await Enviar(client, HttpMethod.Delete, $"/api/assistente/movimentacoes/{mid}", etag: corrigido.Headers.ETag!.ToString())).StatusCode);
+        await using var depois = banco.Context();
+        Assert.Empty(await depois.Movimentacoes.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal("excluida", (await depois.Observacoes.IgnoreQueryFilters().SingleAsync()).Estado);
+    }
+
+    [Fact]
+    public async Task ExpiracaoImpedeConfirmacaoEApagaTexto()
+    {
+        using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
+        using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var id = await Semear(api, banco, banco.PessoaA);
+        banco.Relogio.Avancar(TimeSpan.FromDays(30));
+        using var renovado = await api.Entrar(banco.PessoaA);
+        Assert.Equal(HttpStatusCode.Gone, (await renovado.GetAsync($"/api/assistente/pendencias/{id}")).StatusCode);
+        await using var db = banco.Context();
+        var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal("expirada", obs.Estado);
+        Assert.Null(db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue);
+        Assert.Empty(await db.Movimentacoes.IgnoreQueryFilters().ToListAsync());
+    }
+
+    [Fact]
+    public async Task DuasConfirmacoesConcorrentesNaoCriamDuasMovimentacoes()
+    {
+        using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
+        using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var id = await Semear(api, banco, banco.PessoaA);
+        var consulta = await client.GetAsync($"/api/assistente/pendencias/{id}");
+        var etag = consulta.Headers.ETag!.ToString();
+        var respostas = await Task.WhenAll(
+            Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag),
+            Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag));
+        Assert.Single(respostas, x => x.StatusCode == HttpStatusCode.OK);
+        Assert.All(respostas.Where(x => x.StatusCode != HttpStatusCode.OK), x => Assert.Contains(x.StatusCode, new[] { HttpStatusCode.PreconditionFailed, HttpStatusCode.NotFound }));
+        await using var db = banco.Context();
+        Assert.Single(await db.Movimentacoes.IgnoreQueryFilters().ToListAsync());
+    }
+
+    [Fact]
+    public async Task DescartarRemoveTextoENaoCriaRegistro()
+    {
+        using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
+        using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var id = await Semear(api, banco, banco.PessoaA);
+        var consulta = await client.GetAsync($"/api/assistente/pendencias/{id}");
+        Assert.Equal(HttpStatusCode.NoContent, (await Enviar(client, HttpMethod.Delete, $"/api/assistente/pendencias/{id}", etag: consulta.Headers.ETag!.ToString())).StatusCode);
+        await using var db = banco.Context();
+        var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal("descartada", obs.Estado);
+        Assert.Null(db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue);
+        Assert.Empty(await db.Movimentacoes.IgnoreQueryFilters().ToListAsync());
+    }
+
+    [Fact]
+    public async Task ManutencaoExpiraTextoSemDependerDeConsultaDaPessoa()
+    {
+        using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
+        using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        await Semear(api, banco, banco.PessoaA);
+        banco.Relogio.Avancar(TimeSpan.FromDays(30));
+        var service = api.Factory.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<ExpiracaoPendenciasService>().Single();
+        Assert.Equal(1, await service.ExpirarLote(CancellationToken.None));
+        await using var db = banco.Context();
+        var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal("expirada", obs.Estado);
+        Assert.Null(db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue);
+    }
+
+    [Fact]
+    public async Task PerdaDeChaveNaoApagaNemReinterpretaEvidencia()
+    {
+        using var banco = new AssistenteFixture();
+        Guid id;
+        string textoProtegido;
+        using (var api = new ApiAssistenteCenario(banco))
+        {
+            using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+            id = await Semear(api, banco, banco.PessoaA);
+            await using var db = banco.Context();
+            var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync();
+            textoProtegido = db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue!;
+            Assert.DoesNotContain("EVIDENCIA_SINTETICA", textoProtegido);
+        } // A fixture remove o keyring temporario deste host.
+        using var semChave = new ApiAssistenteCenario(banco);
+        using var novoLogin = await semChave.Entrar(banco.PessoaA);
+        var response = await novoLogin.GetAsync($"/api/assistente/pendencias/{id}");
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.DoesNotContain("EVIDENCIA_SINTETICA", await response.Content.ReadAsStringAsync());
+        await using var intacto = banco.Context();
+        var registro = await intacto.Observacoes.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal("pendente", registro.Estado);
+        Assert.Equal(textoProtegido, intacto.Entry(registro).Property<string?>("TextoProtegido").CurrentValue);
+    }
+}

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <!-- APK completo para instalar via adb sem depender do deploy da IDE. -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>br.com.finance.assistente.tests</ApplicationId>
+    <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="AberturaInstrumentation.cs" />
+    <AndroidJavaSource Include="InstrumentacaoNativa.java" />
+  </ItemGroup>
+</Project>
