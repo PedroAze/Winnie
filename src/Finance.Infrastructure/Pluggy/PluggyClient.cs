@@ -21,7 +21,7 @@ public sealed class PluggyClient(
         string? clientUserId,
         CancellationToken cancellationToken)
     {
-        var response = await SendWithAuthenticationAsync(
+        using var response = await SendWithAuthenticationAsync(
             () => new HttpRequestMessage(HttpMethod.Post, "connect_token")
             {
                 Content = JsonContent.Create(new
@@ -40,7 +40,7 @@ public sealed class PluggyClient(
 
     public async Task<PluggyItemsResponse> ListItemsAsync(CancellationToken cancellationToken)
     {
-        var response = await SendWithAuthenticationAsync(
+        using var response = await SendWithAuthenticationAsync(
             () => new HttpRequestMessage(HttpMethod.Get, "items"),
             cancellationToken);
 
@@ -58,7 +58,7 @@ public sealed class PluggyClient(
         if (string.IsNullOrWhiteSpace(itemId))
             throw new ArgumentException("O identificador do Item é obrigatório.", nameof(itemId));
 
-        var response = await SendWithAuthenticationAsync(
+        using var response = await SendWithAuthenticationAsync(
             () => new HttpRequestMessage(
                 HttpMethod.Get,
                 $"items/{Uri.EscapeDataString(itemId.Trim())}"),
@@ -78,7 +78,7 @@ public sealed class PluggyClient(
         if (string.IsNullOrWhiteSpace(itemId))
             throw new ArgumentException("O identificador do Item é obrigatório.", nameof(itemId));
 
-        var response = await SendWithAuthenticationAsync(
+        using var response = await SendWithAuthenticationAsync(
             () => new HttpRequestMessage(
                 HttpMethod.Get,
                 $"accounts?itemId={Uri.EscapeDataString(itemId.Trim())}"),
@@ -103,7 +103,7 @@ public sealed class PluggyClient(
         if (!string.IsNullOrWhiteSpace(cursor))
             query += $"&cursor={Uri.EscapeDataString(cursor)}";
 
-        var response = await SendWithAuthenticationAsync(
+        using var response = await SendWithAuthenticationAsync(
             () => new HttpRequestMessage(HttpMethod.Get, $"v2/transactions?{query}"),
             cancellationToken);
 
@@ -194,17 +194,16 @@ public sealed class PluggyClient(
         logger.LogWarning("A API Key temporaria da Pluggy foi invalidada após resposta 401.");
     }
 
-    private static async Task<PluggyDependencyException> CreateDependencyExceptionAsync(
+    private static Task<PluggyDependencyException> CreateDependencyExceptionAsync(
         HttpResponseMessage response,
         string operation,
         CancellationToken cancellationToken)
     {
-        var detail = await response.Content.ReadAsStringAsync(cancellationToken);
-        return new PluggyDependencyException(
+        return Task.FromResult(new PluggyDependencyException(
             $"Falha ao {operation} na Pluggy (HTTP {(int)response.StatusCode}).",
-            detail.Length > 500 ? detail[..500] : detail,
+            null,
             response.StatusCode,
-            operation);
+            operation));
     }
 }
 

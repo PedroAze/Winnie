@@ -14,6 +14,8 @@ public sealed class PerfilActivity : TelaBase
         Botao("Salvar perfil", async () => { await AppServices.Api.Enviar(HttpMethod.Put, "perfil", new { nomeExibicao = nome.Text }); Status.Text = "Perfil salvo."; }, EstiloBotao.Principal);
         Secao("Registros", "As transações entram diretamente pelas conexões Open Finance.");
         Botao("Revisar pendências", () => { Abrir<RevisaoActivity>(); Status.Text = ""; return Task.CompletedTask; });
+        Botao("Gerenciar regras de categoria", () => { Abrir<RegrasCategoriaActivity>(); return Task.CompletedTask; });
+        Botao("Capturar notificações bancárias", () => { Abrir<OrigensActivity>(); return Task.CompletedTask; }, EstiloBotao.Principal);
         Secao("Open Finance", "Conecte uma instituição pelo fluxo seguro do Pluggy.");
         Botao("Conectar banco", () => { Abrir<ConectarOpenFinanceActivity>(); Status.Text = ""; return Task.CompletedTask; }, EstiloBotao.Principal);
         Botao("Ver conexões e transações", () => { Abrir<OpenFinanceActivity>(); Status.Text = ""; return Task.CompletedTask; });

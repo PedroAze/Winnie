@@ -127,6 +127,35 @@ namespace Finance.Infrastructure.Assistente.Migrations
                     b.ToTable("ContasOpenFinance", (string)null);
                 });
 
+            modelBuilder.Entity("Finance.Domain.Assistente.EstabelecimentoCnpj", b =>
+                {
+                    b.Property<string>("Cnpj")
+                        .HasMaxLength(14)
+                        .HasColumnType("nvarchar(14)");
+
+                    b.Property<string>("Atividade")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("Cnae")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ConsultadoEm")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("NomeFantasia")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("RazaoSocial")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Cnpj");
+
+                    b.ToTable("EstabelecimentosCnpj", (string)null);
+                });
+
             modelBuilder.Entity("Finance.Domain.Assistente.Instalacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -242,6 +271,33 @@ namespace Finance.Infrastructure.Assistente.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Pessoas", (string)null);
+                });
+
+            modelBuilder.Entity("Finance.Domain.Assistente.RegraCategoriaEstabelecimento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ChaveEstabelecimento")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("PessoaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PessoaId", "ChaveEstabelecimento")
+                        .IsUnique();
+
+                    b.ToTable("RegrasCategoriaEstabelecimento", (string)null);
                 });
 
             modelBuilder.Entity("Finance.Domain.Assistente.TransacaoOpenFinance", b =>

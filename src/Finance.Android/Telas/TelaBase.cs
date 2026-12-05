@@ -13,8 +13,14 @@ public abstract class TelaBase : Activity
     protected bool Ocupado;
     protected enum EstiloBotao { Secundario, Principal, Destrutivo }
 
-    private static readonly Color Tinta = Color.Rgb(232, 232, 238);
-    private static readonly Color Destaque = Color.Rgb(105, 125, 255);
+    private static readonly Color FundoPagina = Color.Rgb(11, 16, 32);
+    private static readonly Color FundoCartao = Color.Rgb(22, 29, 48);
+    private static readonly Color FundoElevado = Color.Rgb(31, 41, 67);
+    private static readonly Color Borda = Color.Rgb(56, 69, 104);
+    private static readonly Color Tinta = Color.Rgb(237, 240, 255);
+    private static readonly Color TextoSecundario = Color.Rgb(174, 185, 214);
+    private static readonly Color Destaque = Color.Rgb(124, 92, 255);
+    private static readonly Color Verde = Color.Rgb(67, 213, 159);
     protected int Dp(int valor) => (int)(valor * Resources!.DisplayMetrics!.Density + 0.5f);
 
     protected GradientDrawable Fundo(Color cor, Color borda)
@@ -37,13 +43,14 @@ public abstract class TelaBase : Activity
 #endif
         var scroll = new ScrollView(this) { FillViewport = true };
         Conteudo = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        Conteudo.SetPadding(Dp(20), Dp(24), Dp(20), Dp(32));
-        Conteudo.SetBackgroundColor(Color.Rgb(10, 10, 12));
+        Conteudo.SetPadding(Dp(20), Dp(40), Dp(20), Dp(32));
+        Conteudo.SetBackgroundColor(FundoPagina);
         scroll.AddView(Conteudo);
         SetContentView(scroll);
         var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         header.SetGravity(GravityFlags.CenterVertical);
-        var heading = new TextView(this) { Text = titulo, TextSize = 28 };
+        header.AddView(Marca(), new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(10) });
+        var heading = new TextView(this) { Text = titulo, TextSize = 27 };
         heading.SetTypeface(Typeface.Default, TypefaceStyle.Bold);
         heading.SetTextColor(Color.White);
         header.AddView(heading, new LinearLayout.LayoutParams(0, Dp(58), 1));
@@ -57,16 +64,17 @@ public abstract class TelaBase : Activity
             };
             voltarButton.SetAllCaps(false);
             voltarButton.SetTextColor(Color.White);
-            voltarButton.SetBackgroundColor(Color.Transparent);
+            voltarButton.Background = Fundo(FundoElevado, Borda);
             voltarButton.Click += (_, _) => voltar();
             header.AddView(voltarButton, new LinearLayout.LayoutParams(Dp(56), Dp(56)));
         }
         Conteudo.AddView(header, Espaco(0, 0));
-        Texto(descricao).SetTextColor(Color.Rgb(165, 165, 176));
+        Texto(descricao).SetTextColor(TextoSecundario);
         Status = Texto("");
         Status.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite;
         Status.SetPadding(Dp(12), Dp(8), Dp(12), Dp(8));
-        Status.Background = Fundo(Color.Rgb(25, 25, 29), Color.Rgb(48, 48, 54));
+        Status.SetTextColor(TextoSecundario);
+        Status.Background = Fundo(FundoCartao, Borda);
     }
 
     protected void MontarDashboard(string titulo, string descricao, Action? menu = null)
@@ -76,14 +84,15 @@ public abstract class TelaBase : Activity
 #endif
         var scroll = new ScrollView(this) { FillViewport = true };
         Conteudo = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        Conteudo.SetPadding(Dp(20), Dp(18), Dp(20), Dp(28));
-        Conteudo.SetBackgroundColor(Color.Rgb(10, 10, 12));
+        Conteudo.SetPadding(Dp(20), Dp(38), Dp(20), Dp(28));
+        Conteudo.SetBackgroundColor(FundoPagina);
         scroll.AddView(Conteudo);
         SetContentView(scroll);
 
         var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         header.SetGravity(GravityFlags.CenterVertical);
-        var heading = new TextView(this) { Text = titulo, TextSize = 28 };
+        header.AddView(Marca(), new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(10) });
+        var heading = new TextView(this) { Text = titulo, TextSize = 27 };
         heading.SetTypeface(Typeface.Default, TypefaceStyle.Bold);
         heading.SetTextColor(Color.White);
         header.AddView(heading, new LinearLayout.LayoutParams(0, Dp(56), 1));
@@ -92,16 +101,17 @@ public abstract class TelaBase : Activity
             var menuButton = new Button(this) { Text = "☰", TextSize = 22, ContentDescription = "Abrir menu" };
             menuButton.SetAllCaps(false);
             menuButton.SetTextColor(Color.White);
-            menuButton.SetBackgroundColor(Color.Transparent);
+            menuButton.Background = Fundo(FundoElevado, Borda);
             menuButton.Click += (_, _) => menu();
             header.AddView(menuButton, new LinearLayout.LayoutParams(Dp(56), Dp(56)));
         }
         Conteudo.AddView(header, Espaco(0, 0));
-        var subtitle = TextoDashboard(descricao, 14, Color.Rgb(150, 150, 158));
+        var subtitle = TextoDashboard(descricao, 14, TextoSecundario);
         subtitle.SetPadding(0, 0, 0, Dp(16));
-        Status = TextoDashboard("", 13, Color.Rgb(185, 185, 194));
+        Conteudo.AddView(subtitle, Espaco(0, 0));
+        Status = TextoDashboard("", 13, TextoSecundario);
         Status.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite;
-        Status.Background = Fundo(Color.Rgb(25, 25, 29), Color.Rgb(48, 48, 54));
+        Status.Background = Fundo(FundoCartao, Borda);
         Status.SetPadding(Dp(12), Dp(8), Dp(12), Dp(8));
         Conteudo.AddView(Status, Espaco(0, 12));
     }
@@ -110,12 +120,12 @@ public abstract class TelaBase : Activity
     {
         var card = new LinearLayout(this) { Orientation = Orientation.Vertical };
         card.SetPadding(Dp(16), Dp(14), Dp(16), Dp(14));
-        card.Background = Fundo(Color.Rgb(21, 21, 24), Color.Rgb(44, 44, 49));
-        var title = TextoDashboard(titulo.ToUpperInvariant(), 12, destaque ?? Color.Rgb(160, 160, 170));
+        card.Background = Fundo(FundoCartao, Borda);
+        var title = TextoDashboard(titulo.ToUpperInvariant(), 12, destaque ?? Destaque);
         title.SetTypeface(Typeface.Default, TypefaceStyle.Bold);
         card.AddView(title);
         if (!string.IsNullOrWhiteSpace(detalhe))
-            card.AddView(TextoDashboard(detalhe, 13, Color.Rgb(150, 150, 158)));
+            card.AddView(TextoDashboard(detalhe, 13, TextoSecundario));
         Conteudo.AddView(card, Espaco(0, 10));
         return card;
     }
@@ -152,7 +162,7 @@ public abstract class TelaBase : Activity
         heading.TextSize = 20;
         heading.SetTypeface(Typeface.Default, TypefaceStyle.Bold);
         heading.LayoutParameters = Espaco(20, 4);
-        if (descricao is not null) Texto(descricao).SetTextColor(Color.Rgb(72, 89, 98));
+        if (descricao is not null) Texto(descricao).SetTextColor(TextoSecundario);
     }
 
     protected EditText Campo(string dica, bool senha = false)
@@ -166,11 +176,11 @@ public abstract class TelaBase : Activity
             InputType = senha ? global::Android.Text.InputTypes.ClassText | global::Android.Text.InputTypes.TextVariationPassword : global::Android.Text.InputTypes.ClassText
         };
         label.LabelFor = field.Id;
-        field.SetTextColor(Color.Rgb(23, 23, 28));
-        field.SetHintTextColor(Color.Rgb(95, 95, 105));
+        field.SetTextColor(Tinta);
+        field.SetHintTextColor(TextoSecundario);
         field.SetMinHeight(Dp(52));
         field.SetPadding(Dp(14), Dp(12), Dp(14), Dp(12));
-        field.Background = Fundo(Color.White, Color.Rgb(166, 185, 178));
+        field.Background = Fundo(FundoElevado, Borda);
         field.SaveEnabled = false;
         Conteudo.AddView(field, Espaco(0, 12));
         return field;
@@ -202,6 +212,7 @@ public abstract class TelaBase : Activity
         adapter.SetDropDownViewResource(global::Android.Resource.Layout.SimpleSpinnerDropDownItem);
         spinner.Adapter = adapter;
         spinner.SetMinimumHeight(Dp(52));
+        spinner.Background = Fundo(FundoElevado, Borda);
         spinner.SetSelection(selecionado);
         Conteudo.AddView(spinner, Espaco(0, 12));
         return spinner;
@@ -210,26 +221,26 @@ public abstract class TelaBase : Activity
     protected Button Botao(string text, Func<Task> action, EstiloBotao estilo = EstiloBotao.Secundario)
     {
         var principal = estilo == EstiloBotao.Principal;
-        var cor = estilo == EstiloBotao.Destrutivo ? Color.Rgb(157, 36, 47) : Destaque;
+        var cor = estilo == EstiloBotao.Destrutivo ? Color.Rgb(222, 78, 101) : Destaque;
         var button = new Button(this) { Text = text, TextSize = 16 };
         button.SetAllCaps(false);
         button.SetMinHeight(Dp(52));
         button.SetPadding(Dp(16), Dp(12), Dp(16), Dp(12));
-        button.SetTextColor(principal ? Color.White : cor);
+        button.SetTextColor(principal ? Color.White : Tinta);
         var estados = new StateListDrawable();
-        estados.AddState(new[] { -global::Android.Resource.Attribute.StateEnabled }, Fundo(Color.Rgb(220, 227, 224), Color.Rgb(166, 185, 178)));
-        estados.AddState(new[] { global::Android.Resource.Attribute.StatePressed }, Fundo(principal ? Color.Rgb(0,  70,  60) : Color.Rgb(220, 237, 229), cor));
-        estados.AddState(Array.Empty<int>(), Fundo(principal ? Destaque : Color.White, cor));
-        button.Background = estados;
+        estados.AddState(new[] { -global::Android.Resource.Attribute.StateEnabled }, Fundo(FundoCartao, Borda));
+        estados.AddState(new[] { global::Android.Resource.Attribute.StatePressed }, Fundo(principal ? Color.Rgb(93, 70, 210) : FundoElevado, cor));
+        estados.AddState(Array.Empty<int>(), Fundo(principal ? Destaque : FundoCartao, principal ? Destaque : Borda));
+        button.Background = new RippleDrawable(
+            global::Android.Content.Res.ColorStateList.ValueOf(Color.Argb(96, 255, 255, 255)), estados, null);
         Conteudo.AddView(button, Espaco(4, 8));
         button.Click += async (_, _) =>
         {
             if (Ocupado) return;
+            button.PerformHapticFeedback(FeedbackConstants.KeyboardTap);
             Ocupado = true; button.Enabled = false; Status.Text = "Aguarde...";
             try { await action(); }
-            catch (FalhaApi ex) { Status.Text = ex.Message; }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = "Sem conexao com a API. Confira o PC, o cabo USB e o certificado de desenvolvimento."; }
-            catch (Exception ex) { Status.Text = "Nao foi possivel concluir (" + ex.GetType().Name + "). Tente novamente ou encerre a sessao local."; }
+            catch (Exception ex) { Status.Text = Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para(ex); }
             finally { Ocupado = false; button.Enabled = true; }
         };
         return button;
@@ -242,4 +253,14 @@ public abstract class TelaBase : Activity
         intent.SetFlags(global::Android.Content.ActivityFlags.NewTask | global::Android.Content.ActivityFlags.ClearTask);
         StartActivity(intent); Finish();
     }
+
+    private TextView Marca()
+    {
+        var marca = new TextView(this) { Text = "W", TextSize = 18, Gravity = GravityFlags.Center };
+        marca.SetTypeface(Typeface.Default, TypefaceStyle.Bold);
+        marca.SetTextColor(Color.White);
+        marca.Background = Fundo(Verde, Verde);
+        return marca;
+    }
+
 }

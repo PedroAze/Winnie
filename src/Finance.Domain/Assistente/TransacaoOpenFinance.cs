@@ -74,6 +74,15 @@ public sealed class TransacaoOpenFinance
         }
     }
 
+    public bool SugerirCategoria(string? categoria)
+    {
+        if (!string.IsNullOrWhiteSpace(CategoriaPessoal)) return false;
+        var normalizada = Normalizar(categoria, 100);
+        if (normalizada is null) return false;
+        CategoriaPessoal = normalizada;
+        return true;
+    }
+
     private static bool ClassificarConciliacao(string? estado, string? tipo)
         => string.Equals(tipo, "TRANSFER", StringComparison.OrdinalIgnoreCase)
             || string.Equals(estado, "PENDING", StringComparison.OrdinalIgnoreCase);

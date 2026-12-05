@@ -14,8 +14,7 @@ public class PersistenciaPessoalTests
     public async Task MigrationPessoalPreservaValorMaximoEFkRejeitaVinculoCruzado(string texto)
     {
         using var banco = new AssistenteFixture();
-        await using var db = new AssistenteDbContext(new DbContextOptionsBuilder<AssistenteDbContext>().UseSqlServer(banco.ConnectionString).Options);
-        await db.Database.MigrateAsync();
+        await using var db = new AssistenteDbContext(new DbContextOptionsBuilder<AssistenteDbContext>().UseNpgsql(banco.ConnectionString).Options);
         var a = new UsuarioIdentity { UserName = "a", NormalizedUserName = "A" };
         var b = new UsuarioIdentity { UserName = "b", NormalizedUserName = "B" };
         db.Users.AddRange(a, b);

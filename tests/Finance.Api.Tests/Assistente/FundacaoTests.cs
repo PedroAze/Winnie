@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
+using Finance.Api.Assistente;
 
 namespace Finance.Api.Tests.Assistente;
 
@@ -16,10 +17,32 @@ public class FundacaoTests
         {
             builder.UseSetting("ModoAplicacao", "Assistente");
             builder.UseSetting("ConnectionStrings:Assistente", "Server=.\\SQLEXPRESS;Database=FinanceTests_Fundacao;Integrated Security=True");
+            builder.UseSetting("Assistente:Banco:Provedor", "SqlServer");
             builder.UseSetting("Assistente:KeyRingPath", keyring);
             if (falha) builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, FalhaFilter>());
         });
 
+    [Fact]
+    public void ConfiguracaoLinuxSemCertificadoFalhaSemTentarIniciarAplicacao()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => ProtecaoAssistente.ValidarConfiguracaoLinux(null, null));
+
+        Assert.Contains("certificado", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task HealthNaoExigeAutenticacaoENaoExpoeDadosPessoais()
+    {
+        using var keys = new ChavesTemporarias();
+        using var factory = Factory(keys.Path);
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("{\"status\":\"ok\"}", await response.Content.ReadAsStringAsync());
+    }
     [Fact]
     public async Task FalhaNaoExpoeDetalhesInternosEIncluiCorrelacao()
     {

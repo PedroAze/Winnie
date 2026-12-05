@@ -11,13 +11,15 @@ var builder = WebApplication.CreateBuilder(args);
 var modoAssistente = ConfiguracaoAssistente.SelecionarModo(builder.Configuration);
 if (modoAssistente)
 {
-    var connection = ConfiguracaoAssistente.ValidarConexao(builder.Configuration);
-    IdentidadeEndpoints.Registrar(builder, connection);
+    var persistenciaAssistente = ConfiguracaoAssistente.ValidarConexao(builder.Configuration);
+    IdentidadeEndpoints.Registrar(builder, persistenciaAssistente);
     builder.Services.AddScoped<Finance.Infrastructure.Assistente.ImportacaoService>();
     ProtecaoAssistente.Registrar(builder);
     builder.Services.AddScoped<Finance.Infrastructure.Assistente.ProtecaoObservacoes>();
     builder.Services.AddScoped<Finance.Infrastructure.Assistente.RevisaoService>();
     builder.Services.AddScoped<Finance.Infrastructure.Assistente.OpenFinanceService>();
+    builder.Services.AddScoped<Finance.Infrastructure.Assistente.PropriedadeOpenFinance>();
+    builder.Services.AddScoped<EnriquecimentoCnpjService>();
     builder.Services.AddHostedService<Finance.Infrastructure.Assistente.ExpiracaoPendenciasService>();
     builder.Services.Configure<PluggyOptions>(
         builder.Configuration.GetSection(PluggyOptions.SectionName));
@@ -28,6 +30,11 @@ if (modoAssistente)
             Microsoft.Extensions.Options.IOptions<PluggyOptions>>().Value;
         client.BaseAddress = new Uri(options.BaseUrl);
         client.Timeout = TimeSpan.FromSeconds(30);
+    });
+    builder.Services.AddHttpClient<IConsultaCnpj, BrasilApiCnpjClient>(client =>
+    {
+        client.BaseAddress = new Uri("https://brasilapi.com.br/");
+        client.Timeout = TimeSpan.FromSeconds(5);
     });
     builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.None);
 }
@@ -58,6 +65,10 @@ builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);
 
 var app = builder.Build();
+
+// Esta rota existe para verificações de disponibilidade do proxy e da VM.
+// Ela não consulta dados pessoais, não exige autenticação e não expõe configuração.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 if (modoAssistente)
 {

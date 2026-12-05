@@ -1,4 +1,5 @@
-using Microsoft.AspNetCore.DataProtection;
+﻿using Microsoft.AspNetCore.DataProtection;
+using System.Security.Cryptography.X509Certificates;
 
 namespace Finance.Api.Assistente;
 
@@ -6,8 +7,6 @@ public static class ProtecaoAssistente
 {
     public static void Registrar(WebApplicationBuilder builder)
     {
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("Configure um protetor de chaves para este sistema; o ambiente local usa DPAPI Windows.");
         var configured = builder.Configuration["Assistente:KeyRingPath"];
         var directory = string.IsNullOrWhiteSpace(configured)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinanceAssistente", "keyring")
@@ -23,9 +22,31 @@ public static class ProtecaoAssistente
         var relative = Path.GetRelativePath(root, absolute);
         if (relative == "." || (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar)))
             throw new InvalidOperationException("O keyring pessoal deve ficar fora do repositorio/aplicacao.");
-        builder.Services.AddDataProtection()
+        var protection = builder.Services.AddDataProtection()
             .SetApplicationName("Finance.Assistente")
-            .PersistKeysToFileSystem(new DirectoryInfo(absolute))
-            .ProtectKeysWithDpapi();
+            .PersistKeysToFileSystem(new DirectoryInfo(absolute));
+        if (OperatingSystem.IsWindows())
+        {
+            protection.ProtectKeysWithDpapi();
+            return;
+        }
+
+        var certificatePath = builder.Configuration["Assistente:KeyRingCertificatePath"];
+        var certificatePassword = builder.Configuration["Assistente:KeyRingCertificatePassword"];
+        ValidarConfiguracaoLinux(certificatePath, certificatePassword);
+        var certificate = new X509Certificate2(certificatePath!, certificatePassword, X509KeyStorageFlags.EphemeralKeySet);
+        protection.ProtectKeysWithCertificate(certificate);
+    }
+    public static void ValidarConfiguracaoLinux(string? certificatePath, string? certificatePassword)
+    {
+        if (string.IsNullOrWhiteSpace(certificatePath) || string.IsNullOrWhiteSpace(certificatePassword))
+        {
+            throw new InvalidOperationException("Configure o certificado de protecao do keyring para executar o assistente fora do Windows.");
+        }
+
+        if (!Path.IsPathFullyQualified(certificatePath) || !File.Exists(certificatePath))
+        {
+            throw new InvalidOperationException("Assistente:KeyRingCertificatePath deve apontar para um certificado existente fora da aplicacao.");
+        }
     }
 }

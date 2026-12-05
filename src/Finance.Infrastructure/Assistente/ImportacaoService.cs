@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Finance.Domain.Assistente;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 namespace Finance.Infrastructure.Assistente;
@@ -45,7 +44,7 @@ public sealed class ImportacaoService(AssistenteDbContext db, IPessoaAtual pesso
         db.Observacoes.Add(obs);
         db.Entry(obs).Property<string>("TextoProtegido").CurrentValue = protecao.Proteger(pessoa.Id, obs.Id, e.Titulo + "\n" + e.Texto);
         try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (ErrosPersistenciaAssistente.EhViolacaoDeUnicidade(ex))
         {
             db.ChangeTracker.Clear();
             return Reentrega(await Existente(e, ct) ?? throw new ImportacaoException(409), hmac);

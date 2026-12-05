@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.Data.SqlClient;
 using Finance.Domain.Assistente;
 using Finance.Infrastructure.Assistente.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -109,7 +108,7 @@ public sealed class RevisaoService(AssistenteDbContext db, IPessoaAtual pessoa, 
     {
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { throw new RevisaoException(FalhaRevisao.Desatualizada); }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (ErrosPersistenciaAssistente.EhViolacaoDeUnicidade(ex))
         { throw new RevisaoException(FalhaRevisao.Desatualizada); }
     }
 }

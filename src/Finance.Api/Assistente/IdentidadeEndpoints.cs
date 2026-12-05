@@ -11,11 +11,11 @@ namespace Finance.Api.Assistente;
 
 public static class IdentidadeEndpoints
 {
-    public static void Registrar(WebApplicationBuilder builder, string connection)
+    public static void Registrar(WebApplicationBuilder builder, PersistenciaAssistente persistencia)
     {
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<IPessoaAtual, PessoaAtual>();
-        builder.Services.AddDbContext<AssistenteDbContext>(options => options.UseSqlServer(connection));
+        builder.Services.AddDbContext<AssistenteDbContext>(persistencia.Configurar);
         builder.Services.AddIdentityApiEndpoints<UsuarioIdentity>(options =>
         {
             options.User.RequireUniqueEmail = true;
