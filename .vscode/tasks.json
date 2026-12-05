@@ -1,0 +1,56 @@
+﻿{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Compilar Finance.Api",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/src/Finance.Api/Finance.Api.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Instalar Winnie no Android",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/tools/Instalar-AndroidLocal.ps1"
+      ],
+      "problemMatcher": "$msCompile",
+      "group": "build"
+    },
+    {
+      "label": "Conectar Android por USB",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/tools/Conectar-AndroidLocal.ps1"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Preparar depuracao Android",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Conectar Android por USB",
+        "Compilar Finance.Api"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
+

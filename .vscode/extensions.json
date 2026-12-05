@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.csdevkit"
+  ],
+  "unwantedRecommendations": [
+    "soubhikdevtools.csharp-custom-debugger",
+    "jakubkozera.csharp-dev-tools",
+    "dankit.csharp-api-console"
+  ]
+}

@@ -1,0 +1,91 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [private]
+
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ModoAplicacao: Assistente
+      Assistente__Banco__Provedor: PostgreSql
+      ConnectionStrings__Assistente: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Include Error Detail=false
+      Assistente__KeyRingPath: /var/lib/finance/keyring
+      Assistente__KeyRingCertificatePath: /run/finance/keyring-protection.pfx
+      Assistente__KeyRingCertificatePassword: ${KEYRING_CERTIFICATE_PASSWORD}
+    volumes:
+      - keyring-data:/var/lib/finance/keyring
+      - ./secrets/keyring-protection.pfx:/run/finance/keyring-protection.pfx:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keyring-init:
+        condition: service_completed_successfully
+    # Sem portas publicadas: somente chamadas de saída para Pluggy e BrasilAPI.
+    networks: [private, public]
+
+  keyring-init:
+    image: busybox:1.36
+    command: ["sh", "-c", "mkdir -p /var/lib/finance/keyring && chown -R 10001:10001 /var/lib/finance"]
+    volumes:
+      - keyring-data:/var/lib/finance
+    networks: [private]
+
+  migrations:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: migrations
+    profiles: [migrate]
+    env_file: .env
+    environment:
+      Assistente__Banco__Provedor: PostgreSql
+      ConnectionStrings__Assistente: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Include Error Detail=false
+    command: ["database", "update", "--project", "src/Finance.Infrastructure/Finance.Infrastructure.csproj", "--startup-project", "src/Finance.Api/Finance.Api.csproj", "--context", "AssistentePostgreSqlDbContext"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [private]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api]
+    # O proxy é o único serviço com saída pública para obter e renovar o TLS.
+    # PostgreSQL e API continuam exclusivamente na rede privada.
+    networks: [private, public]
+
+networks:
+  private:
+    internal: true
+  public:
+
+volumes:
+  postgres-data:
+  keyring-data:
+  caddy-data:
+  caddy-config:
