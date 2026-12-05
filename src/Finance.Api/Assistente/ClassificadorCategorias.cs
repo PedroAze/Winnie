@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace Finance.Api.Assistente;
 
 /// <summary>
@@ -12,7 +10,8 @@ namespace Finance.Api.Assistente;
 /// marca um radical: "supermerc*" casa com "supermercado". Termos com mais de uma
 /// palavra ("uber eats") exigem as palavras em sequência. A ordem das regras importa:
 /// a primeira que casar vence, por isso Alimentação ("uber eats") vem antes de
-/// Transporte ("uber").
+/// Transporte ("uber"). Nomes de intermediários de pagamento são ignorados
+/// (<see cref="IntermediariosPagamento"/>).
 /// </remarks>
 internal static class ClassificadorCategorias
 {
@@ -27,7 +26,8 @@ internal static class ClassificadorCategorias
         new("Saúde", ["farmacia*", "drogaria*", "hospital", "clinica*", "consulta", "odonto*"]),
         new("Educação", ["escola", "faculdade", "curso*", "udemy", "alura", "livraria"]),
         new("Lazer", ["cinema", "teatro", "show", "bar", "viagem", "hotel", "airbnb"]),
-        new("Salário", ["salario", "pagamento", "provento*"], SomenteEntradas: true),
+        // Sem "pagamento": numa entrada pode ser venda, reembolso ou PIX de alguém.
+        new("Salário", ["salario", "provento*"], SomenteEntradas: true),
         new("Investimentos", ["invest*", "tesouro", "cdb", "renda fixa", "corretora"]),
     ];
 
@@ -36,18 +36,14 @@ internal static class ClassificadorCategorias
         if (string.Equals(tipo, "TRANSFER", StringComparison.OrdinalIgnoreCase))
             return "Transferência";
 
-        var palavras = Palavras(descricao);
+        // O nome do intermediário não diz nada sobre a compra ("mercado" em "MERCADO PAGO"
+        // não é supermercado); o vendedor que vier depois dele ainda conta.
+        var palavras = IntermediariosPagamento.SemIntermediarios(CategoriasPessoais.Palavras(descricao));
         return Regras
             .Where(regra => !regra.SomenteEntradas || valor > 0m)
             .FirstOrDefault(regra => regra.Termos.Any(termo => ContemTermo(palavras, termo)))
             ?.Categoria;
     }
-
-    private static readonly Regex Palavra = new(@"[\p{L}\p{N}]+", RegexOptions.Compiled);
-
-    /// <summary>"99*POP 1234" → ["99", "pop", "1234"]: sequências de letras ou dígitos, sem acento e minúsculas.</summary>
-    private static string[] Palavras(string texto)
-        => Palavra.Matches(CategoriasPessoais.ChaveDeComparacao(texto)).Select(m => m.Value).ToArray();
 
     /// <summary>Verifica se as palavras do termo aparecem em sequência na descrição.</summary>
     private static bool ContemTermo(string[] palavras, string termo)

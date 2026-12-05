@@ -156,7 +156,8 @@ public static partial class PluggyEndpoints
     private static string? SugerirCategoria(PluggyTransaction externa, IReadOnlyDictionary<string, string> regras)
     {
         var descricao = externa.Description ?? string.Empty;
-        return regras.GetValueOrDefault(CategoriasPessoais.ChaveEstabelecimento(descricao))
+        var chave = CategoriasPessoais.ChaveDeRegra(descricao);
+        return (chave is null ? null : regras.GetValueOrDefault(chave))
             ?? ClassificadorCategorias.Sugerir(descricao, externa.Amount, externa.Type);
     }
 
@@ -249,10 +250,8 @@ public static partial class PluggyEndpoints
     private static async Task AprenderRegraCategoriaAsync(
         AssistenteDbContext db, Guid pessoaId, string descricao, string categoria, CancellationToken ct)
     {
-        var chave = CategoriasPessoais.ChaveEstabelecimento(descricao);
-        // Descrições quase sem letras (ex.: "99 1234") gerariam chaves vazias ou
-        // curtas demais, que juntariam estabelecimentos diferentes na mesma regra.
-        if (chave.Length < 3) return;
+        var chave = CategoriasPessoais.ChaveDeRegra(descricao);
+        if (chave is null) return; // A categoria vale só para esta transação.
 
         var regra = await db.RegrasCategoriaEstabelecimento
             .SingleOrDefaultAsync(x => x.PessoaId == pessoaId && x.ChaveEstabelecimento == chave, ct);

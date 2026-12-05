@@ -74,8 +74,9 @@ public static partial class PluggyEndpoints
         var aplicadas = 0;
         foreach (var transacao in semCategoria)
         {
-            var chave = CategoriasPessoais.ChaveEstabelecimento(transacao.Descricao);
-            if (regras.TryGetValue(chave, out var categoria) && transacao.SugerirCategoria(categoria)) aplicadas++;
+            var chave = CategoriasPessoais.ChaveDeRegra(transacao.Descricao);
+            if (chave is not null && regras.TryGetValue(chave, out var categoria)
+                && transacao.SugerirCategoria(categoria)) aplicadas++;
         }
         if (aplicadas > 0) await db.SaveChangesAsync(ct);
         return Results.Ok(new { aplicadas });

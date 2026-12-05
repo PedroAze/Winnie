@@ -24,8 +24,21 @@ public sealed class ClassificadorCategoriasTests
     [InlineData("BAR DO ZE", "Lazer")]
     [InlineData("TESOURO DIRETO", "Investimentos")]
     [InlineData("INVESTIMENTO CDB", "Investimentos")]
+    // O intermediário sai da descrição, mas o vendedor que aparece depois dele ainda conta.
+    [InlineData("PAG*SUPERMERCADO BOM", "Alimentação")]
+    [InlineData("MP *POSTO SHELL", "Transporte")]
     public void ReconhecePalavrasERadicais(string descricao, string esperada)
         => Assert.Equal(esperada, ClassificadorCategorias.Sugerir(descricao, -10m, "DEBIT"));
+
+    // Intermediários de pagamento: o nome é de quem processou, não de quem vendeu.
+    [Theory]
+    [InlineData("MERCADO PAGO")]           // "mercado" não é supermercado aqui
+    [InlineData("MERCADOPAGO*1234")]
+    [InlineData("MERCADO LIVRE")]
+    [InlineData("PIX ENVIADO MERCADO PAGO")]
+    [InlineData("PICPAY*JOAO")]
+    public void NaoAdivinhaCategoriaPeloIntermediario(string descricao)
+        => Assert.Null(ClassificadorCategorias.Sugerir(descricao, -10m, "DEBIT"));
 
     // Casos que a comparação por substring classificava errado.
     [Theory]
@@ -49,4 +62,13 @@ public sealed class ClassificadorCategoriasTests
     [InlineData(-5000, null)]
     public void SalarioSoParaEntradas(decimal valor, string? esperada)
         => Assert.Equal(esperada, ClassificadorCategorias.Sugerir("SALARIO EMPRESA X", valor, "CREDIT"));
+
+    // "Pagamento" numa entrada pode ser venda, reembolso ou PIX de alguém: não é salário.
+    [Theory]
+    [InlineData("PIX RECEBIDO PAGAMENTO", null)]
+    [InlineData("PAGAMENTO RECEBIDO JOAO", null)]
+    [InlineData("PAGAMENTO SALARIO EMPRESA X", "Salário")]
+    [InlineData("PROVENTOS FOLHA", "Salário")]
+    public void PagamentoSozinhoNaoViraSalario(string descricao, string? esperada)
+        => Assert.Equal(esperada, ClassificadorCategorias.Sugerir(descricao, 1500m, "CREDIT"));
 }
