@@ -42,3 +42,23 @@ transações. Nenhum dado bancário real pode aparecer nos fixtures.
 9. Edite categoria/descrição e confirme preservação após atualização.
 10. Use fixtures de pendente, estorno, transferência e compra/pagamento de fatura; relações
 ambíguas devem exigir revisão.
+
+## Vínculos antigos e correção de 10/10/2026
+
+Novos itens criados pelo Connect Token do Winnie carregam `clientUserId`. Itens antigos sem esse campo precisam de vínculo administrativo por item. Identifique o ID do seu perfil em `GET /api/assistente/perfil` autenticado e confira o item no seu ambiente Pluggy. Não use ID de outro usuário nem vincule automaticamente todos os itens disponíveis.
+
+```powershell
+# Substitua os dois exemplos após conferir o dono. Não publique esses dados no Git.
+dotnet user-secrets set "Pluggy:ProprietariosLegados:ID-DO-ITEM" "GUID-DO-PERFIL" --project .\src\Finance.Api
+```
+
+O mapa só funciona para item sem clientUserId; nunca substitui um dono diferente no provedor. Reinicie a API depois de configurar. Nenhum dado bancário é apagado por ficar sem vínculo autorizado.
+
+Os testes Pluggy agora incluem integração com SQL temporário:
+
+```powershell
+$env:FINANCE_TEST_SQLSERVER = 'Server=.\SQLEXPRESS;Database=master;Integrated Security=True;Encrypt=True;TrustServerCertificate=True'
+dotnet test .\tests\Finance.Api.Tests\Finance.Api.Tests.csproj --filter FullyQualifiedName~Pluggy
+```
+
+[Resultados da revisão](validation.md). [Guia para estudar a aplicação](../../docs/entenda-o-winnie.md).

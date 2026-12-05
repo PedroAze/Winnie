@@ -176,3 +176,13 @@ transações. Depois avançar para US2, US3 e US4 em incrementos validados.
 4. Implementar sincronização somente leitura.
 5. Garantir idempotência e preservação de campos pessoais.
 6. Só depois habilitar revisão/conciliação e qualquer uso em resumos.
+
+## Correções da revisão de 10/10/2026
+
+- [X] T046 Validar dono externo e fallback administrativo por item em `PropriedadeOpenFinance`, cadastro, listagem e filtro de acesso; testar duas pessoas e vínculos antigos inválidos.
+- [X] T047 Substituir corte de 20 páginas por leitura completa, detectar ciclos e testar rollback/reimportação em `LeitorTransacoesPluggy` e endpoints.
+- [X] T048 Remover corpo de erro externo de logs/exceções e descartar respostas HTTP no `PluggyClient`.
+- [X] T049 Corrigir execução das migrations em banco novo e seleção explícita de modo nas fixtures; executar suíte API completa. Evidência em `validation.md`.
+- [X] T050 Documentar arquitetura, catálogo de arquivos/métodos, contratos e limites em `docs/entenda-o-winnie.md`, `docs/catalogo/` e `docs/rotas-e-fluxos.md`.
+- [ ] T051 Validar manualmente no Android com a API reiniciada; não marcar por compilação. Em 12/10/2026 a API respondeu e o APK estava pronto, mas o aparelho estava desconectado.
+- [X] T052 Confirmar perfil de teste, configurar quatro vínculos legados nos User Secrets e validar metadados de propriedade no provedor. Concluído em 12/10/2026; sem modificar dados bancários.

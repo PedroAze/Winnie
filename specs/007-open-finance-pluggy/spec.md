@@ -227,3 +227,11 @@ estornos permite conferir estado, origem e ação de revisão de cada registro.
 - Depende da disponibilidade e dos contratos atuais do Meu Pluggy/Pluggy.
 - Depende do modelo existente de pessoa autenticada e isolamento por pessoa.
 - Não altera automaticamente o escopo das funcionalidades históricas 001–005.
+
+## Esclarecimento de segurança e completude — 10/10/2026
+
+- A pessoa só pode listar, cadastrar, consultar, sincronizar ou revisar dados de conexões cuja propriedade foi comprovada pelo servidor. Um identificador externo conhecido não é autorização, inclusive quando já havia um vínculo local em versão anterior.
+- Conexões antigas sem referência de usuário exigem vínculo administrativo explícito por item. Não presumir que todos os itens das credenciais de integração pertencem ao usuário que fez login.
+- Se a comprovação externa estiver indisponível, rejeitar sem cadastrar nem alterar o estado persistido.
+- A importação só declara aquela conta completa depois da última página. Falha ou ciclo na paginação preserva os dados persistidos antes da tentativa.
+- Critérios adicionais: duas pessoas não compartilham itens; histórico com 25 páginas importa integralmente; repetir não duplica; falhar depois de uma página não grava aquela tentativa.

@@ -95,3 +95,7 @@ o dashboard e conserva as telas existentes como destinos do menu.
 ## Complexity Tracking
 
 Nenhuma violação da constituição foi identificada.
+
+## Ajuste de implementação — 10/10/2026
+
+O coordenador `DashboardSyncService` foi colocado em `src/Finance.Mobile.Core/Apresentacao`, recebendo `ClienteAssistente` por construtor, para permitir testes com HTTP simulado sem Android. `DashboardActivity` injeta `AppServices.Api`. O serviço acumula sucesso por conta e falha por fonte; não impede contas seguintes após uma falha. O código não chama esse coordenador de serviço hospedado: ele roda por ação/carga da tela.
