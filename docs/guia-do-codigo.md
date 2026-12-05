@@ -1,5 +1,7 @@
 # Entendendo C#, .NET e Android neste projeto
 
+> **Comece pela versão ampliada:** [Entenda o Winnie](entenda-o-winnie.md) e [catálogo completo de arquivos, classes e métodos](catalogo/README.md). A explicação abaixo usa a captura de notificações (spec 006) como exemplo didático, por ser o fluxo com mais peças conhecidas do Delphi (fila, serviço, formulário). O fluxo principal atual é Open Finance via Pluggy; ele está explicado em [Entenda o Winnie](entenda-o-winnie.md) e em [Rotas e fluxos](rotas-e-fluxos.md). Revisão: 05/12/2026.
+
 Este guia usa o código atual como exemplo e faz aproximações com Delphi.
 As comparações ajudam a localizar conceitos; não significam que as plataformas funcionam de forma idêntica.
 Para operar o app, leia antes o [guia de uso](guia-de-uso.md).
@@ -8,14 +10,15 @@ Para operar o app, leia antes o [guia de uso](guia-de-uso.md).
 
 ```mermaid
 flowchart LR
-  B[Notificação bancária no Android] --> L[Listener autorizado]
-  L --> F[Fila SQLite local]
-  F --> H[Cliente HTTP autenticado]
+  B[Notificação bancária no Android] -.legado.-> L[Listener autorizado]
+  L -.-> F[Fila SQLite local]
+  F -.-> H[Cliente HTTP autenticado]
   T[Telas do aplicativo] --> H
   H --> A[Finance.Api no PC]
+  A --> P[Pluggy: Open Finance]
   A --> S[Serviços de infraestrutura]
   S --> D[Objetos de domínio]
-  S --> Q[(SQL Server pessoal)]
+  S --> Q[(PostgreSQL pessoal)]
   A --> M[Mailpit: email de teste]
 ```
 
@@ -56,14 +59,14 @@ O workload Android acrescenta ferramentas e referências para compilar o aplicat
 `dotnet restore` obtém dependências. `dotnet build` compila; normalmente já restaura quando
 necessário. `dotnet test` executa testes suportados pelo projeto. `dotnet run` inicia um
 projeto executável, como a API. Compilar não liga o servidor, não instala o APK e não cria
-automaticamente uma nova tabela no SQL Server.
+automaticamente uma nova tabela no banco.
 
 ## 4. O papel de cada projeto
 
 | Projeto | Responsabilidade | Onde começar a leitura |
 | --- | --- | --- |
 | Finance.Domain | Regras e estado válidos sem infraestrutura | [MovimentacaoPessoal.cs](../src/Finance.Domain/Assistente/MovimentacaoPessoal.cs) |
-| Finance.Infrastructure | SQL/EF Core, importação, revisão, email e proteção de textos | [RevisaoService.cs](../src/Finance.Infrastructure/Assistente/RevisaoService.cs) |
+| Finance.Infrastructure | EF Core (PostgreSQL/SQL Server), cliente Pluggy, importação, revisão, email e proteção de textos | [RevisaoService.cs](../src/Finance.Infrastructure/Assistente/RevisaoService.cs) |
 | Finance.Api | Inicialização, autenticação e rotas HTTP | [Program.cs](../src/Finance.Api/Program.cs) |
 | Finance.Mobile.Core | Cliente HTTP, sessão e regras portáteis de identidade da captura | [ClienteAssistente.cs](../src/Finance.Mobile.Core/Api/ClienteAssistente.cs) |
 | Finance.Android | Telas, permissões, notificações e armazenamento do aparelho | [TelaBase.cs](../src/Finance.Android/Telas/TelaBase.cs) |
@@ -149,9 +152,9 @@ a pessoa deveria decorar. A navegação deve esconder essa necessidade.
 Um `record`, como `DadosMovimentacao`, agrupa os valores de uma operação. Ele não substitui
 o objeto de domínio responsável por validar e controlar as alterações.
 
-## 8. SQL Server, EF Core e migrations
+## 8. PostgreSQL, EF Core e migrations
 
-O SQL Server é o servidor de dados; SSMS é seu programa de administração. O EF Core é a
+O banco pessoal é PostgreSQL, rodando em container Docker (`winnie-postgres`). Até 23/10/2026 era SQL Server; o laboratório histórico continua em SQL Server. Para inspecionar o PostgreSQL use um cliente como pgAdmin ou DBeaver — o SSMS não abre PostgreSQL. O EF Core é a
 biblioteca que faz a ponte entre objetos e tabelas. O
 [AssistenteDbContext](../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs)
 descreve o conjunto de dados e seus mapeamentos. `SaveChangesAsync` persiste alterações rastreadas.
@@ -159,7 +162,7 @@ descreve o conjunto de dados e seus mapeamentos. `SaveChangesAsync` persiste alt
 Uma **migration** registra uma alteração de estrutura: criar tabela, adicionar coluna etc.
 Ela é versionada junto do código, para que outro ambiente possa receber a mesma mudança.
 Alterar uma classe não basta para atualizar uma base já existente. A aplicação atual não
-executa migrations automaticamente ao iniciar. Os comandos estão no quickstart.
+executa migrations automaticamente ao iniciar: use `.\tools\postgres\Aplicar-Migrations-PostgreSql.ps1`. As migrations PostgreSQL ficam em `Assistente/PostgreSqlMigrations`, separadas das antigas de SQL Server em `Assistente/Migrations` ([detalhes](entenda-o-winnie.md#migrations)).
 
 Uma **transação** agrupa gravações que precisam acontecer juntas. Confirmar uma observação
 não pode deixar metade da operação persistida. Um **ETag**, devolvido na consulta e enviado
@@ -215,7 +218,7 @@ No evento de botão, o app impede outro clique concorrente enquanto aguarda. A o
 falhar: o `catch` converte a falha em uma mensagem. Código de negócio não deve ficar inteiro
 no evento da tela, assim como não é bom concentrar toda a regra em `OnClick` no Delphi.
 
-## 11. Captura e sincronização: as peças móveis
+## 11. Captura e sincronização legadas: as peças móveis
 
 [FinanceNotificationListener](../src/Finance.Android/Captura/FinanceNotificationListener.cs)
 recebe callbacks de notificações, conforme permissão e seleção.
@@ -250,13 +253,13 @@ cria a ponte da porta 5081 do aparelho para a do PC. HTTPS protege a conexão e 
 certificado; o certificado de desenvolvimento confiado pelo APK Debug não é uma estratégia
 de publicação para usuários finais.
 
-Mailpit recebe emails só no ambiente local. O SSMS não envia emails e o celular não precisa
+Mailpit recebe emails só no ambiente local. O banco não envia emails e o celular não precisa
 conectar diretamente ao SMTP. A API solicita o envio quando você cadastra ou recupera acesso.
 
 ## 13. Testar e depurar sem misturar responsabilidades
 
 **Teste unitário:** executa uma regra em memória; por exemplo, valor inválido não altera o objeto.
-**Teste de integração:** executa rotas e persistência reais de teste; exige SQL configurado.
+**Teste de integração:** executa rotas e persistência reais de teste; exige PostgreSQL (assistente) e SQL Server Express (laboratório) configurados.
 **Instrumentação Android:** executa no aparelho/emulador e verifica a interação nativa.
 **Teste manual:** você confere legibilidade, teclado e facilidade de navegação; build não substitui isso.
 
@@ -265,8 +268,9 @@ dotnet test tests/Finance.Domain.Tests -c Release
 dotnet test tests/Finance.Mobile.Core.Tests -c Release
 ```
 
-Esses dois projetos não exigem SQL nem celular. Os testes da API e instrumentação têm
-pré-requisitos adicionais descritos no [quickstart](../specs/006-assistente-financeiro/quickstart.md).
+Esses dois projetos não exigem banco nem celular. Os testes da API exigem as variáveis
+`FINANCE_TEST_POSTGRES` e `FINANCE_TEST_SQLSERVER`; veja [Arquivos de apoio](arquivos-de-apoio.md).
+`.\tools\Testar-AssistenteLocal.ps1` prepara a de PostgreSQL e roda domínio, núcleo móvel e assistente.
 Um APK que compila não prova captura de um banco. Um teste com texto inventado não homologa
 o formato real daquele banco. Uma tarefa marcada concluída precisa da evidência correspondente.
 
@@ -284,6 +288,7 @@ depuração do projeto Android; F5 na API para apenas no código do servidor.
 5. `ClienteAssistente.cs`: JSON, token, requisição e tratamento de retorno.
 6. `PerfilActivity.cs` e `TelaBase.cs`: eventos e controles nativos.
 7. Listener, fila e sincronizador: fluxo em segundo plano, depois de entender os anteriores.
+8. Open Finance: `PluggyEndpoints.cs` (registro do grupo) e um arquivo parcial por vez, começando por `PluggyEndpoints.Sincronizacao.cs`.
 
 No Spec-Kit, `spec.md` descreve o comportamento; `plan.md`, as decisões técnicas;
 `tasks.md`, os passos verificáveis; `validation.md`, o que foi efetivamente testado;

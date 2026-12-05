@@ -1,80 +1,62 @@
-# Roteiro de evolução do assistente
+# Próximos passos do Winnie
 
-Revisado em 05/10/2026 a partir das telas, endpoints e tarefas da funcionalidade 006.
-A fonte de acompanhamento continua sendo [tasks.md](../specs/006-assistente-financeiro/tasks.md).
-Este roteiro organiza a prioridade; não cria outro checklist concorrente.
+Atualizado em 05/12/2026. Este documento separa o que já está disponível do que ainda vale evoluir. A fonte de requisitos continua em `specs/`; ele serve como mapa para não misturar entregas antigas com pendências.
 
-## 1. Tornar as telas atuais fáceis de usar
+## Já entregue e utilizável localmente
 
-**Agora:** base visual com espaçamento em dp, rótulos persistentes, contraste, seções e
-botões principais/destrutivos distintos. Compilação e aprovação visual são verificações diferentes.
-Ajuste registrado em T075; guias em T076.
+O assistente tem cadastro, login, perfil, conexão Open Finance via Pluggy, sincronização, contas, cartões, histórico paginado, filtros, resumo mensal, revisão, categorias pessoais com regras aprendidas por estabelecimento, análise de despesas por categoria, marcação de conciliação e consulta opcional de estabelecimento por CNPJ.
 
-**Implementado no incremento UX01–UX05, com validação nativa pendente:** telas separadas
-para Entrar, Criar cadastro e Recuperar senha; seleção de tipo/categoria; calendário e
-conversão exata de vírgula/ponto. T077 cobre os testes do conversor; T078 foi validada no aparelho (navegação); T079 continua
-aberta até validar a revisão autenticada.
+O ambiente atual usa PostgreSQL no Docker Desktop. A API roda no PC e o Android chega até ela pela ponte ADB (`adb reverse`, por USB ou depuração sem fio); isso é suficiente para desenvolvimento, mas não é hospedagem pública.
 
-**Próximo refinamento:** mensagens próximas da ação, distinção entre carregando, vazio,
-sem conexão, sessão expirada e erro de campo; preservar edição também em recriação da
-Activity e testar fonte ampliada/teclado/rolagem. Não considerar o fluxo homologado pelo build.
+A validação principal é:
 
-Cada mudança de comportamento deve atualizar a spec e os cenários antes do código. Relaciona-se
-a T024–T027 e T041; não considerar essas tarefas encerradas apenas pela troca de cores.
+```powershell
+.\tools\postgres\Iniciar-PostgreSql.ps1
+.\tools\Testar-AssistenteLocal.ps1
+```
 
-Navegação pretendida, ainda não entregue como menu:
+Ela executa os testes do domínio, núcleo móvel e assistente em bases PostgreSQL temporárias. O SQL Server ficou apenas no laboratório histórico e possui roteiro separado. A suíte completa (`dotnet test Finance.Backend.slnf`) precisa dos dois bancos: `FINANCE_TEST_POSTGRES` e `FINANCE_TEST_SQLSERVER`. Em 05/12/2026: 454 testes, todos aprovados.
 
-| Área | O que a pessoa procura | Dependência |
-| --- | --- | --- |
-| Início | Visão do período e pendências a revisar | Resumos da US3 |
-| Movimentações | Histórico confirmado e filtros | Listagem da US3 |
-| Revisão | Notificações que precisam de conferência | Completar UX e validação da revisão |
-| Configurações | Perfil, bancos, captura e acesso | Reorganizar telas atuais |
+## Limitações conhecidas
 
-## 2. Fechar a confiabilidade da captura
+Encontradas na revisão de 05/12/2026; ficam registradas aqui até virarem tarefa em uma spec.
 
-Concluir a matriz T028–T042: receber, guardar, enviar e revisar; ficar offline; reiniciar app
-ou aparelho; reconectar; repetir entrega; atualizar notificação; revogar permissão; sair e
-trocar de pessoa. Confirmar que não há perda silenciosa nem mistura entre pessoas.
+- **Classificador por substring.** `ClassificadorCategorias` usa `Contains` simples, sem limite de palavra. Termos curtos geram falso positivo: `"99"` casa com qualquer número que contenha 99 (ex.: `PIX 99887766` vira Transporte) e `"tim"` casa com `estimativa` (vira Moradia). O classificador também não tem testes. A correção natural é comparar por palavra inteira, com testes para esses casos.
+- **Provedor padrão ainda é SqlServer.** Sem `Assistente:Banco:Provedor`, `PersistenciaAssistente` escolhe SQL Server, embora o banco pessoal hoje seja PostgreSQL. Decidir se o padrão muda ou se a configuração passa a ser obrigatória.
+- **Dois históricos de migrations.** `Migrations/` (SQL Server) e `PostgreSqlMigrations/` coexistem. Enquanto o SQL Server for aceito pelo assistente, cada mudança de modelo precisa das duas; decidir se ele será aposentado.
+- **`GET /contas/{id}/transacoes` sem paginação.** A tela `OpenFinanceActivity` mostra só as 100 mais recentes; o histórico (`/historico/transacoes`) já pagina.
+- **Sincronização longa no cliente.** Históricos muito grandes podem passar do timeout de 30 s do app. Solução futura: sincronizar em segundo plano no servidor e consultar o progresso.
 
-Depois homologar Nubank, Itaú e Bradesco separadamente, com exemplos reais anonimizados,
-conforme T043–T050. O banco estar instalado não prova que seu texto já é interpretado.
-Formatos desconhecidos devem continuar na revisão manual.
+## Prioridade 1 — consolidar qualidade no uso real
 
-**Pronto quando:** cenários têm evidências reproduzíveis, inclusive falhas, e cada banco tem
-status próprio. Sem amostras suficientes, manter interpretação automática pendente.
+- testar no aparelho os fluxos de login, reconexão, troca de conta e sincronização;
+- revisar lançamentos que não receberam categoria ou chegaram com descrição curta;
+- confirmar que contas, cartões e transferências internas aparecem como esperado nos dados importados;
+- melhorar mensagens de carregamento, vazio, falha de rede e sessão expirada sempre que surgir um caso confuso;
+- registrar uma evidência sintética de cada correção de comportamento nas specs correspondentes.
 
-## 3. Entregar histórico e visão financeira útil
+## Prioridade 2 — evoluir a análise financeira
 
-Executar T051–T058: lista de movimentações confirmadas, filtros por período/banco/categoria/fonte,
-detalhe acessível pela lista e resumo de entradas/despesas/diferença. Correções e exclusões
-precisam refletir nos totais. Pendências não entram no cálculo.
+- corrigir o classificador por substring (ver limitações) e cobrir com testes;
+- evoluir as regras por estabelecimento (hoje: chave = letras da descrição) para casos em que o mesmo lugar aparece com nomes diferentes;
+- melhorar a explicação de por que uma transação foi classificada ou excluída do fluxo mensal;
+- criar indicadores que comparem períodos sem se passarem por saldo bancário;
+- só então introduzir assistência por IA, com fatos, incertezas e sugestões claramente separados.
 
-**Pronto quando:** uma entrada de 1.000 e despesas de 100 e 40 produzem entradas 1.000,
-despesas 140 e diferença 860, com cobertura parcial identificada. Não chamar diferença de
-saldo bancário. A pessoa encontra registros sem decorar GUIDs e entende períodos sem dados.
+## Prioridade 3 — publicar com segurança
 
-## 4. Acrescentar IA sobre dados conferidos
+A publicação permanece adiada, mas os artefatos estão prontos: `Dockerfile` ARM64, `deploy/oracle/compose.yaml` (API, PostgreSQL e Caddy com HTTPS), `.env.example` e roteiro em `specs/015-publicacao-oracle/quickstart.md`. A spec 013 (Azure) foi abandonada em favor da 015. Antes de colocar a API fora do computador, será preciso planejar URL HTTPS, domínio, variáveis secretas, banco persistente, migrations, backup, email real, controle de gastos e configuração do Android. A tentativa de Oracle Always Free não criou uma VM porque a região não tinha capacidade para a forma gratuita escolhida.
 
-Executar T059–T068 depois dos resumos: sugestões de categoria e explicações sobre maiores
-gastos e origem das entradas, com referências aos registros. Consentimento explícito e
-funcionamento do produto sem IA são parte do plano. O plano prevê adaptador local Ollama;
-a integração e a avaliação real ainda não estão implementadas.
+Enquanto isso, manter o uso local evita custo e permite estudar C#, PostgreSQL, EF Core, REST e Android com segurança.
 
-**Pronto quando:** números conferem com o resumo, sugestões não alteram registros sozinhas e
-falhas do modelo não impedem consultar/revisar dados. Não inventar explicações quando faltam informações.
+## Organização recomendada
 
-## 5. Preparar uso fora do cabo e organização para GitHub
+- `README.md`: entrada rápida e estado atual.
+- `docs/`: guias didáticos e de uso.
+- `specs/`: requisitos, decisões e evidências Spec-Kit.
+- `src/`: aplicação.
+- `tests/`: validação xUnit.
+- `tools/`: automações locais.
+- `deploy/`: publicação (o `.env` real e `secrets/` nunca vão para o Git).
 
-T069–T074 cobrem validação e documentação da entrega: builds, testes, migrations e limites.
-Hospedagem pública é uma etapa posterior, fora do escopo atual da 006. Ela precisa de
-planejamento próprio para URL HTTPS, banco persistente, email real, segredos, backup e
-configuração do aplicativo. Não basta trocar localhost por um endereço qualquer.
-
-Para organizar o repositório: manter README como porta de entrada, docs/ para aprendizado,
-specs/ para requisitos e evidências, src/ para aplicação e tests/ para validação. Preservar
-uma única solução Finance.sln e o filtro de backend. Não criar novas camadas só para aumentar
-a arquitetura. A documentação deve identificar claramente o laboratório histórico e o produto.
-
-A prioridade imediata é usabilidade da revisão + captura verificável; em seguida, histórico
-e resumos. Isso aproxima o projeto de um assistente financeiro útil antes de acrescentar IA.
+Não crie novas camadas ou projetos apenas para aumentar a arquitetura. Cada nova peça deve resolver uma necessidade concreta e ser documentada no plano da funcionalidade.
