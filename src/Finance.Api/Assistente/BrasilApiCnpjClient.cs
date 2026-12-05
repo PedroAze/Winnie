@@ -6,14 +6,15 @@ namespace Finance.Api.Assistente;
 
 public interface IConsultaCnpj
 {
-    Task<EstabelecimentoCnpj?> ConsultarAsync(string cnpj, CancellationToken cancellationToken);
+    Task<DadosPublicosCnpj?> ConsultarAsync(string cnpj, CancellationToken cancellationToken);
 }
 
-public sealed record EstabelecimentoCnpj(string Cnpj, string? NomeFantasia, string? RazaoSocial, int? Cnae, string? Atividade);
+/// <summary>Dados públicos do CNPJ como vêm da consulta externa (ainda não persistidos).</summary>
+public sealed record DadosPublicosCnpj(string Cnpj, string? NomeFantasia, string? RazaoSocial, int? Cnae, string? Atividade);
 
 public sealed class BrasilApiCnpjClient(HttpClient httpClient, ILogger<BrasilApiCnpjClient> logger) : IConsultaCnpj
 {
-    public async Task<EstabelecimentoCnpj?> ConsultarAsync(string cnpj, CancellationToken cancellationToken)
+    public async Task<DadosPublicosCnpj?> ConsultarAsync(string cnpj, CancellationToken cancellationToken)
     {
         try
         {
@@ -21,7 +22,7 @@ public sealed class BrasilApiCnpjClient(HttpClient httpClient, ILogger<BrasilApi
             if (response.StatusCode == HttpStatusCode.NotFound || response.StatusCode == HttpStatusCode.BadRequest) return null;
             if (!response.IsSuccessStatusCode) throw new HttpRequestException("Consulta pública de CNPJ indisponível.");
             var dados = await response.Content.ReadFromJsonAsync<RespostaBrasilApi>(cancellationToken: cancellationToken);
-            return dados is null ? null : new EstabelecimentoCnpj(cnpj, dados.NomeFantasia, dados.RazaoSocial, dados.CnaeFiscal, dados.CnaeFiscalDescricao);
+            return dados is null ? null : new DadosPublicosCnpj(cnpj, dados.NomeFantasia, dados.RazaoSocial, dados.CnaeFiscal, dados.CnaeFiscalDescricao);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
