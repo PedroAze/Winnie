@@ -45,7 +45,7 @@ Para iniciar a API, use F5 na configuração **Finance Assistente (Android - HTT
 
 ## Integração contínua
 
-A cada push e pull request, o GitHub Actions ([ci.yml](.github/workflows/ci.yml)) compila o backend e roda os 484 testes num Linux limpo, com PostgreSQL e SQL Server descartáveis como *service containers*. O app Android fica de fora (o workload Android pesaria a execução sem testar nada novo do backend).
+A cada push e pull request, o GitHub Actions ([ci.yml](.github/workflows/ci.yml)) compila o backend e roda os 509 testes num Linux limpo, com PostgreSQL e SQL Server descartáveis como *service containers*. O app Android fica de fora (o workload Android pesaria a execução sem testar nada novo do backend).
 
 Rodar em Linux não é detalhe: é o sistema da publicação na Oracle. Logo na primeira execução apareceram duas diferenças que o PC com Windows escondia:
 
