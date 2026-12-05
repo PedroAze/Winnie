@@ -392,15 +392,16 @@ public sealed class DashboardActivity : TelaBase
 
     private void AbrirSubmenu(string titulo, string[] opcoes, Action[] acoes)
     {
-        new AlertDialog.Builder(this)!
-            .SetTitle(titulo)
-            .SetItems(opcoes, (_, args) =>
-            {
-                var indice = args?.Which ?? -1;
-                if (indice >= 0 && indice < acoes.Length) acoes[indice]();
-            })
-            .SetNegativeButton("Voltar", (_, _) => AbrirMenu())
-            .Show();
+        // Sem encadear: os bindings Android devolvem Builder? em cada Set*.
+        var builder = new AlertDialog.Builder(this);
+        builder.SetTitle(titulo);
+        builder.SetItems(opcoes, (_, args) =>
+        {
+            var indice = args?.Which ?? -1;
+            if (indice >= 0 && indice < acoes.Length) acoes[indice]();
+        });
+        builder.SetNegativeButton("Voltar", (_, _) => AbrirMenu());
+        builder.Show();
     }
 
     private void Sair()
