@@ -28,3 +28,7 @@ O dashboard reutiliza os endpoints autenticados existentes sob
 - `estado`, `revisao`, `atualizadaEm` e origem devem permanecer distinguíveis.
 - Identificadores externos e números de conta devem ser mascarados.
 - O dashboard não deve enviar operações financeiras de escrita ao provedor.
+
+## Compatibilidade da sincronização — 10/10/2026
+
+Sucesso completo de transações retorna `importadas`, `proximaPagina: null`, `completa: true`. Enquanto houver compatibilidade com backend anterior, `proximaPagina` não vazio indica resultado incompleto e deve ser contado como falha, mesmo com HTTP 200. Quantidade já importada de contas anteriores deve permanecer no resultado da fonte. Ver `Finance.Mobile.Core/Apresentacao/DashboardSyncService.cs`.

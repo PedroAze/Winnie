@@ -16,6 +16,7 @@ public class ContratoEntradaTests
         using var banco = new SqlServerFixture();
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
+            builder.UseSetting("ModoAplicacao", "Laboratorio");
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:Finance", banco.ConnectionString);
             builder.ConfigureServices(services => services.AddTransient<IStartupFilter, FalhaNoTeste>());

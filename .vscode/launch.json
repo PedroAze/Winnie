@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Finance Assistente (Android - HTTPS 5081)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Preparar depuracao Android",
+      "program": "${workspaceFolder}/src/Finance.Api/bin/Debug/net8.0/Finance.Api.dll",
+      "args": [
+        "--urls",
+        "https://localhost:5081",
+        "--ModoAplicacao",
+        "Assistente",
+        "--environment",
+        "Development"
+      ],
+      "cwd": "${workspaceFolder}/src/Finance.Api",
+      "console": "integratedTerminal",
+      "stopAtEntry": false,
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "https://localhost:5081",
+        "ModoAplicacao": "Assistente"
+      }
+    }
+  ]
+}

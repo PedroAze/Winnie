@@ -1,0 +1,291 @@
+using Finance.Infrastructure.Assistente;
+using Microsoft.EntityFrameworkCore;
+
+namespace Finance.Api.Assistente;
+
+public static partial class PluggyEndpoints
+{
+    private const int ItensPorPaginaHistorico = 25;
+    private const string ObservacaoDadosImportados =
+        "Dados importados; não representam saldo oficial. Transferências internas não entram no total.";
+
+    private static void MapearHistorico(RouteGroupBuilder grupo)
+    {
+        grupo.MapGet("/historico/opcoes-filtro", ListarOpcoesFiltroAsync);
+        grupo.MapGet("/historico/transacoes", ConsultarHistoricoAsync);
+        grupo.MapGet("/historico/resumo-categorias", ResumirPorCategoriaAsync);
+        grupo.MapGet("/historico/resumo-mensal", ResumirPorMesAsync);
+    }
+
+    /// <summary>
+    /// Oferece só instituições, contas e categorias que já têm movimentações,
+    /// para o filtro nunca levar a uma lista vazia.
+    /// </summary>
+    private static async Task<IResult> ListarOpcoesFiltroAsync(
+        AssistenteDbContext db, IPessoaAtual pessoa, CancellationToken ct)
+    {
+        var instituicoes = await db.ConexoesOpenFinance
+            .Where(x => x.PessoaId == pessoa.Id && db.ContasOpenFinance.Any(a => a.ConexaoId == x.Id
+                && db.TransacoesOpenFinance.Any(t => t.ContaId == a.Id)))
+            .OrderBy(x => x.Instituicao)
+            .Select(x => new { id = x.Id, nome = x.Instituicao ?? "Instituição conectada" })
+            .ToListAsync(ct);
+        var contas = await db.ContasOpenFinance
+            .Where(x => x.PessoaId == pessoa.Id && db.TransacoesOpenFinance.Any(t => t.ContaId == x.Id))
+            .OrderBy(x => x.Nome)
+            .Select(x => new { id = x.Id, conexaoId = x.ConexaoId, nome = x.Nome ?? "Conta", tipo = x.Tipo })
+            .ToListAsync(ct);
+        // A lista completa de categorias fica no detalhe da movimentação, onde a pessoa classifica.
+        var categoriasSalvas = await db.TransacoesOpenFinance
+            .Where(x => x.PessoaId == pessoa.Id && x.CategoriaPessoal != null)
+            .Select(x => x.CategoriaPessoal!)
+            .Distinct()
+            .ToListAsync(ct);
+        var categorias = categoriasSalvas
+            .Select(CategoriasPessoais.Canonica)
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x)
+            .ToArray();
+        return Results.Ok(new { instituicoes, contas, categorias });
+    }
+
+    private static async Task<IResult> ConsultarHistoricoAsync(
+        [AsParameters] HistoricoTransacoesQuery request, AssistenteDbContext db,
+        IPessoaAtual pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
+    {
+        if (pessoa.Id == Guid.Empty) return NaoAutenticado(context);
+        if (request.Pagina is < 1 or > 10_000)
+            return DadosInvalidos(context, "A página deve ser maior que zero.");
+        if (!HistoricoTransacoesQuery.SentidoValido(request.Sentido)
+            || !HistoricoTransacoesQuery.RevisaoValida(request.Revisao))
+            return DadosInvalidos(context, "Os filtros informados são inválidos.");
+
+        var hoje = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var dataInicial = request.DataInicial ?? hoje.AddDays(-30);
+        var dataFinal = request.DataFinal ?? hoje;
+        if (dataInicial > dataFinal)
+            return DadosInvalidos(context, "A data inicial deve ser anterior ou igual à data final.");
+
+        if (request.InstituicaoId.HasValue && !await db.ConexoesOpenFinance
+            .AnyAsync(x => x.Id == request.InstituicaoId && x.PessoaId == pessoa.Id, ct))
+            return NaoEncontrado(context, "A instituição não foi encontrada.");
+        if (request.ContaId.HasValue && !await db.ContasOpenFinance
+            .AnyAsync(x => x.Id == request.ContaId && x.PessoaId == pessoa.Id
+                && (!request.InstituicaoId.HasValue || x.ConexaoId == request.InstituicaoId), ct))
+            return NaoEncontrado(context, "A conta não foi encontrada.");
+
+        var categoria = CategoriasPessoais.Canonica(request.Categoria);
+        if (!string.IsNullOrWhiteSpace(request.Categoria) && categoria is null)
+            return DadosInvalidos(context, "A categoria informada é inválida.");
+
+        var (inicio, fimExclusivo) = IntervaloUtc(dataInicial, dataFinal);
+        var consulta = from transacao in db.TransacoesOpenFinance
+                       join conta in db.ContasOpenFinance on transacao.ContaId equals conta.Id
+                       join conexao in db.ConexoesOpenFinance on conta.ConexaoId equals conexao.Id
+                       where transacao.PessoaId == pessoa.Id && transacao.Data >= inicio && transacao.Data < fimExclusivo
+                       select new { transacao, conta, conexao };
+        if (request.InstituicaoId.HasValue) consulta = consulta.Where(x => x.conexao.Id == request.InstituicaoId.Value);
+        if (request.ContaId.HasValue) consulta = consulta.Where(x => x.conta.Id == request.ContaId.Value);
+        if (request.Sentido == "entrada") consulta = consulta.Where(x => x.transacao.Valor > 0m);
+        if (request.Sentido == "saida") consulta = consulta.Where(x => x.transacao.Valor < 0m);
+        if (!string.IsNullOrWhiteSpace(request.Revisao)) consulta = consulta.Where(x => x.transacao.Revisao == request.Revisao);
+        if (categoria is not null)
+        {
+            // Aceita tanto a grafia oficial ("saúde") quanto a sem acento ("saude").
+            var semAcento = CategoriasPessoais.ChaveDeComparacao(categoria);
+            var minuscula = categoria.ToLowerInvariant();
+            consulta = consulta.Where(x => x.transacao.CategoriaPessoal != null
+                && (x.transacao.CategoriaPessoal.ToLower() == minuscula
+                    || x.transacao.CategoriaPessoal.ToLower() == semAcento));
+        }
+        var busca = string.IsNullOrWhiteSpace(request.Busca) ? null : request.Busca.Trim().ToLowerInvariant();
+        if (busca is not null) consulta = consulta.Where(x => x.transacao.Descricao.ToLower().Contains(busca)
+            || (x.transacao.DescricaoPessoal != null && x.transacao.DescricaoPessoal.ToLower().Contains(busca)));
+
+        var total = await consulta.CountAsync(ct);
+        var itens = await consulta.OrderByDescending(x => x.transacao.Data).ThenByDescending(x => x.transacao.Id)
+            .Skip((request.Pagina - 1) * ItensPorPaginaHistorico).Take(ItensPorPaginaHistorico)
+            .Select(x => new
+            {
+                id = x.transacao.Id, data = x.transacao.Data, descricao = x.transacao.Descricao,
+                descricaoPessoal = x.transacao.DescricaoPessoal, valor = x.transacao.Valor, moeda = x.transacao.Moeda,
+                estado = x.transacao.Estado, tipo = x.transacao.Tipo, categoria = x.transacao.CategoriaPessoal,
+                revisao = x.transacao.Revisao, requerConciliacao = x.transacao.RequerConciliacao,
+                contaId = x.conta.Id, contaNome = x.conta.Nome, contaTipo = x.conta.Tipo, contaNumero = x.conta.Numero,
+                instituicaoId = x.conexao.Id, instituicaoNome = x.conexao.Instituicao
+            }).ToListAsync(ct);
+
+        return Results.Ok(new
+        {
+            total,
+            pagina = request.Pagina,
+            itensPorPagina = ItensPorPaginaHistorico,
+            temPaginaAnterior = request.Pagina > 1,
+            temProximaPagina = request.Pagina * ItensPorPaginaHistorico < total,
+            filtrosAplicados = new
+            {
+                dataInicial, dataFinal, request.InstituicaoId, request.ContaId, request.Sentido, request.Revisao,
+                categoria = request.Categoria?.Trim(), busca = request.Busca?.Trim()
+            },
+            transacoes = itens.Select(x => new
+            {
+                x.id, x.data, x.descricao, x.descricaoPessoal, x.valor, x.moeda,
+                sentido = x.valor > 0m ? "entrada" : x.valor < 0m ? "saida" : "neutro",
+                x.estado, x.tipo, x.categoria, x.revisao, x.requerConciliacao,
+                conta = new { id = x.contaId, nome = x.contaNome ?? "Conta", tipo = x.contaTipo, numeroMascarado = MascararNumero(x.contaNumero) },
+                instituicao = new { id = x.instituicaoId, nome = x.instituicaoNome ?? "Instituição conectada" }
+            })
+        });
+    }
+
+    /// <summary>
+    /// Soma as saídas do período por categoria. Ignora entradas, descartadas e
+    /// transferências (que só movem dinheiro entre contas da própria pessoa).
+    /// </summary>
+    private static async Task<IResult> ResumirPorCategoriaAsync(
+        DateOnly? dataInicial, DateOnly? dataFinal, Guid? contaId, string? fonte, string? moeda,
+        AssistenteDbContext db, IPessoaAtual pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
+    {
+        var fim = dataFinal ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var inicio = dataInicial ?? fim.AddMonths(-1);
+        if (inicio > fim) return DadosInvalidos(context, "A data inicial deve ser anterior à data final.");
+
+        var fonteEscolhida = NormalizarFonte(fonte);
+        if (fonteEscolhida is null) return DadosInvalidos(context, "Informe uma fonte válida para a análise.");
+
+        var (inicioUtc, fimExclusivo) = IntervaloUtc(inicio, fim);
+        var consulta = from transacao in db.TransacoesOpenFinance
+                       join conta in db.ContasOpenFinance on transacao.ContaId equals conta.Id
+                       where transacao.PessoaId == pessoa.Id && conta.PessoaId == pessoa.Id
+                           && transacao.Valor < 0m && transacao.Revisao != "descartada"
+                           && (transacao.Tipo == null || transacao.Tipo.ToUpper() != "TRANSFER")
+                           && transacao.Data >= inicioUtc && transacao.Data < fimExclusivo
+                       select new { transacao, conta };
+
+        if (contaId.HasValue)
+        {
+            if (!await ContaPertenceAPessoaAsync(db, contaId.Value, pessoa.Id, ct))
+                return NaoEncontrado(context, "A conta não foi encontrada.");
+            consulta = consulta.Where(x => x.conta.Id == contaId.Value);
+        }
+        else if (TipoContaDaFonte(fonteEscolhida) is { } tipo)
+        {
+            consulta = consulta.Where(x => x.conta.Tipo == tipo);
+        }
+
+        var moedas = await consulta.Select(x => x.transacao.Moeda).Distinct().OrderBy(x => x).ToListAsync(ct);
+        if (!TentarEscolherMoeda(moedas, moeda, out var moedaEscolhida))
+            return NaoEncontrado(context, "A moeda não possui movimentações disponíveis.");
+
+        var grupos = await consulta
+            .Where(x => x.transacao.Moeda == moedaEscolhida)
+            .GroupBy(x => x.transacao.CategoriaPessoal ?? "Sem categoria")
+            .Select(x => new { Categoria = x.Key, Valor = x.Sum(item => -item.transacao.Valor) })
+            .OrderByDescending(x => x.Valor)
+            .ToListAsync(ct);
+        var total = grupos.Sum(x => x.Valor);
+        return Results.Ok(new
+        {
+            fonte = fonteEscolhida, moeda = moedaEscolhida, dataInicial = inicio, dataFinal = fim, total,
+            categorias = grupos.Select(x => new
+            {
+                categoria = x.Categoria,
+                valor = x.Valor,
+                percentual = total == 0m ? 0m : decimal.Round(x.Valor * 100m / total, 2)
+            }),
+            observacao = ObservacaoDadosImportados
+        });
+    }
+
+    /// <summary>Entradas, saídas e resultado de cada um dos últimos N meses (meses sem dados aparecem zerados).</summary>
+    private static async Task<IResult> ResumirPorMesAsync(
+        int? meses, string? moeda, Guid? contaId, string? fonte, AssistenteDbContext db,
+        IPessoaAtual pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
+    {
+        var quantidadeMeses = meses ?? 6;
+        if (quantidadeMeses is < 1 or > 24) return DadosInvalidos(context, "Informe entre 1 e 24 meses.");
+
+        var fonteEscolhida = NormalizarFonte(fonte);
+        if (fonteEscolhida is null) return DadosInvalidos(context, "Informe uma fonte válida para o resumo.");
+
+        var transacoes = db.TransacoesOpenFinance.Where(x => x.PessoaId == pessoa.Id);
+        if (contaId.HasValue)
+        {
+            if (!await ContaPertenceAPessoaAsync(db, contaId.Value, pessoa.Id, ct))
+                return NaoEncontrado(context, "A conta não foi encontrada.");
+            transacoes = transacoes.Where(x => x.ContaId == contaId.Value);
+        }
+        else if (TipoContaDaFonte(fonteEscolhida) is { } tipoConta)
+        {
+            var contasDaFonte = db.ContasOpenFinance
+                .Where(x => x.PessoaId == pessoa.Id && x.Tipo == tipoConta)
+                .Select(x => x.Id);
+            transacoes = transacoes.Where(x => contasDaFonte.Contains(x.ContaId));
+        }
+
+        var moedas = await transacoes.Select(x => x.Moeda).Distinct().OrderBy(x => x).ToListAsync(ct);
+        if (!TentarEscolherMoeda(moedas, moeda, out var moedaEscolhida))
+            return NaoEncontrado(context, "A moeda não possui movimentações disponíveis.");
+
+        var hoje = clock.GetUtcNow().UtcDateTime;
+        var primeiroMes = new DateTimeOffset(hoje.Year, hoje.Month, 1, 0, 0, 0, TimeSpan.Zero)
+            .AddMonths(1 - quantidadeMeses);
+        var dados = await transacoes
+            .Where(x => x.Moeda == moedaEscolhida && x.Data >= primeiroMes
+                && x.Revisao != "descartada"
+                && (x.Tipo == null || x.Tipo.ToUpper() != "TRANSFER"))
+            .GroupBy(x => new { x.Data.Year, x.Data.Month })
+            .Select(x => new
+            {
+                x.Key.Year,
+                x.Key.Month,
+                entradas = x.Sum(t => t.Valor > 0m ? t.Valor : 0m),
+                saidas = x.Sum(t => t.Valor < 0m ? -t.Valor : 0m)
+            }).ToListAsync(ct);
+        var resumo = Enumerable.Range(0, quantidadeMeses).Select(indice =>
+        {
+            var mes = primeiroMes.AddMonths(indice);
+            var encontrado = dados.SingleOrDefault(x => x.Year == mes.Year && x.Month == mes.Month);
+            var entradas = encontrado?.entradas ?? 0m;
+            var saidas = encontrado?.saidas ?? 0m;
+            return new { mes = mes.ToString("yyyy-MM"), entradas, saidas, resultado = entradas - saidas };
+        });
+        return Results.Ok(new { fonte = fonteEscolhida, moeda = moedaEscolhida, meses = quantidadeMeses, resumo, moedas });
+    }
+
+    /// <summary>Dias inteiros em UTC: [início 00:00, dia seguinte ao fim 00:00).</summary>
+    private static (DateTimeOffset Inicio, DateTimeOffset FimExclusivo) IntervaloUtc(DateOnly inicio, DateOnly fim)
+        => (new DateTimeOffset(inicio.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            new DateTimeOffset(fim.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+
+    /// <summary>"contas" (padrão), "cartoes" ou "todas"; null quando o valor não é reconhecido.</summary>
+    private static string? NormalizarFonte(string? fonte)
+    {
+        var normalizada = string.IsNullOrWhiteSpace(fonte) ? "contas" : fonte.Trim().ToLowerInvariant();
+        return normalizada is "contas" or "cartoes" or "todas" ? normalizada : null;
+    }
+
+    /// <summary>Tipo de conta do Pluggy para a fonte; null em "todas" (sem filtro).</summary>
+    private static string? TipoContaDaFonte(string fonte) => fonte switch
+    {
+        "contas" => "BANK",
+        "cartoes" => "CREDIT",
+        _ => null
+    };
+
+    /// <summary>
+    /// Sem moeda pedida, prefere BRL; senão a primeira disponível.
+    /// Falha só quando a pessoa pede uma moeda que não aparece nas movimentações.
+    /// </summary>
+    private static bool TentarEscolherMoeda(IReadOnlyList<string> disponiveis, string? pedida, out string? escolhida)
+    {
+        escolhida = string.IsNullOrWhiteSpace(pedida)
+            ? disponiveis.FirstOrDefault(x => x == "BRL") ?? disponiveis.FirstOrDefault()
+            : pedida.Trim().ToUpperInvariant();
+        return escolhida is null || disponiveis.Contains(escolhida, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static Task<bool> ContaPertenceAPessoaAsync(AssistenteDbContext db, Guid contaId, Guid pessoaId, CancellationToken ct)
+        => db.ContasOpenFinance.AnyAsync(x => x.Id == contaId && x.PessoaId == pessoaId, ct);
+}

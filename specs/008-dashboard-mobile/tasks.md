@@ -95,7 +95,7 @@ description: "Task list for Dashboard Financeiro Mobile"
 ### Implementation for User Story 3
 
 - [X] T023 [US3] Adicionar cartões de ação rápida em `src/Finance.Android/Telas/DashboardActivity.cs` para “Conectar banco”, “Atualizar dados” e “Revisar pendências”.
-- [ ] T024 [US3] Implementar atualização coordenada de contas e transações em `src/Finance.Android/Servicos/DashboardSyncService.cs`, usando somente os endpoints de sincronização existentes e exibindo contagens sem prometer atualização instantânea.
+- [X] T024 [US3] Implementar atualização coordenada de contas e transações em `src/Finance.Mobile.Core/Apresentacao/DashboardSyncService.cs`, usando os endpoints existentes e exibindo contagens. Extraído para núcleo portátil para testes; validado pelos cenários T035–T037, sem prometer atualização instantânea.
 - [ ] T025 [US3] Exibir resultado por fonte e último sucesso em `src/Finance.Android/Telas/Componentes/SyncStatusCard.cs`, diferenciando concluído, parcial, indisponível e nunca sincronizado.
 - [ ] T026 [US3] Integrar o fluxo existente de conexão Pluggy em `src/Finance.Android/Telas/DashboardActivity.cs`, sem expor API Key e sem alterar `ConectarOpenFinanceActivity.cs`.
 
@@ -180,3 +180,10 @@ description: "Task list for Dashboard Financeiro Mobile"
 - Cada tarefa concluída deve indicar a validação usada.
 - O build alvo é `dotnet build .\src\Finance.Android\Finance.Android.csproj -c Debug -f net10.0-android /p:UseSharedCompilation=false`.
 - Testes de backend não devem receber alterações de contrato sem necessidade comprovada.
+
+## Correções da revisão de 10/10/2026
+
+- [X] T035 Extrair `DashboardSyncService` para `Finance.Mobile.Core/Apresentacao`, mantendo integração da Activity e testando falha por conta/fonte sem interromper demais contas.
+- [X] T036 Preservar quantidade importada antes de falha parcial, detectar cursor restante e corrigir soma duplicada da mensagem do dashboard.
+- [X] T037 Validar 39 testes Mobile.Core e build Android sem avisos; documentar em `../007-open-finance-pluggy/validation.md`.
+- [ ] T038 Validar visualmente atualização completa/parcial no aparelho após configurar os vínculos pessoais. Compilação não substitui esta validação.

@@ -16,7 +16,8 @@ public sealed record PluggyItem(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("connector")] PluggyConnector? Connector,
     [property: JsonPropertyName("status")] string? Status,
-    [property: JsonPropertyName("lastUpdatedAt")] DateTimeOffset? LastUpdatedAt);
+    [property: JsonPropertyName("lastUpdatedAt")] DateTimeOffset? LastUpdatedAt,
+    [property: JsonPropertyName("clientUserId")] string? ClientUserId = null);
 
 public sealed record PluggyConnector(
     [property: JsonPropertyName("name")] string? Name);

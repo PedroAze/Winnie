@@ -34,27 +34,15 @@ public sealed class OpenFinanceActivity : TelaBase
                 return;
             }
 
-            var conexoesExibidas = conexoes
-                .Select(conexao => new
-                {
-                    Conexao = conexao,
-                    Instituicao = NomeInstituicao(conexao.GetProperty("instituicao").GetString())
-                })
-                .GroupBy(x => x.Instituicao == "Instituição bancária"
-                    ? x.Conexao.GetProperty("id").GetString() ?? Guid.NewGuid().ToString()
-                    : x.Instituicao, StringComparer.OrdinalIgnoreCase)
-                .Select(x => x.First())
-                .ToArray();
-
-            Status.Text = $"{conexoesExibidas.Length} instituição(ões) conectada(s).";
-            foreach (var item in conexoesExibidas)
+            Status.Text = $"{conexoes.Length} conexão(ões) cadastrada(s).";
+            foreach (var conexao in conexoes)
             {
-                var conexao = item.Conexao;
                 var id = conexao.GetProperty("id").GetString();
                 if (string.IsNullOrWhiteSpace(id))
                     continue;
 
-                var instituicao = await ObterNomeInstituicao(id, item.Instituicao);
+                var instituicao = await ObterNomeInstituicao(id,
+                    NomeInstituicao(conexao.GetProperty("instituicao").GetString()));
                 var estado = conexao.GetProperty("estado").GetString() ?? "desconhecido";
                 Botao($"{instituicao}\n{EstadoLegivel(estado)}", () => MostrarContas(id, instituicao));
             }
@@ -80,6 +68,7 @@ public sealed class OpenFinanceActivity : TelaBase
                 new { });
             await MostrarContas(conexaoId, instituicao);
         }, EstiloBotao.Principal);
+        Botao("Remover esta conexão", () => ConfirmarRemocao(conexaoId, instituicao), EstiloBotao.Destrutivo);
         var resposta = await AppServices.Api.Enviar(
             HttpMethod.Get, $"open-finance/conexoes/{conexaoId}/contas");
         var contas = resposta.Dados.GetProperty("contas").EnumerateArray().ToArray();
@@ -102,6 +91,24 @@ public sealed class OpenFinanceActivity : TelaBase
             Botao($"{nome}\n{saldo.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {moeda}",
                 () => MostrarTransacoes(id, nome));
         }
+    }
+
+    private Task ConfirmarRemocao(string conexaoId, string instituicao)
+    {
+        var builder = new AlertDialog.Builder(this)!;
+        builder.SetTitle("Remover conexão?")!
+            .SetMessage($"A conexão com {instituicao}, suas contas e transações importadas serão removidas apenas do Winnie. A autorização no banco não será revogada automaticamente.")!
+            .SetNegativeButton("Cancelar", (_, _) => { })!
+            .SetPositiveButton("Remover", async (_, _) => await RemoverConexao(conexaoId));
+        builder.Show();
+        return Task.CompletedTask;
+    }
+
+    private async Task RemoverConexao(string conexaoId)
+    {
+        await AppServices.Api.Enviar(HttpMethod.Delete, $"open-finance/conexoes/{conexaoId}");
+        await CarregarConexoes();
+        Status.Text = "Conexão removida do Winnie.";
     }
 
     private async Task MostrarTransacoes(string contaId, string nomeConta)

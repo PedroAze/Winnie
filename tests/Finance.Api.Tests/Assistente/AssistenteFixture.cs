@@ -1,18 +1,27 @@
-using Finance.Infrastructure.Assistente;
-using Microsoft.EntityFrameworkCore;
-using System.Collections.Concurrent;
+﻿using Finance.Infrastructure.Assistente;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using System.Collections.Concurrent;
 
 namespace Finance.Api.Tests.Assistente;
 
-// Banco vazio proprio: migrations pessoais serao aplicadas em T019, nunca as do laboratorio.
-internal sealed class AssistenteFixture : IDisposable
+internal interface IAssistenteFixture
 {
-    private readonly string _admin;
+    string ConnectionString { get; }
+    string Provedor { get; }
+    RelogioTeste Relogio { get; }
+    CaixaEmailTeste Emails { get; }
+}
+
+// Cada cenário recebe um banco PostgreSQL exclusivo e descartável; nunca usa o banco pessoal.
+internal class AssistenteFixture : IDisposable, IAssistenteFixture
+{
+    private readonly NpgsqlConnectionStringBuilder _admin;
     private bool _created;
-    public string DatabaseName { get; } = "FinanceTests_" + Guid.NewGuid().ToString("N");
+    public string DatabaseName { get; } = "finance_tests_" + Guid.NewGuid().ToString("N");
     public string ConnectionString { get; }
+    public string Provedor => "PostgreSql";
     public RelogioTeste Relogio { get; } = new();
     public CaixaEmailTeste Emails { get; } = new();
     public PessoaTeste PessoaA { get; } = PessoaTeste.Nova();
@@ -20,38 +29,53 @@ internal sealed class AssistenteFixture : IDisposable
 
     public AssistenteFixture(bool migrar = true)
     {
-        _admin = SqlServerFixture.ValidarConexaoAdministrativa(Environment.GetEnvironmentVariable("FINANCE_TEST_SQLSERVER"));
-        ConnectionString = new SqlConnectionStringBuilder(_admin) { InitialCatalog = DatabaseName, Pooling = false }.ConnectionString;
-        using var connection = new SqlConnection(_admin);
+        var origem = Environment.GetEnvironmentVariable("FINANCE_TEST_POSTGRES")
+            ?? throw new InvalidOperationException("Defina FINANCE_TEST_POSTGRES para executar os testes do assistente com PostgreSQL local.");
+        _admin = new NpgsqlConnectionStringBuilder(origem) { Database = "postgres", Pooling = false };
+        ConnectionString = new NpgsqlConnectionStringBuilder(origem) { Database = DatabaseName, Pooling = false }.ConnectionString;
+
+        using var connection = new NpgsqlConnection(_admin.ConnectionString);
         connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = $"CREATE DATABASE [{DatabaseName}]";
+        using var command = new NpgsqlCommand($"CREATE DATABASE \"{DatabaseName}\"", connection);
         command.ExecuteNonQuery();
         _created = true;
         if (migrar)
         {
-            try { using var db = Context(); db.Database.Migrate(); }
-            catch { Dispose(); throw; }
+            try
+            {
+                using var db = MigrationContext();
+                db.Database.Migrate();
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
         }
     }
 
-    public AssistenteDbContext Context() => new(new DbContextOptionsBuilder<AssistenteDbContext>().UseSqlServer(ConnectionString).Options);
+    private AssistentePostgreSqlDbContext MigrationContext() => new(
+        new DbContextOptionsBuilder<AssistentePostgreSqlDbContext>().UseNpgsql(ConnectionString).Options);
+
+    public AssistenteDbContext Context() => new(
+        new DbContextOptionsBuilder<AssistenteDbContext>().UseNpgsql(ConnectionString).Options);
 
     public void ValidarPropriedade(string database)
     {
         if (!_created || !string.Equals(database, DatabaseName, StringComparison.Ordinal)
-            || !database.StartsWith("FinanceTests_", StringComparison.Ordinal))
-            throw new InvalidOperationException("A fixture so pode limpar o banco que criou.");
+            || !database.StartsWith("finance_tests_", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("A fixture só pode limpar o banco PostgreSQL que criou.");
+        }
     }
 
     public void Dispose()
     {
         if (!_created) return;
         ValidarPropriedade(DatabaseName);
-        using var connection = new SqlConnection(_admin);
+        using var connection = new NpgsqlConnection(_admin.ConnectionString);
         connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = $"ALTER DATABASE [{DatabaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{DatabaseName}]";
+        using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{DatabaseName}\" WITH (FORCE)", connection);
         command.ExecuteNonQuery();
         _created = false;
     }

@@ -95,3 +95,11 @@ tests/
 ## Complexity Tracking
 
 Nenhuma violação da constituição foi identificada; não há justificativa de complexidade adicional.
+
+## Correção de propriedade e leitura integral — 10/10/2026
+
+`PluggyItem.ClientUserId` alimenta `PropriedadeOpenFinance`; `PluggyOptions.ProprietariosLegados` é um mapa administrativo item→pessoa usado somente na ausência de clientUserId. O `OpenFinanceService` filtra a lista antes de calcular total. O cadastro exige validação externa, e `PropriedadeOpenFinanceFilter` revalida rotas de entidades persistidas, inclusive registros legados. O mapa não é editável por HTTP.
+
+`LeitorTransacoesPluggy.LerTodasAsync` substitui o corte silencioso de 20 páginas. Termina apenas sem nextCursor; detecta ciclos e falha no limite defensivo de 1.000 páginas. `SaveChangesAsync` permanece após a enumeração completa da conta. Erros não incluem corpo do provedor. Não adicionar dependências ao domínio nem copiar credenciais para o Android.
+
+Os testes usam Pluggy simulado e SQL descartável. [Evidências e limitações](validation.md). Fluxos mais amplos de sincronização e revisão previstos acima continuam pendentes onde não cobertos por estas mudanças.

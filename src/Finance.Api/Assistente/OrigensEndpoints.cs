@@ -1,7 +1,6 @@
 using Finance.Domain.Assistente;
 using Finance.Infrastructure.Assistente;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Data.SqlClient;
 namespace Finance.Api.Assistente;
 public static class OrigensEndpoints
 {
@@ -23,7 +22,7 @@ public static class OrigensEndpoints
                 return Results.Ok(new { instalada.Id, capturaAtiva = instalada.Ativa });
             }
             catch (ArgumentException) { return Results.BadRequest(); }
-            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 }) { return Results.Conflict(); }
+            catch (DbUpdateException ex) when (ErrosPersistenciaAssistente.EhViolacaoDeUnicidade(ex)) { return Results.Conflict(); }
         });
     }
 }

@@ -12,7 +12,11 @@ obj/
 .vs/
 
 # Visual Studio Code
-.vscode/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
 
 # Rider
 .idea/
@@ -59,7 +63,19 @@ __pycache__/
 *.db-*
 .env
 .env.*
+!.env.example
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/*.local.json
+**/launchSettings.local.json
 **/private-payloads/
 
 # Ferramentas e dados locais de desenvolvimento
 .local/
+
+# Artefatos locais de publicação
+artifacts/
+tools/azure/*.local.*
+tools/postgres/postgres.local.env
+deploy/oracle/.env
+deploy/oracle/secrets/

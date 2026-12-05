@@ -24,6 +24,7 @@ internal sealed class ApiCenario : IDisposable
         if (banco is null && connection is null) banco = _owned = new SqlServerFixture();
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
+            builder.UseSetting("ModoAplicacao", "Laboratorio");
             builder.UseSetting("ConnectionStrings:Finance", connection ?? banco!.ConnectionString);
             if (services is not null) builder.ConfigureServices(services);
         });

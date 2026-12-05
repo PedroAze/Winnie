@@ -1,5 +1,5 @@
 using System.Net;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 
 namespace Finance.Api.Tests.Assistente;
 
@@ -12,11 +12,11 @@ public class FixturePessoalTests
         Assert.Throws<InvalidOperationException>(() => banco.ValidarPropriedade("FinanceEstudos"));
         Assert.Throws<InvalidOperationException>(() => banco.ValidarPropriedade("FinanceAssistente"));
         Assert.NotEqual(banco.PessoaA.Email, banco.PessoaB.Email);
-        using var connection = new SqlConnection(banco.ConnectionString);
+        using var connection = new NpgsqlConnection(banco.ConnectionString);
         await connection.OpenAsync();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0";
-        Assert.Equal(0, (int)(await command.ExecuteScalarAsync())!);
+        command.CommandText = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'";
+        Assert.Equal(0L, (long)(await command.ExecuteScalarAsync())!);
         using var api = new ApiAssistenteCenario(banco);
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client.GetAsync("/api/contas")).StatusCode);
     }

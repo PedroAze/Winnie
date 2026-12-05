@@ -7,7 +7,7 @@ namespace Finance.Api.Tests.Assistente;
 public class ModoAplicacaoTests
 {
     private const string Laboratorio = "Server=.\\SQLEXPRESS;Database=FinanceEstudos;Integrated Security=True;TrustServerCertificate=True";
-    private const string Pessoal = "Server=.\\SQLEXPRESS;Database=FinanceAssistenteTests;Integrated Security=True;TrustServerCertificate=True";
+    private const string Pessoal = "Host=localhost;Port=5432;Database=finance_mode_tests;Username=test;Password=test";
 
     private static WebApplicationFactory<Program> Factory(string? modo, string? pessoal = Pessoal) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -15,6 +15,7 @@ public class ModoAplicacaoTests
             builder.UseSetting("ModoAplicacao", modo ?? "");
             builder.UseSetting("ConnectionStrings:Finance", Laboratorio);
             builder.UseSetting("ConnectionStrings:Assistente", pessoal ?? "");
+            builder.UseSetting("Assistente:Banco:Provedor", "PostgreSql");
         });
 
     [Theory]
@@ -63,7 +64,7 @@ public class ModoAplicacaoTests
     [InlineData("financeestudos")]
     public void AssistenteRejeitaCatalogoDoLaboratorio(string catalogo)
     {
-        using var factory = Factory("Assistente", $"Server=localhost;Database={catalogo};Integrated Security=True");
+        using var factory = Factory("Assistente", $"Host=localhost;Database={catalogo};Username=test;Password=test");
         Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
     }
 }

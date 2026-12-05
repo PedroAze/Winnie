@@ -16,7 +16,8 @@ public class ConfiguracaoPersistenciaTests
     public void ConfiguracaoInvalidaImpedeStartupSemExporSegredo(string connection)
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(
-            builder => builder.UseSetting("ConnectionStrings:Finance", connection));
+            builder => builder.UseSetting("ModoAplicacao", "Laboratorio")
+                .UseSetting("ConnectionStrings:Finance", connection));
         var exception = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
         Assert.DoesNotContain("SEGREDO_CONFIG", exception.ToString());
         Assert.Contains("configur", exception.Message, StringComparison.OrdinalIgnoreCase);

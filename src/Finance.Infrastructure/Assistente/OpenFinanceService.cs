@@ -2,7 +2,7 @@ using Finance.Infrastructure.Pluggy;
 
 namespace Finance.Infrastructure.Assistente;
 
-public sealed class OpenFinanceService(IPluggyClient pluggy, IPessoaAtual pessoa)
+public sealed class OpenFinanceService(IPluggyClient pluggy, IPessoaAtual pessoa, PropriedadeOpenFinance propriedade)
 {
     public async Task<OpenFinanceConnectionsResult> ConsultarConexoesAsync(
         CancellationToken cancellationToken)
@@ -11,9 +11,10 @@ public sealed class OpenFinanceService(IPluggyClient pluggy, IPessoaAtual pessoa
             throw new InvalidOperationException("A pessoa autenticada é obrigatória.");
 
         var items = await pluggy.ListItemsAsync(cancellationToken);
+        var permitidos = items.Results.Where(propriedade.PertenceAPessoa).ToArray();
         return new(
-            items.Total,
-            items.Results.Select(item => new OpenFinanceConnection(
+            permitidos.Length,
+            permitidos.Select(item => new OpenFinanceConnection(
                 item.Id,
                 item.Connector?.Name,
                 item.Status,

@@ -17,7 +17,7 @@ internal sealed class ApiAssistenteCenario : IDisposable
     public WebApplicationFactory<Program> Factory { get; }
     public HttpClient Client { get; }
 
-    public ApiAssistenteCenario(AssistenteFixture banco, Action<IServiceCollection>? configurar = null)
+    public ApiAssistenteCenario(IAssistenteFixture banco, Action<IServiceCollection>? configurar = null)
     {
         Directory.CreateDirectory(_keyring);
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -25,6 +25,7 @@ internal sealed class ApiAssistenteCenario : IDisposable
             builder.UseSetting("ModoAplicacao", "Assistente");
             builder.UseSetting("Assistente:Importacao:ChaveHmac", Convert.ToBase64String(new byte[32]));
             builder.UseSetting("ConnectionStrings:Assistente", banco.ConnectionString);
+            builder.UseSetting("Assistente:Banco:Provedor", banco.Provedor);
             builder.UseSetting("Assistente:KeyRingPath", _keyring);
             builder.ConfigureServices(services =>
             {
@@ -55,7 +56,7 @@ internal sealed class ApiAssistenteCenario : IDisposable
         catch { client.Dispose(); throw; }
     }
 
-    public async Task RegistrarEConfirmar(PessoaTeste pessoa, AssistenteFixture banco)
+    public async Task RegistrarEConfirmar(PessoaTeste pessoa, IAssistenteFixture banco)
     {
         var response = await Client.PostAsJsonAsync("/api/assistente/auth/register", new { email = pessoa.Email, password = pessoa.Senha });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -63,7 +64,7 @@ internal sealed class ApiAssistenteCenario : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await Client.GetAsync(new Uri(link).PathAndQuery)).StatusCode);
     }
 
-    public async Task<HttpClient> PrepararPessoa(PessoaTeste pessoa, AssistenteFixture banco, string nome)
+    public async Task<HttpClient> PrepararPessoa(PessoaTeste pessoa, IAssistenteFixture banco, string nome)
     {
         await RegistrarEConfirmar(pessoa, banco);
         var client = await Entrar(pessoa);

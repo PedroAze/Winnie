@@ -16,6 +16,15 @@ namespace Finance.Infrastructure.Assistente.Migrations
                 type: "bit",
                 nullable: false,
                 defaultValue: false);
+            // A migration legada tem ID anterior à criação da tabela. Executar a
+            // transformação aqui garante a ordem em instalações novas/atualizações.
+            migrationBuilder.Sql(
+                """
+                UPDATE [TransacoesOpenFinance]
+                SET [ConciliacaoDefinidaPelaPessoa] = 1,
+                    [RequerConciliacao] = CASE WHEN LOWER([Revisao]) = N'requer_conciliacao' THEN 1 ELSE 0 END
+                WHERE LOWER([Revisao]) <> N'pendente';
+                """);
         }
 
         /// <inheritdoc />
