@@ -1,0 +1,104 @@
+# Integração contínua do backend: a cada push e pull request, compila a solução
+# do backend (sem o app Android) e roda os testes em uma máquina Linux limpa,
+# com PostgreSQL e SQL Server descartáveis.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Um push novo na mesma branch cancela a execução anterior, que já ficou velha.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Build e testes do backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Senhas abaixo valem só para os containers descartáveis deste job;
+    # não protegem nada real e por isso não ficam em secrets.
+    env:
+      CI_POSTGRES_PASSWORD: winnie-ci-postgres
+      CI_SQLSERVER_PASSWORD: Winnie-CI-2026!
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    services:
+      postgres:
+        image: postgres:16-alpine # a mesma imagem de tools/postgres/compose.yaml
+        env:
+          POSTGRES_USER: winnie
+          POSTGRES_PASSWORD: winnie-ci-postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U winnie"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Winnie-CI-2026!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Winnie-CI-2026!' -Q 'SELECT 1' -b"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # SDK 10 (fixado no global.json) compila; o runtime 8 roda os testes net8.0.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          dotnet-version: 8.0.x
+
+      # Fora do Windows, ProtecaoAssistente não tem DPAPI e exige um certificado
+      # para proteger o keyring. Aqui ele é gerado na hora e jogado fora no fim.
+      - name: Gerar certificado descartável do keyring
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=winnie-ci" \
+            -keyout "$RUNNER_TEMP/keyring.key" -out "$RUNNER_TEMP/keyring.crt"
+          openssl pkcs12 -export -passout pass:winnie-ci-keyring \
+            -inkey "$RUNNER_TEMP/keyring.key" -in "$RUNNER_TEMP/keyring.crt" \
+            -out "$RUNNER_TEMP/keyring.pfx"
+          echo "Assistente__KeyRingCertificatePath=$RUNNER_TEMP/keyring.pfx" >> "$GITHUB_ENV"
+          echo "Assistente__KeyRingCertificatePassword=winnie-ci-keyring" >> "$GITHUB_ENV"
+
+      - name: Restaurar pacotes
+        run: dotnet restore Finance.Backend.slnf
+
+      - name: Compilar
+        run: dotnet build Finance.Backend.slnf --no-restore --configuration Release
+
+      - name: Testar
+        env:
+          FINANCE_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=winnie;Password=${{ env.CI_POSTGRES_PASSWORD }};Pooling=false
+          FINANCE_TEST_SQLSERVER: Server=localhost,1433;Database=master;User ID=sa;Password=${{ env.CI_SQLSERVER_PASSWORD }};Encrypt=True;TrustServerCertificate=True
+        run: >-
+          dotnet test Finance.Backend.slnf --no-build --configuration Release
+          --logger "trx;LogFilePrefix=resultado"
+          --logger "console;verbosity=minimal"
+          --results-directory TestResults
+
+      - name: Publicar resultados dos testes
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-dos-testes
+          path: TestResults/*.trx
+          retention-days: 7

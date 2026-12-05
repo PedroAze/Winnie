@@ -19,6 +19,7 @@ Complemento do [catálogo C#](catalogo/README.md) e do [guia explicado](entenda-
 | `.config/dotnet-tools.json`, quando presente | Ferramentas locais do .NET utilizadas no repositório |
 | `Dockerfile` / `.dockerignore` | Imagem ARM64 da API para publicação |
 | `deploy/oracle/compose.yaml`, `Caddyfile`, `.env.example` | Publicação: API, PostgreSQL interno e Caddy (HTTPS). O `.env` real e `secrets/` são ignorados pelo Git |
+| `.github/workflows/ci.yml` | CI no GitHub Actions: build e testes do backend em Linux, com PostgreSQL e SQL Server em containers descartáveis e certificado do keyring gerado na hora. As senhas ali valem só para esses containers |
 | `tools/postgres/compose.yaml`, `postgres.local.env.example` | PostgreSQL local de desenvolvimento em Docker; o `postgres.local.env` real é ignorado |
 
 User Secrets ficam fora do repositório. Para este projeto, o identificador é `Finance.Api.Local`. Não cole seu arquivo completo em issues, guias ou commits. A configuração de desenvolvimento não substitui um cofre e uma política de implantação para produção.
@@ -116,7 +117,7 @@ $env:FINANCE_TEST_SQLSERVER = 'Server=.\SQLEXPRESS;Database=master;Integrated Se
 .\tools\Testar-LaboratorioSqlServer.ps1
 ```
 
-Com as duas variáveis definidas na mesma sessão, `dotnet test Finance.Backend.slnf` roda tudo (484 testes em 05/12/2026).
+Com as duas variáveis definidas na mesma sessão, `dotnet test Finance.Backend.slnf` roda tudo (484 testes em 05/12/2026). O CI roda essa mesma suíte em Linux a cada push; se um teste passa no PC e falha lá, a diferença costuma ser de sistema operacional (veja a seção "Integração contínua" do README).
 
 Pare sua API antes de recompilar se o Windows reportar DLL bloqueada. Os testes não precisam que a API do F5 esteja rodando: criam seus próprios servidores de teste. Já os scripts de diagnóstico do aparelho consultam a API real local.
 

@@ -13,7 +13,7 @@ A API roda no PC com PostgreSQL em Docker; o Android chega até ela pela ponte A
 .\tools\Testar-AssistenteLocal.ps1
 ```
 
-A suíte completa (`dotnet test Finance.Backend.slnf`) precisa de `FINANCE_TEST_POSTGRES` e `FINANCE_TEST_SQLSERVER`. Em 05/12/2026: **484 testes, todos aprovados**.
+A suíte completa (`dotnet test Finance.Backend.slnf`) precisa de `FINANCE_TEST_POSTGRES` e `FINANCE_TEST_SQLSERVER`. Em 05/12/2026: **484 testes, todos aprovados** no Windows e no Linux (CI no GitHub Actions a cada push).
 
 ## Mapa
 
@@ -31,7 +31,7 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 
 | # | Item | Tam. | Pronto quando |
 | --- | --- | --- | --- |
-| 1.1 | **CI no GitHub Actions** | M | Todo push roda build + testes de domínio e núcleo móvel (sem banco) e os testes da API com PostgreSQL e SQL Server como *service containers*; badge no README |
+| 1.1 | ~~CI no GitHub Actions~~ ✅ 05/12/2026 | M | Feito: `.github/workflows/ci.yml` roda build + os 484 testes em Linux com PostgreSQL e SQL Server como *service containers*; badge no README. Achou um bug real (503 virava 500 fora do Windows). Próximo degrau opcional: compilar o APK Android num job separado |
 | 1.2 | **README com decisões de design** | P | Seção "Decisões" com pelo menos: por que PostgreSQL em vez de SQL Server; por que Oracle e não Azure; por que endpoints em `partial` por assunto; por que regra de categoria por "chave de estabelecimento" (e sua limitação); por que o isolamento tem duas camadas |
 | 1.3 | Validação visual da spec 018 (T009) | P | Análise por categoria conferida no celular com dados reais; registro sintético em `specs/018-.../validation.md` |
 | 1.4 | Explicação de 90 segundos | P | Você consegue explicar, sem olhar a tela, o caminho "Atualizar dados → sincronização → regra de categoria" e o refactor do `PluggyEndpoints` |
@@ -55,7 +55,7 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 
 ### Fase 4 — Publicação (spec 015)
 
-Os artefatos estão prontos: `Dockerfile` ARM64, `deploy/oracle/compose.yaml` (API, PostgreSQL e Caddy com HTTPS), `.env.example` e o roteiro em `specs/015-publicacao-oracle/quickstart.md`. A tentativa anterior não criou VM por falta de capacidade da forma gratuita na região. Antes de publicar: decidir D1/D2, ter o CI (1.1) verde, domínio, email real (hoje é Mailpit), backup do volume do PostgreSQL e URL de produção no Android (`AppServices`).
+Os artefatos estão prontos: `Dockerfile` ARM64, `deploy/oracle/compose.yaml` (API, PostgreSQL e Caddy com HTTPS), `.env.example` e o roteiro em `specs/015-publicacao-oracle/quickstart.md`. A tentativa anterior não criou VM por falta de capacidade da forma gratuita na região. Antes de publicar: decidir D1/D2, manter o CI (1.1) verde, domínio, email real (hoje é Mailpit), backup do volume do PostgreSQL e URL de produção no Android (`AppServices`).
 
 **Pronto quando:** o app no celular funciona fora da rede de casa, sem o PC ligado.
 
