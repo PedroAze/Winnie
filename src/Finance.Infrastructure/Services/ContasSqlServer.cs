@@ -85,7 +85,11 @@ public sealed class ContasSqlServer(IDbContextFactory<FinanceDbContext> factory,
         catch (DbUpdateException erro) when (erro.InnerException is SqlException sql && Indisponivel(sql))
         { throw new PersistenciaIndisponivelException(); }
     }
+    // 10053–11001 são códigos Winsock: só aparecem no Windows. No Linux, conexão recusada
+    // ou host inexistente chegam como Number 0 (erro de rede do próprio cliente) com
+    // Class 20 (falha fatal de conexão) — encontrado ao rodar os testes no CI em Linux.
     private static bool Indisponivel(SqlException erro) => erro.Errors.Cast<SqlError>().Any(item =>
         item.Number is -2 or 2 or 53 or 64 or 233 or 258 or 1205 or 4060 or 18456
-            or 10053 or 10054 or 10060 or 10061 or 11001 or 40197 or 40501 or 40613);
+            or 10053 or 10054 or 10060 or 10061 or 11001 or 40197 or 40501 or 40613
+        || (item.Number == 0 && item.Class >= 20));
 }
