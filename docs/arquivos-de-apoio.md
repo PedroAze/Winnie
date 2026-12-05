@@ -116,7 +116,7 @@ $env:FINANCE_TEST_SQLSERVER = 'Server=.\SQLEXPRESS;Database=master;Integrated Se
 .\tools\Testar-LaboratorioSqlServer.ps1
 ```
 
-Com as duas variáveis definidas na mesma sessão, `dotnet test Finance.Backend.slnf` roda tudo (454 testes em 05/12/2026).
+Com as duas variáveis definidas na mesma sessão, `dotnet test Finance.Backend.slnf` roda tudo (484 testes em 05/12/2026).
 
 Pare sua API antes de recompilar se o Windows reportar DLL bloqueada. Os testes não precisam que a API do F5 esteja rodando: criam seus próprios servidores de teste. Já os scripts de diagnóstico do aparelho consultam a API real local.
 

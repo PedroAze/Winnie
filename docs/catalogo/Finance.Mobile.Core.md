@@ -321,7 +321,7 @@ Traduz exceções da API/rede em mensagens curtas para a pessoa (sessão expirad
 
 **Estado interno / constantes:**
 
-- `public const string SemConexao = "Sem conexão com a API. Confira se o PC está ligado, a API está em execução e o celular está na mesma rede Wi-Fi.";`
+- `public const string SemConexao = "Sem conexão com a API. Confira se a API está em execução no PC e se o celular está conectado ao PC pelo ADB (USB ou depuração sem fio) com a ponte ativa.";`
 - `public const string SessaoExpirada = "Sua sessão expirou. Entre novamente para continuar.";`
 
 #### [MensagemDeFalha.Para](../../src/Finance.Mobile.Core/Apresentacao/MensagemDeFalha.cs#L11)

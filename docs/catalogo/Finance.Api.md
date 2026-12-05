@@ -177,35 +177,56 @@ Sugestão local de categoria por palavras-chave na descrição. Conservadora: nu
 
 ### `ClassificadorCategorias` — classe
 
-#### [ClassificadorCategorias.Sugerir](../../src/Finance.Api/Assistente/ClassificadorCategorias.cs#L12)
+**Estado interno / constantes:**
 
-Procura palavras-chave na descrição normalizada e devolve uma categoria ou null; transferências viram "Transferência".
+- `private static readonly Regra[] Regras = [ new("Alimentação", ["ifood", "uber eats", "rappi", "mercado", "supermerc*", "restaurante*", "lanch*", "padaria", "acougue"]), new("Transporte", ["uber",…`
+- `private static readonly Regex Palavra = new(@"[\p{L}\p{N}]+", RegexOptions.Compiled);`
+
+#### [ClassificadorCategorias.Sugerir](../../src/Finance.Api/Assistente/ClassificadorCategorias.cs#L34)
+
+Quebra a descrição em palavras e devolve a categoria da primeira regra cujo termo casa por palavra inteira (ou radical com *); transferências viram Transferência.
 
 Assinatura: `public static string? Sugerir(string descricao, decimal valor, string? tipo)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `string.Equals`, `Normalizar`, `Corresponde`.
+Operações/dependências chamadas: `string.Equals`, `Palavras`, `Regras .Where(regra => !regra.SomenteEntradas \|\| valor > 0m) .FirstOrDefault`, `Regras .Where`, `regra.Termos.Any`, `ContemTermo`.
 
-#### [ClassificadorCategorias.Corresponde](../../src/Finance.Api/Assistente/ClassificadorCategorias.cs#L40)
+#### [ClassificadorCategorias.Palavras](../../src/Finance.Api/Assistente/ClassificadorCategorias.cs#L49)
 
-Verifica se o texto normalizado contém algum dos termos informados.
+Separa a descrição normalizada (sem acento, minúscula) em sequências de letras ou dígitos.
 
-Assinatura: `private static bool Corresponde(string texto, params string[] termos)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `termos.Any`, `texto.Contains`, `Normalizar`.
-
-#### [ClassificadorCategorias.Normalizar](../../src/Finance.Api/Assistente/ClassificadorCategorias.cs#L43)
-
-Remove espaços/normaliza representação e aplica os limites definidos no componente.
-
-Assinatura: `private static string Normalizar(string valor)`.
+Assinatura: `private static string[] Palavras(string texto)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `new string(valor.Normalize(NormalizationForm.FormD) .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) .ToArray()).ToLowerInvariant`, `valor.Normalize(NormalizationForm.FormD) .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) .ToArray`, `valor.Normalize(NormalizationForm.FormD) .Where`, `valor.Normalize`, `CharUnicodeInfo.GetUnicodeCategory`.
+Operações/dependências chamadas: `Palavra.Matches(CategoriasPessoais.ChaveDeComparacao(texto)).Select(m => m.Value).ToArray`, `Palavra.Matches(CategoriasPessoais.ChaveDeComparacao(texto)).Select`, `Palavra.Matches`, `CategoriasPessoais.ChaveDeComparacao`.
+
+#### [ClassificadorCategorias.ContemTermo](../../src/Finance.Api/Assistente/ClassificadorCategorias.cs#L53)
+
+Verifica se as palavras do termo aparecem em sequência na descrição.
+
+Assinatura: `private static bool ContemTermo(string[] palavras, string termo)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `termo.Split`, `CasaPalavra`.
+
+#### [ClassificadorCategorias.CasaPalavra](../../src/Finance.Api/Assistente/ClassificadorCategorias.cs#L66)
+
+Compara uma palavra com uma parte do termo: igualdade exata, ou prefixo quando a parte termina em *.
+
+Assinatura: `private static bool CasaPalavra(string palavra, string parte)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `parte.EndsWith`, `palavra.StartsWith`.
+
+### `Regra` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `Regra(string Categoria, string[] Termos, bool SomenteEntradas = false)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
 <a id="arquivo-5"></a>
