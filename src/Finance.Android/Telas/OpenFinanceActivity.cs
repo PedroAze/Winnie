@@ -111,7 +111,8 @@ public sealed class OpenFinanceActivity : TelaBase
         Status.Text = "Conexão removida do Winnie.";
     }
 
-    private async Task MostrarTransacoes(string contaId, string nomeConta)
+    // Cada troca de página (ou atualização) remonta a tela inteira, para a lista não acumular.
+    private async Task MostrarTransacoes(string contaId, string nomeConta, int pagina = 1, string? aviso = null)
     {
         Montar(nomeConta, "Transações importadas em modo somente leitura.", Finish);
         Botao("Atualizar transações", async () =>
@@ -120,25 +121,28 @@ public sealed class OpenFinanceActivity : TelaBase
                 HttpMethod.Post,
                 $"open-finance/contas/{contaId}/transacoes/sincronizar",
                 new { });
-            Status.Text = $"Sincronização concluída. Novas: {resultado.Dados.GetProperty("importadas").GetInt32()}.";
-            await CarregarTransacoes(contaId);
+            var novas = resultado.Dados.GetProperty("importadas").GetInt32();
+            await MostrarTransacoes(contaId, nomeConta, 1, $"Sincronização concluída. Novas: {novas}.");
         }, EstiloBotao.Principal);
-        await CarregarTransacoes(contaId);
+        await CarregarTransacoes(contaId, nomeConta, pagina, aviso);
     }
 
-    private async Task CarregarTransacoes(string contaId)
+    private async Task CarregarTransacoes(string contaId, string nomeConta, int pagina, string? aviso)
     {
         var resposta = await AppServices.Api.Enviar(
-            HttpMethod.Get, $"open-finance/contas/{contaId}/transacoes");
-        var transacoes = resposta.Dados.GetProperty("transacoes").EnumerateArray().ToArray();
+            HttpMethod.Get, $"open-finance/contas/{contaId}/transacoes?pagina={pagina}");
+        var dados = resposta.Dados;
+        var transacoes = dados.GetProperty("transacoes").EnumerateArray().ToArray();
         if (transacoes.Length == 0)
         {
+            Status.Text = aviso ?? "";
             Texto("Nenhuma transação importada.");
             return;
         }
 
-        Status.Text = $"{transacoes.Length} transação(ões) importada(s).";
-        foreach (var transacao in transacoes.Take(100))
+        var resumo = $"{dados.GetProperty("total").GetInt32()} transação(ões) importada(s) · página {pagina}";
+        Status.Text = aviso is null ? resumo : $"{aviso}\n{resumo}";
+        foreach (var transacao in transacoes)
         {
             var data = transacao.GetProperty("data").GetDateTimeOffset().ToLocalTime();
             var descricao = transacao.GetProperty("descricao").GetString() ?? "Sem descrição";
@@ -147,8 +151,10 @@ public sealed class OpenFinanceActivity : TelaBase
             var revisao = transacao.GetProperty("revisao").GetString() ?? "pendente";
             Texto($"{data:dd/MM/yyyy} - {descricao}\n{valor.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {moeda} | Revisão: {revisao}");
         }
-        if (transacoes.Length > 100)
-            Texto("Exibindo as 100 transações mais recentes.");
+        if (dados.GetProperty("temPaginaAnterior").GetBoolean())
+            Botao("Página anterior", () => MostrarTransacoes(contaId, nomeConta, pagina - 1));
+        if (dados.GetProperty("temProximaPagina").GetBoolean())
+            Botao("Próxima página", () => MostrarTransacoes(contaId, nomeConta, pagina + 1));
     }
 
     private static string NomeInstituicao(string? nome)

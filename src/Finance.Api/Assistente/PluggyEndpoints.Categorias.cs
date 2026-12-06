@@ -82,10 +82,11 @@ public static partial class PluggyEndpoints
         return Results.Ok(new { aplicadas });
     }
 
-    private static async Task<IResult> ExcluirRegraCategoriaAsync(Guid id, AssistenteDbContext db, CancellationToken ct)
+    private static async Task<IResult> ExcluirRegraCategoriaAsync(
+        Guid id, AssistenteDbContext db, HttpContext context, CancellationToken ct)
     {
         var regra = await db.RegrasCategoriaEstabelecimento.SingleOrDefaultAsync(x => x.Id == id, ct);
-        if (regra is null) return Results.NotFound();
+        if (regra is null) return NaoEncontrado(context, "A regra de categoria não foi encontrada.");
 
         db.RegrasCategoriaEstabelecimento.Remove(regra);
         await db.SaveChangesAsync(ct);

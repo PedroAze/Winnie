@@ -61,7 +61,7 @@ Uma movimentação interna é dinheiro que saiu de uma conta da pessoa e entrou 
 | POST `/historico/estabelecimentos/enriquecer` | Pessoa autenticada | Procura CNPJ válido nas descrições e consulta a BrasilAPI (com cache em `EstabelecimentosCnpj`); retorna `enriquecidos` e `analisados` |
 | GET `/historico/regras-categoria` | Pessoa autenticada | Lista as regras aprendidas (`estabelecimento` → `categoria`) |
 | POST `/historico/regras-categoria/reaplicar` | Pessoa autenticada | Aplica as regras às transações ainda sem categoria; retorna `aplicadas` |
-| DELETE `/historico/regras-categoria/{id}` | Guid da regra | Remove uma regra da própria pessoa |
+| DELETE `/historico/regras-categoria/{id}` | Guid da regra | Remove uma regra da própria pessoa; regra inexistente (ou de outra pessoa) responde 404 `nao_encontrado` no formato padrão de problema |
 
 Uma categoria escolhida pela pessoa nunca é sobrescrita por sugestão automática: `TransacaoOpenFinance.SugerirCategoria` só preenche quando o campo está vazio. A "chave do estabelecimento" é só a parte em letras da descrição, em maiúsculas — `LOJA DO ZE 0001` e `Loja do Ze 0002` caem na mesma regra. Chaves com menos de 3 letras não viram regra.
 
