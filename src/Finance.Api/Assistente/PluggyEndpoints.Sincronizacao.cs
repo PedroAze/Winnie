@@ -161,9 +161,16 @@ public static partial class PluggyEndpoints
             ?? ClassificadorCategorias.Sugerir(descricao, externa.Amount, externa.Type);
     }
 
+    private const int ItensPorPaginaTransacoes = 50;
+
+    /// <summary>Transações de uma conta, da mais recente para a mais antiga, 50 por página.</summary>
     private static async Task<IResult> ListarTransacoesAsync(
-        Guid contaId, string? estado, string? revisao, AssistenteDbContext db, HttpContext context, CancellationToken ct)
+        Guid contaId, string? estado, string? revisao, int? pagina,
+        AssistenteDbContext db, HttpContext context, CancellationToken ct)
     {
+        var numeroPagina = pagina ?? 1;
+        if (numeroPagina is < 1 or > 10_000)
+            return DadosInvalidos(context, "A página deve estar entre 1 e 10000.");
         if (!await db.ContasOpenFinance.AnyAsync(x => x.Id == contaId, ct))
             return NaoEncontrado(context, "A conta não foi encontrada.");
 
@@ -173,8 +180,12 @@ public static partial class PluggyEndpoints
         if (!string.IsNullOrWhiteSpace(revisao))
             consulta = consulta.Where(x => x.Revisao == revisao);
 
+        var total = await consulta.CountAsync(ct);
+        // O Id desempata transações com a mesma data; sem ele, a mesma linha poderia
+        // aparecer em duas páginas (ou em nenhuma).
         var transacoes = await consulta
-            .OrderByDescending(x => x.Data)
+            .OrderByDescending(x => x.Data).ThenByDescending(x => x.Id)
+            .Skip((numeroPagina - 1) * ItensPorPaginaTransacoes).Take(ItensPorPaginaTransacoes)
             .Select(x => new
             {
                 id = x.Id,
@@ -191,7 +202,15 @@ public static partial class PluggyEndpoints
                 requerConciliacao = x.RequerConciliacao,
                 atualizadaEm = x.AtualizadaEm
             }).ToListAsync(ct);
-        return Results.Ok(new { total = transacoes.Count, transacoes });
+        return Results.Ok(new
+        {
+            total,
+            pagina = numeroPagina,
+            itensPorPagina = ItensPorPaginaTransacoes,
+            temPaginaAnterior = numeroPagina > 1,
+            temProximaPagina = numeroPagina * ItensPorPaginaTransacoes < total,
+            transacoes
+        });
     }
 
     /// <summary>
