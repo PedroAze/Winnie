@@ -1,47 +1,66 @@
-using System.Globalization;
-using System.Text;
-
 namespace Finance.Api.Assistente;
 
 /// <summary>
-/// Sugestoes locais, explicaveis e conservadoras. Elas nao alteram uma
-/// classificacao que a pessoa ja tenha escolhido no aplicativo.
+/// Sugestões locais, explicáveis e conservadoras. Elas não alteram uma
+/// classificação que a pessoa já tenha escolhido no aplicativo.
 /// </summary>
+/// <remarks>
+/// Os termos são comparados por <b>palavra inteira</b>, depois de tirar acentos e
+/// maiúsculas: "tim" casa com "TIM S/A", mas não com "estimativa". Um "*" no fim
+/// marca um radical: "supermerc*" casa com "supermercado". Termos com mais de uma
+/// palavra ("uber eats") exigem as palavras em sequência. A ordem das regras importa:
+/// a primeira que casar vence, por isso Alimentação ("uber eats") vem antes de
+/// Transporte ("uber"). Nomes de intermediários de pagamento são ignorados
+/// (<see cref="IntermediariosPagamento"/>).
+/// </remarks>
 internal static class ClassificadorCategorias
 {
+    private sealed record Regra(string Categoria, string[] Termos, bool SomenteEntradas = false);
+
+    private static readonly Regra[] Regras =
+    [
+        new("Alimentação", ["ifood", "uber eats", "rappi", "mercado", "supermerc*", "restaurante*", "lanch*", "padaria", "acougue"]),
+        new("Transporte", ["uber", "99", "metro", "onibus", "posto", "combust*", "shell", "ipiranga"]),
+        new("Assinaturas", ["netflix", "spotify", "youtube", "prime video", "disney*", "hbo", "steam", "playstation"]),
+        new("Moradia", ["aluguel", "condominio", "energia", "enel", "cemig", "sabesp", "copasa", "internet", "vivo", "claro", "tim"]),
+        new("Saúde", ["farmacia*", "drogaria*", "hospital", "clinica*", "consulta", "odonto*"]),
+        new("Educação", ["escola", "faculdade", "curso*", "udemy", "alura", "livraria"]),
+        new("Lazer", ["cinema", "teatro", "show", "bar", "viagem", "hotel", "airbnb"]),
+        // Sem "pagamento": numa entrada pode ser venda, reembolso ou PIX de alguém.
+        new("Salário", ["salario", "provento*"], SomenteEntradas: true),
+        new("Investimentos", ["invest*", "tesouro", "cdb", "renda fixa", "corretora"]),
+    ];
+
     public static string? Sugerir(string descricao, decimal valor, string? tipo)
     {
         if (string.Equals(tipo, "TRANSFER", StringComparison.OrdinalIgnoreCase))
             return "Transferência";
 
-        var texto = Normalizar(descricao);
-        if (Corresponde(texto, "ifood", "uber eats", "rappi", "mercado", "supermerc", "restaurante", "lanch", "padaria", "acougue"))
-            return "Alimentação";
-        if (Corresponde(texto, "uber", "99", "metro", "metrô", "onibus", "ônibus", "posto", "combust", "shell", "ipiranga"))
-            return "Transporte";
-        if (Corresponde(texto, "netflix", "spotify", "youtube", "prime video", "disney", "hbo", "steam", "playstation"))
-            return "Assinaturas";
-        if (Corresponde(texto, "aluguel", "condominio", "condomínio", "energia", "enel", "cemig", "sabesp", "copasa", "internet", "vivo", "claro", "tim"))
-            return "Moradia";
-        if (Corresponde(texto, "farmacia", "farmácia", "drogaria", "hospital", "clinica", "clínica", "consulta", "odonto"))
-            return "Saúde";
-        if (Corresponde(texto, "escola", "faculdade", "curso", "udemy", "alura", "livraria"))
-            return "Educação";
-        if (Corresponde(texto, "cinema", "teatro", "show", "bar ", "viagem", "hotel", "airbnb"))
-            return "Lazer";
-        if (valor > 0m && Corresponde(texto, "salario", "salário", "pagamento", "provento"))
-            return "Salário";
-        if (Corresponde(texto, "invest", "tesouro", "cdb", "renda fixa", "corretora"))
-            return "Investimentos";
-
-        return null;
+        // O nome do intermediário não diz nada sobre a compra ("mercado" em "MERCADO PAGO"
+        // não é supermercado); o vendedor que vier depois dele ainda conta.
+        var palavras = IntermediariosPagamento.SemIntermediarios(CategoriasPessoais.Palavras(descricao));
+        return Regras
+            .Where(regra => !regra.SomenteEntradas || valor > 0m)
+            .FirstOrDefault(regra => regra.Termos.Any(termo => ContemTermo(palavras, termo)))
+            ?.Categoria;
     }
 
-    private static bool Corresponde(string texto, params string[] termos)
-        => termos.Any(termo => texto.Contains(Normalizar(termo), StringComparison.Ordinal));
+    /// <summary>Verifica se as palavras do termo aparecem em sequência na descrição.</summary>
+    private static bool ContemTermo(string[] palavras, string termo)
+    {
+        var partes = termo.Split(' ');
+        for (var inicio = 0; inicio + partes.Length <= palavras.Length; inicio++)
+        {
+            var casouTodas = true;
+            for (var i = 0; i < partes.Length && casouTodas; i++)
+                casouTodas = CasaPalavra(palavras[inicio + i], partes[i]);
+            if (casouTodas) return true;
+        }
+        return false;
+    }
 
-    private static string Normalizar(string valor)
-        => new string(valor.Normalize(NormalizationForm.FormD)
-            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-            .ToArray()).ToLowerInvariant();
+    private static bool CasaPalavra(string palavra, string parte)
+        => parte.EndsWith('*')
+            ? palavra.StartsWith(parte[..^1], StringComparison.Ordinal)
+            : palavra == parte;
 }

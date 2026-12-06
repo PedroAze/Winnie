@@ -4,7 +4,7 @@
 
 Os nomes dos cenários descrevem a regra esperada. Métodos de fixture/handler e fábricas preparam dependências; não são todos testes independentes. As entradas apontam às assinaturas exatas, incluindo auxiliares.
 
-Revisão: 05/12/2026. 71 arquivos de teste.
+Revisão: 05/12/2026. 72 arquivos de teste.
 
 ## tests/Finance.Android.Tests/AberturaInstrumentation.cs
 
@@ -78,6 +78,17 @@ Revisão: 05/12/2026. 71 arquivos de teste.
 - [SendConfirmationLinkAsync](../../tests/Finance.Api.Tests/Assistente/AssistenteFixture.cs#L110): `Task SendConfirmationLinkAsync(TUser user, string email, string confirmationLink)`.
 - [SendPasswordResetLinkAsync](../../tests/Finance.Api.Tests/Assistente/AssistenteFixture.cs#L112): `Task SendPasswordResetLinkAsync(TUser user, string email, string resetLink)`.
 - [SendPasswordResetCodeAsync](../../tests/Finance.Api.Tests/Assistente/AssistenteFixture.cs#L114): `Task SendPasswordResetCodeAsync(TUser user, string email, string resetCode)`.
+
+## tests/Finance.Api.Tests/Assistente/ClassificadorCategoriasTests.cs
+
+[Abrir arquivo](../../tests/Finance.Api.Tests/Assistente/ClassificadorCategoriasTests.cs)
+
+### ClassificadorCategoriasTests
+
+- [ReconhecePalavrasERadicais](../../tests/Finance.Api.Tests/Assistente/ClassificadorCategoriasTests.cs#L7): `void ReconhecePalavrasERadicais(string descricao, string esperada)`.
+- [NaoClassificaPedacoDePalavra](../../tests/Finance.Api.Tests/Assistente/ClassificadorCategoriasTests.cs#L31): `void NaoClassificaPedacoDePalavra(string descricao)`.
+- [TransferenciaVemDoTipoMesmoComDescricaoDeOutraCategoria](../../tests/Finance.Api.Tests/Assistente/ClassificadorCategoriasTests.cs#L43): `void TransferenciaVemDoTipoMesmoComDescricaoDeOutraCategoria()`.
+- [SalarioSoParaEntradas](../../tests/Finance.Api.Tests/Assistente/ClassificadorCategoriasTests.cs#L47): `void SalarioSoParaEntradas(decimal valor, string? esperada)`.
 
 ## tests/Finance.Api.Tests/Assistente/EmailSenderTransportTests.cs
 

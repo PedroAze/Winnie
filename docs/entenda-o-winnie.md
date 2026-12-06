@@ -125,7 +125,7 @@ O ponto de entrada é [Program.cs](../src/Finance.Api/Program.cs). Ele usa instr
 
 1. `WebApplication.CreateBuilder` prepara configuração, logging e registro de serviços.
 2. `SelecionarModo` decide entre `Assistente` e `Laboratorio`.
-3. No modo pessoal, `ValidarConexao` exige `ConnectionStrings:Assistente`. `Assistente:Banco:Provedor` escolhe `PostgreSql` ou `SqlServer` (ver `PersistenciaAssistente.cs`); sem valor, o padrão ainda é `SqlServer`, então o ambiente local precisa declarar `PostgreSql`.
+3. No modo pessoal, `ValidarConexao` exige `ConnectionStrings:Assistente`. `Assistente:Banco:Provedor` escolhe `PostgreSql` ou `SqlServer` (ver `PersistenciaAssistente.cs`); sem valor, o padrão é `PostgreSql` (desde 05/12/2026). SQL Server só com declaração explícita, e gerar migration do histórico SQL Server exige `Assistente__Banco__Provedor=SqlServer` (a `AssistenteDbContextFactory` recusa sem ela, para não gravar migration de PostgreSQL na pasta errada).
 4. `IdentidadeEndpoints.Registrar` configura Identity e o contexto de dados pessoal.
 5. Os serviços são registrados: revisão, importação, proteção, propriedade Open Finance e cliente Pluggy.
 6. `builder.Build` monta a aplicação.

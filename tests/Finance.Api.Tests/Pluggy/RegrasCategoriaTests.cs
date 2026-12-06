@@ -56,6 +56,46 @@ public sealed class RegrasCategoriaTests
         Assert.Null(categorias["account-bia-0002"]);
     }
 
+    // Com só o intermediário na descrição, uma regra juntaria todos os vendedores dele:
+    // categorizar uma compra no Mercado Pago categorizaria todas as outras.
+    [Theory]
+    [InlineData("MERCADO PAGO", false)]
+    [InlineData("PIX ENVIADO MERCADO PAGO", false)]
+    [InlineData("MERCADOPAGO*PADARIAZE", true)]
+    public async Task SoAprendeRegraQuandoADescricaoMostraOVendedor(string estabelecimento, bool aprende)
+    {
+        using var banco = new AssistenteFixture();
+        var fake = new PluggyFake();
+        using var api = new ApiAssistenteCenario(banco, services =>
+        {
+            services.RemoveAll<IPluggyClient>(); services.AddSingleton<IPluggyClient>(fake);
+        });
+        using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        await using var db = banco.Context();
+        var conta = await CriarContaAsync(db, fake, banco.PessoaA.Email, "item-ana", "account-ana");
+
+        var sufixo = "0001";
+        fake.Transactions = (account, _) => new(1,
+            [new($"{account}-{sufixo}", account, DateTimeOffset.UtcNow, $"{estabelecimento} {sufixo}", -50m, "BRL", "POSTED", "DEBIT")],
+            null);
+        await SincronizarAsync(ana, conta);
+        var primeira = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(x => x.TransactionId == "account-ana-0001");
+
+        var revisao = await ana.PatchAsJsonAsync(
+            $"/api/assistente/open-finance/transacoes/{primeira.Id}/revisao",
+            new { revisao = "confirmada", categoria = "lazer" });
+        Assert.Equal(HttpStatusCode.OK, revisao.StatusCode);
+
+        sufixo = "0002";
+        await SincronizarAsync(ana, conta);
+
+        var segunda = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(x => x.TransactionId == "account-ana-0002");
+        Assert.Equal(aprende ? "Lazer" : null, segunda.CategoriaPessoal);
+        Assert.Equal(aprende ? 1 : 0, await db.RegrasCategoriaEstabelecimento.IgnoreQueryFilters().CountAsync());
+    }
+
     private static async Task<ContaOpenFinance> CriarContaAsync(
         Finance.Infrastructure.Assistente.AssistenteDbContext db, PluggyFake fake,
         string email, string itemId, string accountId)

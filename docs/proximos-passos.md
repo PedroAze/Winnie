@@ -1,53 +1,67 @@
 # Próximos passos do Winnie
 
-Atualizado em 05/12/2026. Este documento separa o que já está disponível do que ainda vale evoluir. A fonte de requisitos continua em `specs/`; ele serve como mapa para não misturar entregas antigas com pendências.
+Atualizado em 05/12/2026. Este documento separa o que já funciona do que vem a seguir, em ordem. A fonte de requisitos continua em `specs/`: quando um item daqui começar, ele vira uma spec nova (ou tarefa de uma existente) e sai desta lista.
 
-## Já entregue e utilizável localmente
+## Onde estamos
 
-O assistente tem cadastro, login, perfil, conexão Open Finance via Pluggy, sincronização, contas, cartões, histórico paginado, filtros, resumo mensal, revisão, categorias pessoais com regras aprendidas por estabelecimento, análise de despesas por categoria, marcação de conciliação e consulta opcional de estabelecimento por CNPJ.
+O assistente tem cadastro, login, perfil, conexão Open Finance via Pluggy, sincronização, contas, cartões, histórico paginado com filtros, resumo mensal, revisão, categorias com regras aprendidas por estabelecimento, análise de despesas por categoria, marcação de conciliação e consulta de estabelecimento por CNPJ.
 
-O ambiente atual usa PostgreSQL no Docker Desktop. A API roda no PC e o Android chega até ela pela ponte ADB (`adb reverse`, por USB ou depuração sem fio); isso é suficiente para desenvolvimento, mas não é hospedagem pública.
-
-A validação principal é:
+A API roda no PC com PostgreSQL em Docker; o Android chega até ela pela ponte ADB (`adb reverse`, USB ou depuração sem fio). Validação do dia a dia:
 
 ```powershell
 .\tools\postgres\Iniciar-PostgreSql.ps1
 .\tools\Testar-AssistenteLocal.ps1
 ```
 
-Ela executa os testes do domínio, núcleo móvel e assistente em bases PostgreSQL temporárias. O SQL Server ficou apenas no laboratório histórico e possui roteiro separado. A suíte completa (`dotnet test Finance.Backend.slnf`) precisa dos dois bancos: `FINANCE_TEST_POSTGRES` e `FINANCE_TEST_SQLSERVER`. Em 05/12/2026: 454 testes, todos aprovados.
+A suíte completa (`dotnet test Finance.Backend.slnf`) precisa de `FINANCE_TEST_POSTGRES` e `FINANCE_TEST_SQLSERVER`. Em 05/12/2026: **513 testes, todos aprovados** no Windows e no Linux (CI no GitHub Actions a cada push).
 
-## Limitações conhecidas
+## Mapa
 
-Encontradas na revisão de 05/12/2026; ficam registradas aqui até virarem tarefa em uma spec.
+Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada item diz como saber que terminou.
 
-- **Classificador por substring.** `ClassificadorCategorias` usa `Contains` simples, sem limite de palavra. Termos curtos geram falso positivo: `"99"` casa com qualquer número que contenha 99 (ex.: `PIX 99887766` vira Transporte) e `"tim"` casa com `estimativa` (vira Moradia). O classificador também não tem testes. A correção natural é comparar por palavra inteira, com testes para esses casos.
-- **Provedor padrão ainda é SqlServer.** Sem `Assistente:Banco:Provedor`, `PersistenciaAssistente` escolhe SQL Server, embora o banco pessoal hoje seja PostgreSQL. Decidir se o padrão muda ou se a configuração passa a ser obrigatória.
-- **Dois históricos de migrations.** `Migrations/` (SQL Server) e `PostgreSqlMigrations/` coexistem. Enquanto o SQL Server for aceito pelo assistente, cada mudança de modelo precisa das duas; decidir se ele será aposentado.
-- **`GET /contas/{id}/transacoes` sem paginação.** A tela `OpenFinanceActivity` mostra só as 100 mais recentes; o histórico (`/historico/transacoes`) já pagina.
-- **Sincronização longa no cliente.** Históricos muito grandes podem passar do timeout de 30 s do app. Solução futura: sincronizar em segundo plano no servidor e consultar o progresso.
+### Fase 0 — Decisões pendentes (só você decide; destravam o resto)
 
-## Prioridade 1 — consolidar qualidade no uso real
+| # | Decisão | Opções | Impacto |
+| --- | --- | --- | --- |
+| D1 | ~~Provedor padrão do banco~~ ✅ decidida em 05/12/2026 | Escolhida (a): padrão `PostgreSql` | Sem `Assistente:Banco:Provedor`, a API usa PostgreSQL; SQL Server só declarado. Efeito colateral tratado: `dotnet ef` para o histórico SQL Server agora exige `Assistente__Banco__Provedor=SqlServer`, senão geraria migration de PostgreSQL na pasta errada |
+| D2 | Aposentar SQL Server no assistente? | (a) sim: remover `Migrations/` do assistente e o ramo SqlServer; (b) manter os dois | Com (b), toda mudança de modelo exige migration dupla. O laboratório (specs 001–005) continua em SQL Server de qualquer forma |
+| D3 | ~~Categoria de marketplaces e PIX genéricos~~ ✅ decidida em 05/12/2026 | Intermediários de pagamento (Mercado Pago, Mercado Livre, PicPay, PagSeguro, "PAG*", "MP *"...) ficam **sem sugestão**, e não "Outros"/"Compras": atrás deles pode estar qualquer vendedor, e um balde genérico esconderia o gasto sem pedir revisão. "Pagamento" sozinho deixou de indicar Salário | Implementada no item 2.2 |
 
-- testar no aparelho os fluxos de login, reconexão, troca de conta e sincronização;
-- revisar lançamentos que não receberam categoria ou chegaram com descrição curta;
-- confirmar que contas, cartões e transferências internas aparecem como esperado nos dados importados;
-- melhorar mensagens de carregamento, vazio, falha de rede e sessão expirada sempre que surgir um caso confuso;
-- registrar uma evidência sintética de cada correção de comportamento nas specs correspondentes.
+### Fase 1 — Portfólio e qualidade (alinhado ao guia de carreira)
 
-## Prioridade 2 — evoluir a análise financeira
+| # | Item | Tam. | Pronto quando |
+| --- | --- | --- | --- |
+| 1.1 | ~~CI no GitHub Actions~~ ✅ 05/12/2026 | M | Feito: `.github/workflows/ci.yml` roda build + todos os testes em Linux com PostgreSQL e SQL Server como *service containers*; badge no README. Achou um bug real (503 virava 500 fora do Windows). Próximo degrau opcional: compilar o APK Android num job separado |
+| 1.2 | **README com decisões de design** | P | Seção "Decisões" com pelo menos: por que PostgreSQL em vez de SQL Server; por que Oracle e não Azure; por que endpoints em `partial` por assunto; por que regra de categoria por "chave de estabelecimento" (e sua limitação); por que o isolamento tem duas camadas |
+| 1.3 | Validação visual da spec 018 (T009) | P | Análise por categoria conferida no celular com dados reais; registro sintético em `specs/018-.../validation.md` |
+| 1.4 | Explicação de 90 segundos | P | Você consegue explicar, sem olhar a tela, o caminho "Atualizar dados → sincronização → regra de categoria" e o refactor do `PluggyEndpoints` |
 
-- corrigir o classificador por substring (ver limitações) e cobrir com testes;
-- evoluir as regras por estabelecimento (hoje: chave = letras da descrição) para casos em que o mesmo lugar aparece com nomes diferentes;
-- melhorar a explicação de por que uma transação foi classificada ou excluída do fluxo mensal;
-- criar indicadores que comparem períodos sem se passarem por saldo bancário;
-- só então introduzir assistência por IA, com fatos, incertezas e sugestões claramente separados.
+### Fase 2 — Dados corretos para análise
 
-## Prioridade 3 — publicar com segurança
+| # | Item | Tam. | Pronto quando |
+| --- | --- | --- | --- |
+| 2.1 | **Conciliação entre origens** | G | Transferência entre contas próprias não conta como saída + entrada, e o pagamento da fatura não duplica as compras do cartão. Testes com pares sintéticos. É o maior risco de número errado nos resumos hoje |
+| 2.2 | ~~Ajustes do classificador (após D3)~~ ✅ 05/12/2026 | P | Feito: `IntermediariosPagamento` tira o nome do intermediário antes de classificar (o vendedor que vier depois ainda conta: "MP *POSTO SHELL" → Transporte) e impede regra aprendida quando a descrição é só o intermediário (senão categorizar uma compra no Mercado Pago categorizaria todas). Regras antigas com chave assim deixam de ser aplicadas, mas continuam na lista até serem excluídas. Limitação conhecida: "proventos" ainda vira Salário, mas também é o nome de dividendos de ações/FII |
+| 2.3 | Regras por estabelecimento mais robustas | M | Mesmo lugar com nomes diferentes (ex.: "PAG*LOJAX" e "LOJA X LTDA") pode cair na mesma regra; usar o CNPJ enriquecido quando existir |
+| 2.4 | Paginar `GET /contas/{id}/transacoes` | P | Rota aceita página; `OpenFinanceActivity` deixa de cortar em 100 |
+| 2.5 | Padronizar 404 das regras de categoria | P | `DELETE /historico/regras-categoria/{id}` responde com o mesmo formato de problema (`ProblemasAssistente`) das demais rotas, não `Results.NotFound()` vazio |
 
-A publicação permanece adiada, mas os artefatos estão prontos: `Dockerfile` ARM64, `deploy/oracle/compose.yaml` (API, PostgreSQL e Caddy com HTTPS), `.env.example` e roteiro em `specs/015-publicacao-oracle/quickstart.md`. A spec 013 (Azure) foi abandonada em favor da 015. Antes de colocar a API fora do computador, será preciso planejar URL HTTPS, domínio, variáveis secretas, banco persistente, migrations, backup, email real, controle de gastos e configuração do Android. A tentativa de Oracle Always Free não criou uma VM porque a região não tinha capacidade para a forma gratuita escolhida.
+### Fase 3 — Robustez
 
-Enquanto isso, manter o uso local evita custo e permite estudar C#, PostgreSQL, EF Core, REST e Android com segurança.
+| # | Item | Tam. | Pronto quando |
+| --- | --- | --- | --- |
+| 3.1 | Sincronização em segundo plano no servidor | G | O app dispara a sincronização e consulta o progresso; históricos grandes deixam de estourar o timeout de 30 s do cliente |
+| 3.2 | Menos chamadas ao Pluggy por requisição | M | `PropriedadeOpenFinanceFilter` e `conexoes-salvas` consultam o item no Pluggy a cada chamada; um cache curto da posse (com expiração) reduz latência sem perder a revalidação |
+
+### Fase 4 — Publicação (spec 015)
+
+Os artefatos estão prontos: `Dockerfile` ARM64, `deploy/oracle/compose.yaml` (API, PostgreSQL e Caddy com HTTPS), `.env.example` e o roteiro em `specs/015-publicacao-oracle/quickstart.md`. A tentativa anterior não criou VM por falta de capacidade da forma gratuita na região. Antes de publicar: decidir D2, manter o CI (1.1) verde, domínio, email real (hoje é Mailpit), backup do volume do PostgreSQL e URL de produção no Android (`AppServices`).
+
+**Pronto quando:** o app no celular funciona fora da rede de casa, sem o PC ligado.
+
+### Fase 5 — IA
+
+Só depois da Fase 2: com dados conciliados, a IA pode explicar gastos apontando para transações concretas, separando fato, incerteza e sugestão. Antes disso, ela explicaria números que podem estar duplicados.
 
 ## Organização recomendada
 
