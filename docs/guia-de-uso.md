@@ -42,7 +42,7 @@ No VS Code, abra a pasta `G:\Projetos\Winnie` e use o terminal PowerShell dessa 
 
 Inicie a API com F5 na configuração **Finance Assistente (Android - HTTPS 5081)** e confira `Now listening on: https://localhost:5081`. No navegador do PC, `https://localhost:5081/health` deve responder `{"status":"ok"}`. Não inicie uma segunda API enquanto a primeira está rodando.
 
-A API só usa o PostgreSQL se a configuração local declarar `Assistente:Banco:Provedor=PostgreSql` (o padrão no código ainda é `SqlServer`). Essa configuração fica em arquivo local ignorado pelo Git, junto com a connection string.
+A API usa PostgreSQL por padrão; `Assistente:Banco:Provedor` só precisa ser informado para escolher `SqlServer`. A connection string (`ConnectionStrings:Assistente`) fica em arquivo local ignorado pelo Git.
 
 ## 3. Criar seu acesso
 
