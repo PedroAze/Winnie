@@ -35,10 +35,12 @@ public static class ConfiguracaoPersistenciaAssistente
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("Configure ConnectionStrings:Assistente para usar o modo pessoal.");
 
+        // PostgreSQL é o padrão: é o banco do assistente desde 23/10/2026, local e na Oracle.
+        // SQL Server continua possível, mas só declarado.
         var provedor = nomeProvedor?.Trim() switch
         {
-            null or "" or "SqlServer" => ProvedorBancoAssistente.SqlServer,
-            "PostgreSql" => ProvedorBancoAssistente.PostgreSql,
+            null or "" or "PostgreSql" => ProvedorBancoAssistente.PostgreSql,
+            "SqlServer" => ProvedorBancoAssistente.SqlServer,
             _ => throw new InvalidOperationException("Assistente:Banco:Provedor deve ser SqlServer ou PostgreSql.")
         };
 
