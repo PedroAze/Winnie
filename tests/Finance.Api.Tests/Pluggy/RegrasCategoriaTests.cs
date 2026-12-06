@@ -23,16 +23,16 @@ public sealed class RegrasCategoriaTests
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         using var bia = await api.PrepararPessoa(banco.PessoaB, banco, "Bia");
         await using var db = banco.Context();
-        var contaAna = await CriarContaAsync(db, fake, banco.PessoaA.Email, "item-ana", "account-ana");
-        var contaBia = await CriarContaAsync(db, fake, banco.PessoaB.Email, "item-bia", "account-bia");
+        var contaAna = await ContasOpenFinanceDeTeste.CriarAsync(db, fake, banco.PessoaA.Email, "item-ana", "account-ana");
+        var contaBia = await ContasOpenFinanceDeTeste.CriarAsync(db, fake, banco.PessoaB.Email, "item-bia", "account-bia");
 
         // Mesmo estabelecimento nas duas contas; o classificador não reconhece "LOJA DO ZE".
         var sufixo = "0001";
         fake.Transactions = (account, _) => new(1,
             [new($"{account}-{sufixo}", account, DateTimeOffset.UtcNow, $"LOJA DO ZE {sufixo}", -50m, "BRL", "POSTED", "DEBIT")],
             null);
-        await SincronizarAsync(ana, contaAna);
-        await SincronizarAsync(bia, contaBia);
+        await ContasOpenFinanceDeTeste.SincronizarAsync(ana, contaAna);
+        await ContasOpenFinanceDeTeste.SincronizarAsync(bia, contaBia);
 
         var primeiraDaAna = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
             .SingleAsync(x => x.TransactionId == "account-ana-0001");
@@ -45,8 +45,8 @@ public sealed class RegrasCategoriaTests
 
         // Nova compra no mesmo lugar, com número diferente na descrição.
         sufixo = "0002";
-        await SincronizarAsync(ana, contaAna);
-        await SincronizarAsync(bia, contaBia);
+        await ContasOpenFinanceDeTeste.SincronizarAsync(ana, contaAna);
+        await ContasOpenFinanceDeTeste.SincronizarAsync(bia, contaBia);
 
         var categorias = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
             .ToDictionaryAsync(x => x.TransactionId, x => x.CategoriaPessoal);
@@ -72,13 +72,13 @@ public sealed class RegrasCategoriaTests
         });
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         await using var db = banco.Context();
-        var conta = await CriarContaAsync(db, fake, banco.PessoaA.Email, "item-ana", "account-ana");
+        var conta = await ContasOpenFinanceDeTeste.CriarAsync(db, fake, banco.PessoaA.Email, "item-ana", "account-ana");
 
         var sufixo = "0001";
         fake.Transactions = (account, _) => new(1,
             [new($"{account}-{sufixo}", account, DateTimeOffset.UtcNow, $"{estabelecimento} {sufixo}", -50m, "BRL", "POSTED", "DEBIT")],
             null);
-        await SincronizarAsync(ana, conta);
+        await ContasOpenFinanceDeTeste.SincronizarAsync(ana, conta);
         var primeira = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
             .SingleAsync(x => x.TransactionId == "account-ana-0001");
 
@@ -88,7 +88,7 @@ public sealed class RegrasCategoriaTests
         Assert.Equal(HttpStatusCode.OK, revisao.StatusCode);
 
         sufixo = "0002";
-        await SincronizarAsync(ana, conta);
+        await ContasOpenFinanceDeTeste.SincronizarAsync(ana, conta);
 
         var segunda = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
             .SingleAsync(x => x.TransactionId == "account-ana-0002");
@@ -96,23 +96,17 @@ public sealed class RegrasCategoriaTests
         Assert.Equal(aprende ? 1 : 0, await db.RegrasCategoriaEstabelecimento.IgnoreQueryFilters().CountAsync());
     }
 
-    private static async Task<ContaOpenFinance> CriarContaAsync(
-        Finance.Infrastructure.Assistente.AssistenteDbContext db, PluggyFake fake,
-        string email, string itemId, string accountId)
+    [Fact]
+    public async Task ExcluirRegraInexistenteRespondeNoFormatoPadraoDeProblema()
     {
-        var pessoa = (await db.Users.SingleAsync(x => x.Email == email)).Id;
-        fake.Items.Add(new(itemId, null, "UPDATED", null, pessoa.ToString()));
-        var conexao = new ConexaoOpenFinance(Guid.NewGuid(), pessoa, itemId, "Banco", "UPDATED", DateTimeOffset.UtcNow);
-        var conta = new ContaOpenFinance(Guid.NewGuid(), pessoa, conexao.Id, accountId, "BANK", null, null, "Conta", null, 0m, "BRL", DateTimeOffset.UtcNow);
-        db.ConexoesOpenFinance.Add(conexao);
-        db.ContasOpenFinance.Add(conta);
-        await db.SaveChangesAsync();
-        return conta;
-    }
+        using var banco = new AssistenteFixture();
+        using var api = new ApiAssistenteCenario(banco);
+        using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
 
-    private static async Task SincronizarAsync(HttpClient cliente, ContaOpenFinance conta)
-    {
-        var resposta = await cliente.PostAsJsonAsync($"/api/assistente/open-finance/contas/{conta.Id}/transacoes/sincronizar", new { });
-        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var resposta = await ana.DeleteAsync($"/api/assistente/open-finance/historico/regras-categoria/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
+        var problema = System.Text.Json.JsonDocument.Parse(await resposta.Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal("nao_encontrado", problema.GetProperty("codigo").GetString());
     }
 }
