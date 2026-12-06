@@ -100,7 +100,8 @@ public static partial class PluggyEndpoints
     /// estabelecimento, depois pelo classificador por palavras-chave.
     /// </summary>
     private static async Task<IResult> SincronizarTransacoesAsync(
-        Guid contaId, AssistenteDbContext db, IPluggyClient pluggy, HttpContext context, CancellationToken ct)
+        Guid contaId, AssistenteDbContext db, IPluggyClient pluggy, ConciliacaoService conciliacao,
+        HttpContext context, CancellationToken ct)
     {
         var conta = await db.ContasOpenFinance.SingleOrDefaultAsync(x => x.Id == contaId, ct);
         if (conta is null) return NaoEncontrado(context, "A conta não foi encontrada.");
@@ -129,7 +130,7 @@ public static partial class PluggyEndpoints
                 {
                     atual.Atualizar(externa.Date, externa.Description, externa.Amount,
                         externa.CurrencyCode, externa.Status, externa.Type, agora);
-                    atual.SugerirCategoria(SugerirCategoria(externa, regras));
+                    atual.SugerirCategoria(SugerirCategoria(atual, regras));
                 }
                 else if (idsProcessados.Add(externa.Id))
                 {
@@ -137,7 +138,7 @@ public static partial class PluggyEndpoints
                         Guid.NewGuid(), conta.PessoaId, conta.Id, externa.Id,
                         externa.Date, externa.Description, externa.Amount,
                         externa.CurrencyCode, externa.Status, externa.Type, agora);
-                    nova.SugerirCategoria(SugerirCategoria(externa, regras));
+                    nova.SugerirCategoria(SugerirCategoria(nova, regras));
                     db.TransacoesOpenFinance.Add(nova);
                     importadas++;
                 }
@@ -150,15 +151,18 @@ public static partial class PluggyEndpoints
         }
 
         await db.SaveChangesAsync(ct);
-        return Results.Ok(new { importadas, proximaPagina = (string?)null, completa = true });
+        // Depois de salvar: a outra ponta de uma transferência pode estar em outra conta já importada.
+        var conciliadas = await conciliacao.ConciliarAsync(ct);
+        return Results.Ok(new { importadas, conciliadas, proximaPagina = (string?)null, completa = true });
     }
 
-    private static string? SugerirCategoria(PluggyTransaction externa, IReadOnlyDictionary<string, string> regras)
+    // Usa o ValorEfetivo: no cartão o valor do banco vem com o sinal invertido (spec 019),
+    // e "salário só para entradas" precisa do sentido real.
+    private static string? SugerirCategoria(TransacaoOpenFinance transacao, IReadOnlyDictionary<string, string> regras)
     {
-        var descricao = externa.Description ?? string.Empty;
-        var chave = CategoriasPessoais.ChaveDeRegra(descricao);
+        var chave = CategoriasPessoais.ChaveDeRegra(transacao.Descricao);
         return (chave is null ? null : regras.GetValueOrDefault(chave))
-            ?? ClassificadorCategorias.Sugerir(descricao, externa.Amount, externa.Type);
+            ?? ClassificadorCategorias.Sugerir(transacao.Descricao, transacao.ValorEfetivo, transacao.Tipo);
     }
 
     private const int ItensPorPaginaTransacoes = 50;

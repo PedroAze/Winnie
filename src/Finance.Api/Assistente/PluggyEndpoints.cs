@@ -5,7 +5,7 @@ namespace Finance.Api.Assistente;
 
 /// <summary>
 /// Rotas de Open Finance (Pluggy). Divididas por assunto em arquivos parciais:
-/// Conexoes, Sincronizacao, Historico e Categorias.
+/// Conexoes, Sincronizacao, Historico, Categorias e Conciliacao.
 /// </summary>
 /// <remarks>
 /// O isolamento entre pessoas vem do filtro global do <see cref="AssistenteDbContext"/>;
@@ -23,6 +23,7 @@ public static partial class PluggyEndpoints
         MapearSincronizacao(grupo);
         MapearHistorico(grupo);
         MapearCategorias(grupo);
+        MapearConciliacao(grupo);
     }
 
     private static IResult NaoAutenticado(HttpContext context)

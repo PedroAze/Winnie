@@ -1,0 +1,72 @@
+# Especificação: conciliação de movimentações internas
+
+**Funcionalidade**: 019-conciliacao-movimentacoes-internas
+**Criada em**: 06/12/2026
+**Status**: implementada (validação no celular pendente)
+
+## Objetivo
+
+Os resumos (mensal e por categoria) devem mostrar o que a pessoa ganhou e gastou de verdade. Dinheiro que só trocou de lugar entre contas dela não é receita nem despesa e não pode aparecer duas vezes. Isso vale para transferências entre contas próprias e para o pagamento da fatura do cartão.
+
+## O que os dados reais mostraram (06/12/2026)
+
+Contagens agregadas do banco local. Nenhuma descrição foi lida.
+
+| Conta | Tipo da transação | Sinal do valor | Quantidade |
+| --- | --- | --- | --- |
+| BANK | CREDIT | + | 187 |
+| BANK | DEBIT | − | 391 |
+| CREDIT (cartão) | CREDIT | − | 40 |
+| CREDIT (cartão) | DEBIT | + | 507 |
+
+1. **Nenhuma transação tem tipo `TRANSFER`.** O Pluggy só entrega `DEBIT` ou `CREDIT`. O filtro que deveria excluir transferências dos totais nunca excluía nada.
+2. **No cartão, o sinal é o contrário do banco.** Compra vem como `DEBIT` positivo, e pagamento ou estorno como `CREDIT` negativo. Como os resumos tratavam "valor < 0" como saída, a visão de cartões somava os pagamentos da fatura como gasto e ignorava as compras.
+3. **O tipo é consistente nas duas contas.** `DEBIT` é sempre dinheiro saindo da pessoa e `CREDIT` é sempre dinheiro entrando.
+4. Pares candidatos (mesmo valor, sentidos opostos, contas diferentes, até 3 dias de distância):
+   - **banco → banco:** 30 pares, todos um para um, com média de 0,4 dia entre os lados;
+   - **banco → cartão:** 25 pares (23 saídas para 21 entradas), todos citando "fatura" ou "pagamento". Algumas transações têm mais de um candidato;
+   - **cartão → banco:** 1 par.
+
+## Histórias de usuário
+
+### US1 — Ver entrada e saída no sentido certo (P1)
+
+1. Dado uma compra no cartão (`DEBIT` com valor positivo), quando a pessoa consulta os resumos, então ela conta como saída.
+2. Dado o pagamento da fatura recebido no cartão (`CREDIT` negativo), quando a pessoa consulta os resumos, então ele não conta como gasto.
+3. Dado uma transação sem tipo conhecido, então vale o sinal do valor, como antes.
+
+### US2 — Não contar duas vezes o dinheiro que só mudou de conta (P1)
+
+1. Dado uma transferência de R$ 500 da conta A para a conta B da mesma pessoa, quando ela consulta o resumo mensal, então nem a saída nem a entrada aparecem nos totais.
+2. Dado o pagamento da fatura (saída no banco e entrada no cartão), quando ela consulta qualquer fonte, então o pagamento não aparece como despesa. As compras do cartão continuam aparecendo.
+3. Dado dois lançamentos com o mesmo valor que não são movimentação interna e que tenham mais de um candidato possível, então nada é pareado.
+
+### US3 — Corrigir um pareamento errado (P2)
+
+1. Dado um par feito automaticamente que a pessoa sabe estar errado, quando ela desfaz, então os dois lançamentos voltam aos totais e **nunca mais** são pareados automaticamente.
+2. Dado uma movimentação pareada, quando ela aparece no histórico, então o app mostra que é interna.
+
+## Regras do pareamento automático
+
+- Sentidos opostos pelo `ValorEfetivo` (negativo = saiu da pessoa), mesmo valor absoluto ao centavo, mesma moeda, contas diferentes da mesma pessoa.
+- A diferença de data é de no máximo 3 dias, porque TED e compensação de fatura podem levar 1 ou 2 dias úteis.
+- Combinações aceitas:
+  - saída em conta (`BANK`) e entrada em outra conta (`BANK`): transferência;
+  - saída em conta (`BANK`) e entrada em cartão (`CREDIT`): pagamento de fatura.
+
+  Cartão → banco ficou de fora (1 caso nos dados, normalmente estorno).
+- **Ambiguidade não é resolvida no chute.** Um lançamento é pareado com o candidato mais próximo na data. Se houver empate nessa distância, ele fica sem par.
+- Lançamento descartado na revisão, ou cujo par a pessoa desfez, não entra no pareamento.
+- O pareamento roda depois de cada sincronização de transações e sob demanda (`POST /historico/conciliacao`).
+
+## Decisões
+
+- **Sentido pelo tipo, não pelo sinal.** O sinal depende da convenção de cada tipo de conta; o tipo não. O valor original do banco continua guardado em `Valor`, e o efetivo fica em `ValorEfetivo`, calculado pelo domínio a cada importação.
+- **Par automático com desfazer, em vez de sugestão para confirmar.** Com 55 pares nos dados reais, pedir confirmação de cada um seria trabalho manual demais. A regra é conservadora (ambiguidade fica sem par) e o desfazer é permanente, então um erro custa um toque.
+- **O pagamento da fatura sai dos totais também na visão "contas".** Ele é dinheiro indo da conta para o cartão. A despesa real são as compras, que aparecem na visão de cartões. Assim a mesma regra vale para todas as fontes.
+
+## Limitações conhecidas
+
+- Transferências para contas próprias que não estão conectadas ao Winnie não têm o outro lado e continuam contando como saída.
+- Duas transações sem relação, com o mesmo valor e sem outro candidato no período, podem ser pareadas por engano. Por exemplo, mandar R$ 50 a uma pessoa e receber R$ 50 de outra em contas diferentes no dia seguinte. É para esses casos que existe o desfazer.
+- Fatura paga em partes (valores diferentes do lançamento no cartão) não é pareada.

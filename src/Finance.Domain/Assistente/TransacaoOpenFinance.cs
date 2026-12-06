@@ -8,7 +8,13 @@ public sealed class TransacaoOpenFinance
     public string TransactionId { get; private set; } = "";
     public DateTimeOffset Data { get; private set; }
     public string Descricao { get; private set; } = "";
+    /// <summary>Valor como o banco enviou. O sinal depende do tipo de conta (no cartão, compra vem positiva).</summary>
     public decimal Valor { get; private set; }
+    /// <summary>
+    /// Valor do ponto de vista da pessoa: negativo quando o dinheiro saiu, positivo quando entrou,
+    /// em qualquer tipo de conta. É o que os resumos somam.
+    /// </summary>
+    public decimal ValorEfetivo { get; private set; }
     public string Moeda { get; private set; } = "";
     public string? Estado { get; private set; }
     public string? Tipo { get; private set; }
@@ -17,6 +23,10 @@ public sealed class TransacaoOpenFinance
     public string Revisao { get; private set; } = "pendente";
     public bool RequerConciliacao { get; private set; }
     public bool ConciliacaoDefinidaPelaPessoa { get; private set; }
+    /// <summary>A outra ponta de uma movimentação interna (transferência entre contas próprias ou pagamento de fatura).</summary>
+    public Guid? ContrapartidaId { get; private set; }
+    /// <summary>A pessoa desfez um par desta transação; ela não volta a ser pareada automaticamente.</summary>
+    public bool ContrapartidaRecusada { get; private set; }
     public DateTimeOffset AtualizadaEm { get; private set; }
 
     private TransacaoOpenFinance() { }
@@ -40,6 +50,7 @@ public sealed class TransacaoOpenFinance
         Moeda = NormalizarObrigatorio(moeda, 3, nameof(moeda));
         Estado = Normalizar(estado, 30);
         Tipo = Normalizar(tipo, 50);
+        ValorEfetivo = CalcularValorEfetivo(valor, Tipo);
         Revisao = "pendente";
         RequerConciliacao = ClassificarConciliacao(estado, tipo);
         AtualizadaEm = atualizadaEm;
@@ -55,6 +66,7 @@ public sealed class TransacaoOpenFinance
         Moeda = NormalizarObrigatorio(moeda, 3, nameof(moeda));
         Estado = Normalizar(estado, 30);
         Tipo = Normalizar(tipo, 50);
+        ValorEfetivo = CalcularValorEfetivo(valor, Tipo);
         if (!ConciliacaoDefinidaPelaPessoa)
             RequerConciliacao = ClassificarConciliacao(estado, tipo);
         AtualizadaEm = atualizadaEm;
@@ -82,6 +94,40 @@ public sealed class TransacaoOpenFinance
         CategoriaPessoal = normalizada;
         return true;
     }
+
+    /// <summary>Liga duas transações da mesma pessoa como as duas pontas de uma movimentação interna.</summary>
+    public static void Parear(TransacaoOpenFinance saida, TransacaoOpenFinance entrada)
+    {
+        if (saida.Id == entrada.Id || saida.PessoaId != entrada.PessoaId)
+            throw new InvalidOperationException("Só transações diferentes da mesma pessoa formam um par.");
+        if (saida.ContrapartidaId is not null || entrada.ContrapartidaId is not null)
+            throw new InvalidOperationException("A transação já faz parte de um par.");
+        if (saida.ContrapartidaRecusada || entrada.ContrapartidaRecusada)
+            throw new InvalidOperationException("A pessoa já recusou um par para esta transação.");
+        saida.ContrapartidaId = entrada.Id;
+        entrada.ContrapartidaId = saida.Id;
+    }
+
+    /// <summary>Desfaz o par e impede que qualquer uma das duas volte a ser pareada automaticamente.</summary>
+    public static void Desfazer(TransacaoOpenFinance uma, TransacaoOpenFinance outra)
+    {
+        if (uma.ContrapartidaId != outra.Id || outra.ContrapartidaId != uma.Id)
+            throw new InvalidOperationException("As transações não formam um par.");
+        foreach (var transacao in new[] { uma, outra })
+        {
+            transacao.ContrapartidaId = null;
+            transacao.ContrapartidaRecusada = true;
+        }
+    }
+
+    // Medido nos dados do Pluggy (spec 019): DEBIT é sempre saída e CREDIT sempre entrada,
+    // mas o sinal do valor se inverte no cartão. Sem tipo reconhecido, vale o sinal.
+    private static decimal CalcularValorEfetivo(decimal valor, string? tipo) => tipo?.ToUpperInvariant() switch
+    {
+        "DEBIT" => -Math.Abs(valor),
+        "CREDIT" => Math.Abs(valor),
+        _ => valor
+    };
 
     private static bool ClassificarConciliacao(string? estado, string? tipo)
         => string.Equals(tipo, "TRANSFER", StringComparison.OrdinalIgnoreCase)

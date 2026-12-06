@@ -316,6 +316,12 @@ namespace Finance.Infrastructure.Assistente.Migrations
                     b.Property<Guid>("ContaId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ContrapartidaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("ContrapartidaRecusada")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("Data")
                         .HasColumnType("timestamp with time zone");
 
@@ -358,6 +364,10 @@ namespace Finance.Infrastructure.Assistente.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<decimal>("Valor")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<decimal>("ValorEfetivo")
                         .HasPrecision(19, 4)
                         .HasColumnType("numeric(19,4)");
 
