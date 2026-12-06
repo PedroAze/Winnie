@@ -23,8 +23,8 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 
 | # | Decisão | Opções | Impacto |
 | --- | --- | --- | --- |
-| D1 | ~~Provedor padrão do banco~~ ✅ decidida em 05/12/2026 | Escolhida (a): padrão `PostgreSql` | Sem `Assistente:Banco:Provedor`, a API usa PostgreSQL; SQL Server só declarado. Efeito colateral tratado: `dotnet ef` para o histórico SQL Server agora exige `Assistente__Banco__Provedor=SqlServer`, senão geraria migration de PostgreSQL na pasta errada |
-| D2 | Aposentar SQL Server no assistente? | (a) sim: remover `Migrations/` do assistente e o ramo SqlServer; (b) manter os dois | Com (b), toda mudança de modelo exige migration dupla. O laboratório (specs 001–005) continua em SQL Server de qualquer forma |
+| D1 | ~~Provedor padrão do banco~~ ✅ decidida em 05/12/2026 | Escolhida (a): padrão `PostgreSql` | Superada pela D2 no dia seguinte: o assistente passou a ter só PostgreSQL |
+| D2 | ~~Aposentar SQL Server no assistente~~ ✅ feito em 06/12/2026 | Escolhida (a) | Histórico SQL Server, `AssistentePostgreSqlDbContext` e o migrador removidos; as migrations PostgreSQL passaram para o `AssistenteDbContext` com o mesmo ID (o banco pessoal continua sem pendências). Configuração com `SqlServer` falha na subida. O laboratório (specs 001–005) continua em SQL Server |
 | D3 | ~~Categoria de marketplaces e PIX genéricos~~ ✅ decidida em 05/12/2026 | Intermediários de pagamento (Mercado Pago, Mercado Livre, PicPay, PagSeguro, "PAG*", "MP *"...) ficam **sem sugestão**, e não "Outros"/"Compras": atrás deles pode estar qualquer vendedor, e um balde genérico esconderia o gasto sem pedir revisão. "Pagamento" sozinho deixou de indicar Salário | Implementada no item 2.2 |
 
 ### Fase 1 — Portfólio e qualidade (alinhado ao guia de carreira)
@@ -55,7 +55,7 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 
 ### Fase 4 — Publicação (spec 015)
 
-Os artefatos estão prontos: `Dockerfile` ARM64, `deploy/oracle/compose.yaml` (API, PostgreSQL e Caddy com HTTPS), `.env.example` e o roteiro em `specs/015-publicacao-oracle/quickstart.md`. A tentativa anterior não criou VM por falta de capacidade da forma gratuita na região. Antes de publicar: decidir D2, manter o CI (1.1) verde, domínio, email real (hoje é Mailpit), backup do volume do PostgreSQL e URL de produção no Android (`AppServices`).
+Os artefatos estão prontos: `Dockerfile` ARM64, `deploy/oracle/compose.yaml` (API, PostgreSQL e Caddy com HTTPS), `.env.example` e o roteiro em `specs/015-publicacao-oracle/quickstart.md`. A tentativa anterior não criou VM por falta de capacidade da forma gratuita na região. Antes de publicar: manter o CI (1.1) verde, domínio, email real (hoje é Mailpit), backup do volume do PostgreSQL e URL de produção no Android (`AppServices`).
 
 **Pronto quando:** o app no celular funciona fora da rede de casa, sem o PC ligado.
 
