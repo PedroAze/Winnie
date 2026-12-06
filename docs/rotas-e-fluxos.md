@@ -28,7 +28,7 @@ Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro
 | POST `/conexoes/{conexaoId}/contas/sincronizar` | Guid local da conexão | Busca contas do item, atualiza/adiciona e salva; retorna a quantidade informada pelo provedor |
 | GET `/conexoes/{conexaoId}/contas` | Guid local da conexão | Envelope `total`/`contas`, com tipo, saldo opcional, moeda e data de atualização |
 | POST `/contas/{contaId}/transacoes/sincronizar` | Guid local da conta | Percorre todas as páginas, atualiza/adiciona transações e sugere categoria (regra aprendida da pessoa → classificador por palavra-chave); salva só após a leitura completa e, em seguida, roda a conciliação de movimentações internas. Retorna `importadas`, `conciliadas` (pares novos), `proximaPagina: null`, `completa: true` |
-| GET `/contas/{contaId}/transacoes` | Guid, `estado`/`revisao` opcionais | Transações da conta em ordem decrescente de data, sem paginação |
+| GET `/contas/{contaId}/transacoes` | Guid, `pagina` (padrão 1, até 10000), `estado`/`revisao` opcionais | Página de 50 transações, da mais recente para a mais antiga (o Id desempata datas iguais). Retorna `total`, `pagina`, `itensPorPagina`, `temPaginaAnterior` e `temProximaPagina`; página fora do intervalo responde 422 |
 | PATCH `/transacoes/{transacaoId}/revisao` | `revisao`, categoria/descrição e conciliação opcionais | Atualiza campos pessoais da transação. Se vier categoria, grava/atualiza a regra do estabelecimento para as próximas importações. Não altera nada no banco externo |
 
 ### Histórico e resumos — [PluggyEndpoints.Historico.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Historico.cs)
