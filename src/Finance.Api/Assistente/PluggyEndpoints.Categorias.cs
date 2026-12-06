@@ -26,7 +26,7 @@ public static partial class PluggyEndpoints
         var classificadas = 0;
         foreach (var transacao in semCategoria)
         {
-            var sugestao = ClassificadorCategorias.Sugerir(transacao.Descricao, transacao.Valor, transacao.Tipo);
+            var sugestao = ClassificadorCategorias.Sugerir(transacao.Descricao, transacao.ValorEfetivo, transacao.Tipo);
             if (transacao.SugerirCategoria(sugestao)) classificadas++;
         }
         if (classificadas > 0) await db.SaveChangesAsync(ct);

@@ -17,6 +17,7 @@ if (modoAssistente)
     ProtecaoAssistente.Registrar(builder);
     builder.Services.AddScoped<Finance.Infrastructure.Assistente.ProtecaoObservacoes>();
     builder.Services.AddScoped<Finance.Infrastructure.Assistente.RevisaoService>();
+    builder.Services.AddScoped<Finance.Infrastructure.Assistente.ConciliacaoService>();
     builder.Services.AddScoped<Finance.Infrastructure.Assistente.OpenFinanceService>();
     builder.Services.AddScoped<Finance.Infrastructure.Assistente.PropriedadeOpenFinance>();
     builder.Services.AddScoped<EnriquecimentoCnpjService>();

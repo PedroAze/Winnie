@@ -1,0 +1,201 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Finance.Api.Tests.Assistente;
+using Finance.Domain.Assistente;
+using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Pluggy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Finance.Api.Tests.Pluggy;
+
+/// <summary>
+/// Cenário com as convenções reais do Pluggy (spec 019): na conta, DEBIT negativo e CREDIT
+/// positivo; no cartão, compra é DEBIT positivo e o pagamento recebido é CREDIT negativo.
+/// </summary>
+public sealed class ConciliacaoTests
+{
+    private const string Rota = "/api/assistente/open-finance";
+    private const string Setembro = "dataInicial=2026-09-01&dataFinal=2026-09-30";
+
+    private static readonly Dictionary<string, (string Id, int Dia, string Descricao, decimal Valor, string Tipo)[]> Extratos = new()
+    {
+        ["acc-a"] =
+        [
+            ("a1", 1, "SALARIO EMPRESA X", 5000m, "CREDIT"),
+            ("a2", 2, "TRANSF ENVIADA CONTA B", -1000m, "DEBIT"),
+            ("a3", 5, "SUPERMERCADO BOM", -200m, "DEBIT"),
+            ("a4", 10, "PAGAMENTO FATURA CARTAO", -300m, "DEBIT"),
+        ],
+        ["acc-b"] = [("b1", 2, "TRANSF RECEBIDA CONTA A", 1000m, "CREDIT")],
+        ["acc-cartao"] =
+        [
+            ("c1", 3, "CINEMA CENTRO", 100m, "DEBIT"),
+            ("c2", 4, "RESTAURANTE SABOR", 250m, "DEBIT"),
+            ("c3", 11, "PAGAMENTO RECEBIDO", -300m, "CREDIT"),
+        ],
+    };
+
+    [Fact]
+    public async Task ResumosContamCompraDoCartaoComoGastoEIgnoramMovimentacaoInterna()
+    {
+        using var banco = new AssistenteFixture();
+        var (api, ana, contas) = await PrepararAnaAsync(banco);
+        using var _ = api;
+
+        // Uma conta por vez, como no app: o par só aparece quando as duas pontas já foram importadas.
+        Assert.Equal(0, await SincronizarAsync(ana, contas["acc-a"]));
+        Assert.Equal(1, await SincronizarAsync(ana, contas["acc-b"]));
+        Assert.Equal(1, await SincronizarAsync(ana, contas["acc-cartao"]));
+
+        // Gastos reais: mercado (200), cinema (100) e restaurante (250). Nem a transferência
+        // nem o pagamento da fatura entram; o pagamento recebido no cartão não vira gasto.
+        Assert.Equal(550m, await TotalCategoriasAsync(ana, "todas"));
+        Assert.Equal(200m, await TotalCategoriasAsync(ana, "contas"));
+        Assert.Equal(350m, await TotalCategoriasAsync(ana, "cartoes"));
+
+        var mensal = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/resumo-mensal?fonte=todas&meses=2");
+        var setembro = mensal.GetProperty("resumo").EnumerateArray().Single(x => x.GetProperty("mes").GetString() == "2026-09");
+        Assert.Equal(5000m, setembro.GetProperty("entradas").GetDecimal());
+        Assert.Equal(550m, setembro.GetProperty("saidas").GetDecimal());
+
+        var historico = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/transacoes?{Setembro}");
+        var itens = historico.GetProperty("transacoes").EnumerateArray()
+            .ToDictionary(x => x.GetProperty("descricao").GetString()!);
+        Assert.True(itens["TRANSF ENVIADA CONTA B"].GetProperty("movimentacaoInterna").GetBoolean());
+        Assert.True(itens["PAGAMENTO RECEBIDO"].GetProperty("movimentacaoInterna").GetBoolean());
+        Assert.False(itens["CINEMA CENTRO"].GetProperty("movimentacaoInterna").GetBoolean());
+        Assert.Equal("saida", itens["CINEMA CENTRO"].GetProperty("sentido").GetString());
+        Assert.Equal(-100m, itens["CINEMA CENTRO"].GetProperty("valorEfetivo").GetDecimal());
+        Assert.Equal(100m, itens["CINEMA CENTRO"].GetProperty("valor").GetDecimal()); // como o banco mandou
+
+        var saidas = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/transacoes?{Setembro}&sentido=saida");
+        Assert.Contains(saidas.GetProperty("transacoes").EnumerateArray(), x => x.GetProperty("descricao").GetString() == "CINEMA CENTRO");
+    }
+
+    [Fact]
+    public async Task DesfazerDevolveOsDoisAosTotaisENaoPareiaDeNovo()
+    {
+        using var banco = new AssistenteFixture();
+        var (api, ana, contas) = await PrepararAnaAsync(banco);
+        using var _ = api;
+        foreach (var conta in contas.Values) await SincronizarAsync(ana, conta);
+        Guid transferencia;
+        await using (var db = banco.Context())
+            transferencia = await db.TransacoesOpenFinance.IgnoreQueryFilters()
+                .Where(x => x.TransactionId == "a2").Select(x => x.Id).SingleAsync();
+
+        var desfazer = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/contrapartida");
+        Assert.Equal(HttpStatusCode.NoContent, desfazer.StatusCode);
+        Assert.Equal(1550m, await TotalCategoriasAsync(ana, "todas"));
+
+        // Nem a conciliação sob demanda nem uma nova sincronização refazem o par recusado.
+        var reprocessar = await ana.PostAsJsonAsync($"{Rota}/historico/conciliacao", new { });
+        Assert.Equal(0, (await reprocessar.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("pares").GetInt32());
+        await SincronizarAsync(ana, contas["acc-b"]);
+        Assert.Equal(1550m, await TotalCategoriasAsync(ana, "todas"));
+
+        var deNovo = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/contrapartida");
+        Assert.Equal(HttpStatusCode.NotFound, deNovo.StatusCode);
+    }
+
+    [Fact]
+    public async Task OutraPessoaNaoDesfazNemFormaParComTransacoesDaAna()
+    {
+        using var banco = new AssistenteFixture();
+        var fake = new PluggyFake();
+        using var api = Api(banco, fake);
+        using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        using var bia = await api.PrepararPessoa(banco.PessoaB, banco, "Bia");
+        fake.Transactions = Extrato;
+        var contaAna = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-a", "BANK");
+        // Bia recebe exatamente o valor que saiu da conta da Ana, no mesmo dia.
+        var contaBia = await CriarContaAsync(banco, fake, banco.PessoaB.Email, "acc-b", "BANK");
+        await SincronizarAsync(ana, contaAna);
+        Assert.Equal(0, await SincronizarAsync(bia, contaBia));
+
+        await using var db = banco.Context();
+        Assert.False(await db.TransacoesOpenFinance.IgnoreQueryFilters().AnyAsync(x => x.ContrapartidaId != null));
+        var daAna = await db.TransacoesOpenFinance.IgnoreQueryFilters().Where(x => x.TransactionId == "a2").Select(x => x.Id).SingleAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.DeleteAsync($"{Rota}/transacoes/{daAna}/contrapartida")).StatusCode);
+    }
+
+    [Fact]
+    public async Task MigrationPreencheValorEfetivoDasTransacoesJaImportadas()
+    {
+        using var banco = new AssistenteFixture();
+        var (api, ana, contas) = await PrepararAnaAsync(banco);
+        using var _ = api;
+        await SincronizarAsync(ana, contas["acc-cartao"]);
+
+        // Volta para antes da migration (a coluna some) e aplica de novo: o valor tem de ser recalculado.
+        await using (var db = banco.Context())
+        {
+            var migrator = db.GetService<IMigrator>();
+            await migrator.MigrateAsync("20261023141750_CriarAssistentePostgreSql");
+            await migrator.MigrateAsync();
+        }
+
+        await using var depois = banco.Context();
+        var valores = await depois.TransacoesOpenFinance.IgnoreQueryFilters()
+            .ToDictionaryAsync(x => x.TransactionId, x => x.ValorEfetivo);
+        Assert.Equal(-100m, valores["c1"]);
+        Assert.Equal(300m, valores["c3"]);
+    }
+
+    private static async Task<(ApiAssistenteCenario Api, HttpClient Ana, Dictionary<string, ContaOpenFinance> Contas)> PrepararAnaAsync(AssistenteFixture banco)
+    {
+        var fake = new PluggyFake { Transactions = Extrato };
+        var api = Api(banco, fake);
+        var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var contas = new Dictionary<string, ContaOpenFinance>
+        {
+            ["acc-a"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-a", "BANK"),
+            ["acc-b"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-b", "BANK"),
+            ["acc-cartao"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-cartao", "CREDIT"),
+        };
+        return (api, ana, contas);
+    }
+
+    private static ApiAssistenteCenario Api(AssistenteFixture banco, PluggyFake fake) => new(banco, services =>
+    {
+        services.RemoveAll<IPluggyClient>(); services.AddSingleton<IPluggyClient>(fake);
+    });
+
+    private static PluggyTransactionsResponse Extrato(string accountId, string? cursor)
+    {
+        var itens = Extratos[accountId].Select(x => new PluggyTransaction(x.Id, accountId,
+            new DateTimeOffset(2026, 9, x.Dia, 12, 0, 0, TimeSpan.Zero), x.Descricao, x.Valor, "BRL", "POSTED", x.Tipo)).ToList();
+        return new(itens.Count, itens, null);
+    }
+
+    private static async Task<ContaOpenFinance> CriarContaAsync(AssistenteFixture banco, PluggyFake fake, string email, string accountId, string tipo)
+    {
+        await using var db = banco.Context();
+        var pessoa = (await db.Users.SingleAsync(x => x.Email == email)).Id;
+        var itemId = "item-" + accountId + "-" + pessoa.ToString("N")[..6];
+        fake.Items.Add(new(itemId, null, "UPDATED", null, pessoa.ToString()));
+        var conexao = new ConexaoOpenFinance(Guid.NewGuid(), pessoa, itemId, "Banco", "UPDATED", DateTimeOffset.UtcNow);
+        var conta = new ContaOpenFinance(Guid.NewGuid(), pessoa, conexao.Id, accountId, tipo, null, null, accountId, null, 0m, "BRL", DateTimeOffset.UtcNow);
+        db.ConexoesOpenFinance.Add(conexao);
+        db.ContasOpenFinance.Add(conta);
+        await db.SaveChangesAsync();
+        return conta;
+    }
+
+    private static async Task<int> SincronizarAsync(HttpClient cliente, ContaOpenFinance conta)
+    {
+        var resposta = await cliente.PostAsJsonAsync($"{Rota}/contas/{conta.Id}/transacoes/sincronizar", new { });
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var dados = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        return dados.TryGetProperty("conciliadas", out var conciliadas) ? conciliadas.GetInt32() : -1;
+    }
+
+    private static async Task<decimal> TotalCategoriasAsync(HttpClient cliente, string fonte)
+        => (await cliente.GetFromJsonAsync<JsonElement>($"{Rota}/historico/resumo-categorias?fonte={fonte}&{Setembro}"))
+            .GetProperty("total").GetDecimal();
+}
