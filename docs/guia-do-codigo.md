@@ -66,7 +66,7 @@ automaticamente uma nova tabela no banco.
 | Projeto | Responsabilidade | Onde começar a leitura |
 | --- | --- | --- |
 | Finance.Domain | Regras e estado válidos sem infraestrutura | [MovimentacaoPessoal.cs](../src/Finance.Domain/Assistente/MovimentacaoPessoal.cs) |
-| Finance.Infrastructure | EF Core (PostgreSQL/SQL Server), cliente Pluggy, importação, revisão, email e proteção de textos | [RevisaoService.cs](../src/Finance.Infrastructure/Assistente/RevisaoService.cs) |
+| Finance.Infrastructure | EF Core (PostgreSQL no assistente; SQL Server só no laboratório), cliente Pluggy, importação, revisão, email e proteção de textos | [RevisaoService.cs](../src/Finance.Infrastructure/Assistente/RevisaoService.cs) |
 | Finance.Api | Inicialização, autenticação e rotas HTTP | [Program.cs](../src/Finance.Api/Program.cs) |
 | Finance.Mobile.Core | Cliente HTTP, sessão e regras portáteis de identidade da captura | [ClienteAssistente.cs](../src/Finance.Mobile.Core/Api/ClienteAssistente.cs) |
 | Finance.Android | Telas, permissões, notificações e armazenamento do aparelho | [TelaBase.cs](../src/Finance.Android/Telas/TelaBase.cs) |
@@ -162,7 +162,7 @@ descreve o conjunto de dados e seus mapeamentos. `SaveChangesAsync` persiste alt
 Uma **migration** registra uma alteração de estrutura: criar tabela, adicionar coluna etc.
 Ela é versionada junto do código, para que outro ambiente possa receber a mesma mudança.
 Alterar uma classe não basta para atualizar uma base já existente. A aplicação atual não
-executa migrations automaticamente ao iniciar: use `.\tools\postgres\Aplicar-Migrations-PostgreSql.ps1`. As migrations PostgreSQL ficam em `Assistente/PostgreSqlMigrations`, separadas das antigas de SQL Server em `Assistente/Migrations` ([detalhes](entenda-o-winnie.md#migrations)).
+executa migrations automaticamente ao iniciar: use `.\tools\postgres\Aplicar-Migrations-PostgreSql.ps1`. As migrations ficam em `Assistente/Migrations`, só PostgreSQL ([detalhes](entenda-o-winnie.md#migrations)).
 
 Uma **transação** agrupa gravações que precisam acontecer juntas. Confirmar uma observação
 não pode deixar metade da operação persistida. Um **ETag**, devolvido na consulta e enviado

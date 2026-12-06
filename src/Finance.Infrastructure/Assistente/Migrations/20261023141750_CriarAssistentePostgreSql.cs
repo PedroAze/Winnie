@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Finance.Infrastructure.Assistente.PostgreSqlMigrations
+namespace Finance.Infrastructure.Assistente.Migrations
 {
     /// <inheritdoc />
     public partial class CriarAssistentePostgreSql : Migration

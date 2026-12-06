@@ -36,9 +36,9 @@ public class PostgreSqlIntegrationTests
 
         try
         {
-            var options = new DbContextOptionsBuilder<AssistentePostgreSqlDbContext>()
+            var options = new DbContextOptionsBuilder<AssistenteDbContext>()
                 .UseNpgsql(destino.ConnectionString).Options;
-            await using var db = new AssistentePostgreSqlDbContext(options);
+            await using var db = new AssistenteDbContext(options);
             await db.Database.MigrateAsync();
 
             var pessoa = new UsuarioIdentity { UserName = "teste@example.test", NormalizedUserName = "TESTE@EXAMPLE.TEST" };

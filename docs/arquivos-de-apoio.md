@@ -40,7 +40,8 @@ User Secrets ficam fora do repositório. Para este projeto, o identificador é `
 | [postgres/Aplicar-Migrations-PostgreSql.ps1](../tools/postgres/Aplicar-Migrations-PostgreSql.ps1) | Aplica as migrations PostgreSQL no banco local | Depois de criar o banco ou receber uma migration nova |
 | [Testar-AssistenteLocal.ps1](../tools/Testar-AssistenteLocal.ps1) | Confere Docker/PostgreSQL, define `FINANCE_TEST_POSTGRES` só no processo e roda domínio, núcleo móvel e testes do assistente | Validação principal do dia a dia |
 | [Testar-LaboratorioSqlServer.ps1](../tools/Testar-LaboratorioSqlServer.ps1) | Roda só os testes do laboratório histórico; exige `FINANCE_TEST_SQLSERVER` | Ao mexer no laboratório |
-| [Migrar-SqlServer-Para-PostgreSql.ps1](../tools/Migrar-SqlServer-Para-PostgreSql.ps1) | Copia os dados pessoais do SQL Server antigo para o PostgreSQL via `tools/Finance.PostgreSqlMigrator`; só grava com `-Aplicar -BackupConfirmado` | Uso único, já executado em 23/10/2026 |
+
+O migrador SQL Server → PostgreSQL (`Migrar-SqlServer-Para-PostgreSql.ps1` e `tools/Finance.PostgreSqlMigrator`) foi usado uma vez em 23/10/2026 e removido em 06/12/2026, junto com o SQL Server do assistente; continua no histórico do Git.
 
 Scripts podem ter efeitos no ambiente e criar dados fictícios. Abra o arquivo antes de executá-lo. O parâmetro `-Serial`, nos scripts que o declaram, escolhe um dispositivo quando há mais de um.
 

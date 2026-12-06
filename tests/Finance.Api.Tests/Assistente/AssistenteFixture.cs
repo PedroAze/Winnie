@@ -9,7 +9,6 @@ namespace Finance.Api.Tests.Assistente;
 internal interface IAssistenteFixture
 {
     string ConnectionString { get; }
-    string Provedor { get; }
     RelogioTeste Relogio { get; }
     CaixaEmailTeste Emails { get; }
 }
@@ -21,7 +20,6 @@ internal class AssistenteFixture : IDisposable, IAssistenteFixture
     private bool _created;
     public string DatabaseName { get; } = "finance_tests_" + Guid.NewGuid().ToString("N");
     public string ConnectionString { get; }
-    public string Provedor => "PostgreSql";
     public RelogioTeste Relogio { get; } = new();
     public CaixaEmailTeste Emails { get; } = new();
     public PessoaTeste PessoaA { get; } = PessoaTeste.Nova();
@@ -54,8 +52,7 @@ internal class AssistenteFixture : IDisposable, IAssistenteFixture
         }
     }
 
-    private AssistentePostgreSqlDbContext MigrationContext() => new(
-        new DbContextOptionsBuilder<AssistentePostgreSqlDbContext>().UseNpgsql(ConnectionString).Options);
+    private AssistenteDbContext MigrationContext() => Context();
 
     public AssistenteDbContext Context() => new(
         new DbContextOptionsBuilder<AssistenteDbContext>().UseNpgsql(ConnectionString).Options);

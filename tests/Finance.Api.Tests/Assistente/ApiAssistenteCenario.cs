@@ -25,7 +25,6 @@ internal sealed class ApiAssistenteCenario : IDisposable
             builder.UseSetting("ModoAplicacao", "Assistente");
             builder.UseSetting("Assistente:Importacao:ChaveHmac", Convert.ToBase64String(new byte[32]));
             builder.UseSetting("ConnectionStrings:Assistente", banco.ConnectionString);
-            builder.UseSetting("Assistente:Banco:Provedor", banco.Provedor);
             builder.UseSetting("Assistente:KeyRingPath", _keyring);
             builder.ConfigureServices(services =>
             {

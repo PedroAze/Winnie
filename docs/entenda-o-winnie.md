@@ -75,7 +75,7 @@ O diagrama mostra o fluxo dos dados. A dependência entre projetos é mais restr
 | `tests` | Código que exercita a aplicação e compara os resultados esperados |
 | `specs` | Requisitos, planos, tarefas, contratos e instruções por funcionalidade |
 | `.specify/memory/constitution.md` | Princípios arquiteturais e regras do projeto |
-| `tools` | Scripts PowerShell de preparação e diagnóstico local, PostgreSQL em Docker e o migrador SQL Server → PostgreSQL |
+| `tools` | Scripts PowerShell de preparação e diagnóstico local e PostgreSQL em Docker |
 | `Dockerfile` e `deploy/oracle` | Imagem ARM64 da API e Compose de publicação (API, PostgreSQL, Caddy). O `.env` real e o certificado ficam fora do Git |
 | `.local` | Arquivos privados/temporários da máquina, ignorados pelo Git |
 | `bin` e `obj` | Saídas e intermediários gerados pela compilação; não são o código-fonte |
@@ -125,7 +125,7 @@ O ponto de entrada é [Program.cs](../src/Finance.Api/Program.cs). Ele usa instr
 
 1. `WebApplication.CreateBuilder` prepara configuração, logging e registro de serviços.
 2. `SelecionarModo` decide entre `Assistente` e `Laboratorio`.
-3. No modo pessoal, `ValidarConexao` exige `ConnectionStrings:Assistente`. `Assistente:Banco:Provedor` escolhe `PostgreSql` ou `SqlServer` (ver `PersistenciaAssistente.cs`); sem valor, o padrão é `PostgreSql` (desde 05/12/2026). SQL Server só com declaração explícita, e gerar migration do histórico SQL Server exige `Assistente__Banco__Provedor=SqlServer` (a `AssistenteDbContextFactory` recusa sem ela, para não gravar migration de PostgreSQL na pasta errada).
+3. No modo pessoal, `ValidarConexao` exige `ConnectionStrings:Assistente`, sempre PostgreSQL (ver `PersistenciaAssistente.cs`). `Assistente:Banco:Provedor` é opcional e só aceita `PostgreSql`; uma configuração antiga com `SqlServer` faz a API falhar na subida explicando a mudança, em vez de ser ignorada.
 4. `IdentidadeEndpoints.Registrar` configura Identity e o contexto de dados pessoal.
 5. Os serviços são registrados: revisão, importação, proteção, propriedade Open Finance e cliente Pluggy.
 6. `builder.Build` monta a aplicação.
@@ -219,7 +219,7 @@ O par conta local + `TransactionId` externo possui índice único. Reimportar o 
 
 O EF controla o que já aplicou na tabela de histórico. Nesta revisão, a migration legada de conciliação recebeu uma guarda porque seu ID vem antes da criação da tabela. O preenchimento também ocorre após adicionar a coluna necessária. Mantivemos os IDs já existentes e validamos bancos novos; não executamos atualização no banco pessoal.
 
-**Há dois históricos de migrations.** `Migrations/` pertence ao `AssistenteDbContext` com SQL Server (o banco pessoal até 23/10/2026). `PostgreSqlMigrations/` pertence ao `AssistentePostgreSqlDbContext`, uma subclasse vazia que existe só para o EF manter um histórico separado. Enquanto `PersistenciaAssistente` continuar aceitando `SqlServer`, uma mudança de modelo precisa de migration nas duas pastas — ou a decisão explícita de aposentar o histórico SQL Server. A cópia dos dados antigos foi feita uma vez com `tools/Finance.PostgreSqlMigrator`.
+**Um único histórico de migrations.** `Assistente/Migrations/` pertence ao `AssistenteDbContext` e é só PostgreSQL. Até 06/12/2026 havia também um histórico SQL Server (o banco pessoal até 23/10/2026) e uma subclasse vazia, `AssistentePostgreSqlDbContext`, que existia só para o EF separar os dois. Com o SQL Server aposentado no assistente, as migrations PostgreSQL passaram para o `AssistenteDbContext` **mantendo o mesmo ID** (`20261023141750_CriarAssistentePostgreSql`): o EF registra no banco apenas o ID, então bancos que já aplicaram essa migration não veem diferença. O histórico antigo e o migrador de dados (`tools/Finance.PostgreSqlMigrator`, usado uma vez) continuam no histórico do Git.
 
 ## 10. Onde ficam as telas e seus eventos?
 
@@ -289,7 +289,7 @@ F5 na API não depura automaticamente o Android. Se a DLL estiver bloqueada por 
 | --- | --- | --- |
 | `Finance.Domain.Tests` | Regras e estados das entidades | Nenhum banco/celular |
 | `Finance.Mobile.Core.Tests` | Sessão, valores, agregação e sincronização simulada | Nenhum celular |
-| `Finance.Api.Tests` | HTTP, persistência, isolamento, migrations, integração simulada Pluggy | SQL Server Express (`FINANCE_TEST_SQLSERVER`) para laboratório e compatibilidade; PostgreSQL local (`FINANCE_TEST_POSTGRES`) para o assistente |
+| `Finance.Api.Tests` | HTTP, persistência, isolamento, migrations, integração simulada Pluggy | SQL Server Express (`FINANCE_TEST_SQLSERVER`) só para o laboratório; PostgreSQL local (`FINANCE_TEST_POSTGRES`) para o assistente |
 | `Finance.Android.Tests` | Instrumentação nativa | Aparelho/emulador e ferramentas Android |
 
 `Fact` representa um caso; `Theory` repete um teste com entradas diferentes. Um `Assert` compara o resultado com a regra esperada. A estrutura comum é preparar → executar → verificar. Os testes Pluggy novos usam dados sintéticos e não consultam seus bancos reais.
@@ -320,7 +320,7 @@ Antes de IA, precisamos de dados cuja origem, período, completude e conciliaç�
 | Regras de uma transação importada | `TransacaoOpenFinance.cs` |
 | Colunas/tabelas | `AssistenteDbContext.cs`, depois migrations (ver "dois históricos de migrations" na seção 9) |
 | Categorias e sugestão automática | `CategoriasPessoais.cs` e `ClassificadorCategorias.cs` |
-| Banco usado pela API | `PersistenciaAssistente.cs` e a configuração `Assistente:Banco:Provedor` |
+| Banco usado pela API | `PersistenciaAssistente.cs` e `ConnectionStrings:Assistente` (PostgreSQL) |
 | Publicação | `Dockerfile`, `deploy/oracle/` e `specs/015-publicacao-oracle/quickstart.md` |
 | Tratamento HTTP de uma operação | Arquivo `...Endpoints.cs` correspondente |
 | Entender uma função específica | [Catálogo por arquivo e método](catalogo/README.md) |
