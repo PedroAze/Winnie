@@ -28,7 +28,7 @@ Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro
 | POST `/conexoes/{conexaoId}/contas/sincronizar` | Guid local da conexão | Busca contas do item, atualiza/adiciona e salva; retorna a quantidade informada pelo provedor |
 | GET `/conexoes/{conexaoId}/contas` | Guid local da conexão | Envelope `total`/`contas`, com tipo, saldo opcional, moeda e data de atualização |
 | POST `/contas/{contaId}/transacoes/sincronizar` | Guid local da conta | Percorre todas as páginas, atualiza/adiciona transações e sugere categoria (regra aprendida da pessoa → classificador por palavra-chave); salva só após a leitura completa. Retorna `importadas`, `proximaPagina: null`, `completa: true` |
-| GET `/contas/{contaId}/transacoes` | Guid, `estado`/`revisao` opcionais | Transações da conta em ordem decrescente de data, sem paginação |
+| GET `/contas/{contaId}/transacoes` | Guid, `pagina` (padrão 1, até 10000), `estado`/`revisao` opcionais | Página de 50 transações, da mais recente para a mais antiga (o Id desempata datas iguais). Retorna `total`, `pagina`, `itensPorPagina`, `temPaginaAnterior` e `temProximaPagina`; página fora do intervalo responde 422 |
 | PATCH `/transacoes/{transacaoId}/revisao` | `revisao`, categoria/descrição e conciliação opcionais | Atualiza campos pessoais da transação. Se vier categoria, grava/atualiza a regra do estabelecimento para as próximas importações. Não altera nada no banco externo |
 
 ### Histórico e resumos — [PluggyEndpoints.Historico.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Historico.cs)
@@ -50,7 +50,7 @@ Nos resumos, sem `moeda` a API escolhe BRL (ou a primeira disponível); uma moed
 | POST `/historico/estabelecimentos/enriquecer` | Pessoa autenticada | Procura CNPJ válido nas descrições e consulta a BrasilAPI (com cache em `EstabelecimentosCnpj`); retorna `enriquecidos` e `analisados` |
 | GET `/historico/regras-categoria` | Pessoa autenticada | Lista as regras aprendidas (`estabelecimento` → `categoria`) |
 | POST `/historico/regras-categoria/reaplicar` | Pessoa autenticada | Aplica as regras às transações ainda sem categoria; retorna `aplicadas` |
-| DELETE `/historico/regras-categoria/{id}` | Guid da regra | Remove uma regra da própria pessoa |
+| DELETE `/historico/regras-categoria/{id}` | Guid da regra | Remove uma regra da própria pessoa; regra inexistente (ou de outra pessoa) responde 404 `nao_encontrado` no formato padrão de problema |
 
 Uma categoria escolhida pela pessoa nunca é sobrescrita por sugestão automática: `TransacaoOpenFinance.SugerirCategoria` só preenche quando o campo está vazio. A "chave do estabelecimento" é só a parte em letras da descrição, em maiúsculas — `LOJA DO ZE 0001` e `Loja do Ze 0002` caem na mesma regra. Chaves com menos de 3 letras não viram regra.
 

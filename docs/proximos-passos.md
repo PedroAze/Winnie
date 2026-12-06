@@ -43,8 +43,8 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 | 2.1 | **Conciliação entre origens** | G | Transferência entre contas próprias não conta como saída + entrada, e o pagamento da fatura não duplica as compras do cartão. Testes com pares sintéticos. É o maior risco de número errado nos resumos hoje |
 | 2.2 | ~~Ajustes do classificador (após D3)~~ ✅ 05/12/2026 | P | Feito: `IntermediariosPagamento` tira o nome do intermediário antes de classificar (o vendedor que vier depois ainda conta: "MP *POSTO SHELL" → Transporte) e impede regra aprendida quando a descrição é só o intermediário (senão categorizar uma compra no Mercado Pago categorizaria todas). Regras antigas com chave assim deixam de ser aplicadas, mas continuam na lista até serem excluídas. Limitação conhecida: "proventos" ainda vira Salário, mas também é o nome de dividendos de ações/FII |
 | 2.3 | Regras por estabelecimento mais robustas | M | Mesmo lugar com nomes diferentes (ex.: "PAG*LOJAX" e "LOJA X LTDA") pode cair na mesma regra; usar o CNPJ enriquecido quando existir |
-| 2.4 | Paginar `GET /contas/{id}/transacoes` | P | Rota aceita página; `OpenFinanceActivity` deixa de cortar em 100 |
-| 2.5 | Padronizar 404 das regras de categoria | P | `DELETE /historico/regras-categoria/{id}` responde com o mesmo formato de problema (`ProblemasAssistente`) das demais rotas, não `Results.NotFound()` vazio |
+| 2.4 | ~~Paginar `GET /contas/{id}/transacoes`~~ ✅ 06/12/2026 | P | Feito: 50 por página com desempate estável pelo Id; `OpenFinanceActivity` navega por páginas em vez de cortar em 100 |
+| 2.5 | ~~Padronizar 404 das regras de categoria~~ ✅ 06/12/2026 | P | Feito: responde `nao_encontrado` via `ProblemasAssistente`, como as demais rotas |
 
 ### Fase 3 — Robustez
 
