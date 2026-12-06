@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 
 namespace Finance.Infrastructure.Assistente;
 
-public class AssistenteDbContext(DbContextOptions options, IPessoaAtual? pessoa = null)
+public sealed class AssistenteDbContext(DbContextOptions<AssistenteDbContext> options, IPessoaAtual? pessoa = null)
     : IdentityDbContext<UsuarioIdentity, IdentityRole<Guid>, Guid>(options)
 {
     public Guid PessoaId => pessoa?.Id ?? Guid.Empty;

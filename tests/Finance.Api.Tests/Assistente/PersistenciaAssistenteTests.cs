@@ -1,33 +1,31 @@
 using Finance.Infrastructure.Assistente;
+using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Tests.Assistente;
 
 public sealed class PersistenciaAssistenteTests
 {
     private const string PostgreSql = "Host=localhost;Port=5432;Database=finance_assistente;Username=finance_local;Password=teste";
-    private const string SqlServer = "Server=.\\SQLEXPRESS;Database=FinanceAssistente;Integrated Security=True";
 
-    // PostgreSQL é o banco do assistente desde 23/10/2026 (local e Oracle); sem
-    // configuração, um ambiente novo não pode cair no SQL Server antigo.
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("  ")]
-    public void UsaPostgreSqlQuandoOProvedorNaoFoiInformado(string? provedor)
+    [InlineData("PostgreSql")]
+    public void UsaPostgreSqlComOuSemProvedorDeclarado(string? provedor)
     {
         var persistencia = ConfiguracaoPersistenciaAssistente.Criar(PostgreSql, provedor);
 
-        Assert.Equal(ProvedorBancoAssistente.PostgreSql, persistencia.Provedor);
         Assert.Equal("finance_assistente", persistencia.NomeBanco);
     }
 
+    // Uma configuração antiga apontando para o SQL Server não pode ser ignorada em silêncio.
     [Fact]
-    public void AceitaSqlServerSomenteQuandoConfiguradoExplicitamente()
+    public void ConfiguracaoAntigaComSqlServerFalhaExplicandoOQueMudou()
     {
-        var persistencia = ConfiguracaoPersistenciaAssistente.Criar(SqlServer, "SqlServer");
+        var erro = Assert.Throws<InvalidOperationException>(() => ConfiguracaoPersistenciaAssistente.Criar(
+            "Server=.\\SQLEXPRESS;Database=FinanceAssistente;Integrated Security=True", "SqlServer"));
 
-        Assert.Equal(ProvedorBancoAssistente.SqlServer, persistencia.Provedor);
-        Assert.Equal("FinanceAssistente", persistencia.NomeBanco);
+        Assert.Contains("só PostgreSQL", erro.Message);
     }
 
     [Fact]
@@ -36,17 +34,25 @@ public sealed class PersistenciaAssistenteTests
         Assert.Throws<InvalidOperationException>(() => ConfiguracaoPersistenciaAssistente.Criar(PostgreSql, "OutroBanco"));
     }
 
-    // As migrations do SQL Server (Assistente/Migrations) só podem ser geradas com
-    // SQL Server declarado; com o padrão PostgreSQL, sairia SQL de outro banco na pasta errada.
     [Theory]
-    [InlineData(null)]
-    [InlineData("PostgreSql")]
-    public void MigrationsSqlServerExigemProvedorSqlServerDeclarado(string? provedor)
+    [InlineData("postgres")]
+    [InlineData("template1")]
+    [InlineData("FinanceEstudos")]
+    public void RecusaBancoReservadoOuDoLaboratorio(string banco)
     {
-        var persistencia = ConfiguracaoPersistenciaAssistente.Criar(PostgreSql, provedor);
+        Assert.Throws<InvalidOperationException>(() => ConfiguracaoPersistenciaAssistente.Criar(
+            $"Host=localhost;Database={banco};Username=x;Password=x", null));
+    }
 
-        var erro = Assert.Throws<InvalidOperationException>(
-            () => AssistenteDbContextFactory.ValidarProvedor(persistencia));
-        Assert.Contains("Assistente__Banco__Provedor=SqlServer", erro.Message);
+    // O banco pessoal já tem esta migration aplicada; trocar o ID faria o EF tentar recriar tudo.
+    [Fact]
+    public void HistoricoDeMigrationsMantemOIdJaAplicadoNosBancosExistentes()
+    {
+        using var db = new AssistenteDbContext(new DbContextOptionsBuilder<AssistenteDbContext>()
+            .UseNpgsql("Host=localhost;Database=finance_verificacao").Options);
+
+        var migrations = db.Database.GetMigrations();
+
+        Assert.Equal("20261023141750_CriarAssistentePostgreSql", migrations.First());
     }
 }

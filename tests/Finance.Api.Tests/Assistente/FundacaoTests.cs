@@ -16,8 +16,8 @@ public class FundacaoTests
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ModoAplicacao", "Assistente");
-            builder.UseSetting("ConnectionStrings:Assistente", "Server=.\\SQLEXPRESS;Database=FinanceTests_Fundacao;Integrated Security=True");
-            builder.UseSetting("Assistente:Banco:Provedor", "SqlServer");
+            // Esses cenários não chegam a abrir conexão; o banco só precisa ser válido para a configuração.
+            builder.UseSetting("ConnectionStrings:Assistente", "Host=localhost;Database=finance_tests_fundacao;Username=teste;Password=teste");
             builder.UseSetting("Assistente:KeyRingPath", keyring);
             if (falha) builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, FalhaFilter>());
         });

@@ -3,17 +3,20 @@ using System;
 using Finance.Infrastructure.Assistente;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Finance.Infrastructure.Assistente.PostgreSqlMigrations
+namespace Finance.Infrastructure.Assistente.Migrations
 {
-    [DbContext(typeof(AssistentePostgreSqlDbContext))]
-    partial class AssistentePostgreSqlDbContextModelSnapshot : ModelSnapshot
+    [DbContext(typeof(AssistenteDbContext))]
+    [Migration("20261023141750_CriarAssistentePostgreSql")]
+    partial class CriarAssistentePostgreSql
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        /// <inheritdoc />
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
