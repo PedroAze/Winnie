@@ -130,6 +130,7 @@ public sealed class AssistenteDbContext(DbContextOptions<AssistenteDbContext> op
             if (!postgres) e.Property(x => x.TransactionId).UseCollation("Latin1_General_100_BIN2");
             e.Property(x => x.Descricao).HasMaxLength(500).IsRequired();
             e.Property(x => x.Valor).HasPrecision(19, 4);
+            e.Property(x => x.ValorEfetivo).HasPrecision(19, 4);
             e.Property(x => x.Moeda).HasMaxLength(3).IsRequired();
             e.Property(x => x.Estado).HasMaxLength(30);
             e.Property(x => x.Tipo).HasMaxLength(50);
