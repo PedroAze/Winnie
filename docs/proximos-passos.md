@@ -1,6 +1,6 @@
 # Próximos passos do Winnie
 
-Atualizado em 05/12/2026. Este documento separa o que já funciona do que vem a seguir, em ordem. A fonte de requisitos continua em `specs/`: quando um item daqui começar, ele vira uma spec nova (ou tarefa de uma existente) e sai desta lista.
+Atualizado em 06/12/2026. Este documento separa o que já funciona do que vem a seguir, em ordem. A fonte de requisitos continua em `specs/`: quando um item daqui começar, ele vira uma spec nova (ou tarefa de uma existente) e sai desta lista.
 
 ## Onde estamos
 
@@ -13,7 +13,7 @@ A API roda no PC com PostgreSQL em Docker; o Android chega até ela pela ponte A
 .\tools\Testar-AssistenteLocal.ps1
 ```
 
-A suíte completa (`dotnet test Finance.Backend.slnf`) precisa de `FINANCE_TEST_POSTGRES` e `FINANCE_TEST_SQLSERVER`. Em 05/12/2026: **513 testes, todos aprovados** no Windows e no Linux (CI no GitHub Actions a cada push).
+A suíte completa (`dotnet test Finance.Backend.slnf`) precisa de `FINANCE_TEST_POSTGRES` e `FINANCE_TEST_SQLSERVER`. Em 06/12/2026: **548 testes, todos aprovados** no Windows e no Linux (CI no GitHub Actions a cada push).
 
 ## Mapa
 
@@ -33,14 +33,14 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 | --- | --- | --- | --- |
 | 1.1 | ~~CI no GitHub Actions~~ ✅ 05/12/2026 | M | Feito: `.github/workflows/ci.yml` roda build + todos os testes em Linux com PostgreSQL e SQL Server como *service containers*; badge no README. Achou um bug real (503 virava 500 fora do Windows). Próximo degrau opcional: compilar o APK Android num job separado |
 | 1.2 | **README com decisões de design** | P | Seção "Decisões" com pelo menos: por que PostgreSQL em vez de SQL Server; por que Oracle e não Azure; por que endpoints em `partial` por assunto; por que regra de categoria por "chave de estabelecimento" (e sua limitação); por que o isolamento tem duas camadas |
-| 1.3 | Validação visual da spec 018 (T009) | P | Análise por categoria conferida no celular com dados reais; registro sintético em `specs/018-.../validation.md` |
+| 1.3 | Validação no celular das specs 018 e 019 (T009 de cada) | P | Com dados reais: análise por categoria de cartões mostrando as compras (até a spec 019 ela estava invertida), alguns pares de transferência/fatura conferidos e um "desfazer" testado; registro sintético nos `validation.md` |
 | 1.4 | Explicação de 90 segundos | P | Você consegue explicar, sem olhar a tela, o caminho "Atualizar dados → sincronização → regra de categoria" e o refactor do `PluggyEndpoints` |
 
 ### Fase 2 — Dados corretos para análise
 
 | # | Item | Tam. | Pronto quando |
 | --- | --- | --- | --- |
-| 2.1 | **Conciliação entre origens** | G | Transferência entre contas próprias não conta como saída + entrada, e o pagamento da fatura não duplica as compras do cartão. Testes com pares sintéticos. É o maior risco de número errado nos resumos hoje |
+| 2.1 | ~~Conciliação entre origens~~ ✅ 06/12/2026 (falta validar no celular) | G | Feito na [spec 019](../specs/019-conciliacao-movimentacoes-internas/spec.md). Ao medir os dados reais, apareceu um bug anterior: no cartão o Pluggy manda compra com valor positivo, e a visão de cartões somava o pagamento da fatura como gasto. Agora o sentido vem do tipo (`ValorEfetivo`), e transferência e fatura são pareadas e saem dos totais, com desfazer no app |
 | 2.2 | ~~Ajustes do classificador (após D3)~~ ✅ 05/12/2026 | P | Feito: `IntermediariosPagamento` tira o nome do intermediário antes de classificar (o vendedor que vier depois ainda conta: "MP *POSTO SHELL" → Transporte) e impede regra aprendida quando a descrição é só o intermediário (senão categorizar uma compra no Mercado Pago categorizaria todas). Regras antigas com chave assim deixam de ser aplicadas, mas continuam na lista até serem excluídas. Limitação conhecida: "proventos" ainda vira Salário, mas também é o nome de dividendos de ações/FII |
 | 2.3 | Regras por estabelecimento mais robustas | M | Mesmo lugar com nomes diferentes (ex.: "PAG*LOJAX" e "LOJA X LTDA") pode cair na mesma regra; usar o CNPJ enriquecido quando existir |
 | 2.4 | Paginar `GET /contas/{id}/transacoes` | P | Rota aceita página; `OpenFinanceActivity` deixa de cortar em 100 |

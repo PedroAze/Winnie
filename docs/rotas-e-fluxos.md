@@ -27,7 +27,7 @@ Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro
 | --- | --- | --- |
 | POST `/conexoes/{conexaoId}/contas/sincronizar` | Guid local da conexão | Busca contas do item, atualiza/adiciona e salva; retorna a quantidade informada pelo provedor |
 | GET `/conexoes/{conexaoId}/contas` | Guid local da conexão | Envelope `total`/`contas`, com tipo, saldo opcional, moeda e data de atualização |
-| POST `/contas/{contaId}/transacoes/sincronizar` | Guid local da conta | Percorre todas as páginas, atualiza/adiciona transações e sugere categoria (regra aprendida da pessoa → classificador por palavra-chave); salva só após a leitura completa. Retorna `importadas`, `proximaPagina: null`, `completa: true` |
+| POST `/contas/{contaId}/transacoes/sincronizar` | Guid local da conta | Percorre todas as páginas, atualiza/adiciona transações e sugere categoria (regra aprendida da pessoa → classificador por palavra-chave); salva só após a leitura completa e, em seguida, roda a conciliação de movimentações internas. Retorna `importadas`, `conciliadas` (pares novos), `proximaPagina: null`, `completa: true` |
 | GET `/contas/{contaId}/transacoes` | Guid, `estado`/`revisao` opcionais | Transações da conta em ordem decrescente de data, sem paginação |
 | PATCH `/transacoes/{transacaoId}/revisao` | `revisao`, categoria/descrição e conciliação opcionais | Atualiza campos pessoais da transação. Se vier categoria, grava/atualiza a regra do estabelecimento para as próximas importações. Não altera nada no banco externo |
 
@@ -37,10 +37,21 @@ Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro
 | --- | --- | --- |
 | GET `/historico/opcoes-filtro` | Pessoa autenticada | Instituições, contas e categorias que já têm movimentações (o filtro nunca leva a lista vazia por opção inexistente) |
 | GET `/historico/transacoes` | `pagina`, `dataInicial`, `dataFinal`, `instituicaoId`, `contaId`, `sentido`, `revisao`, `categoria`, `busca` | Página de 25 itens, padrão últimos 30 dias, número da conta mascarado (`•••• 1234`) |
-| GET `/historico/resumo-categorias` | `dataInicial`, `dataFinal`, `contaId` ou `fonte` (`contas`/`cartoes`/`todas`), `moeda` | Soma das saídas por categoria com percentual; ignora descartadas e transferências |
+| GET `/historico/resumo-categorias` | `dataInicial`, `dataFinal`, `contaId` ou `fonte` (`contas`/`cartoes`/`todas`), `moeda` | Soma das saídas por categoria com percentual; ignora descartadas e movimentações internas |
 | GET `/historico/resumo-mensal` | `meses` (1–24, padrão 6), `contaId` ou `fonte`, `moeda` | Entradas, saídas e resultado por mês; meses sem dados aparecem zerados |
 
 Nos resumos, sem `moeda` a API escolhe BRL (ou a primeira disponível); uma moeda pedida que não aparece nas movimentações retorna `404`.
+
+**Sentido e valor (spec 019).** Entrada e saída vêm do `ValorEfetivo`, não do sinal do valor: o Pluggy manda `DEBIT` para dinheiro saindo e `CREDIT` para entrando, mas no cartão o sinal é invertido (compra positiva). O histórico devolve os dois: `valor` (como o banco enviou) e `valorEfetivo` (negativo = saiu da pessoa), além de `movimentacaoInterna`.
+
+### Conciliação — [PluggyEndpoints.Conciliacao.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Conciliacao.cs)
+
+| Método e sufixo | Entrada | Ação e resultado |
+| --- | --- | --- |
+| POST `/historico/conciliacao` | Pessoa autenticada | Pareia movimentações internas ainda livres (também roda após cada sincronização); retorna `pares` |
+| DELETE `/transacoes/{transacaoId}/contrapartida` | Guid de uma das pontas | Desfaz o par de vez: as duas voltam aos totais e não são pareadas de novo. `204`, ou `404` se não houver par |
+
+Uma movimentação interna é dinheiro que saiu de uma conta da pessoa e entrou em outra dela: transferência entre contas (`BANK` → `BANK`) ou pagamento de fatura (`BANK` → `CREDIT`). O par exige mesmo valor, mesma moeda, sentidos opostos e até 3 dias de diferença; empate entre candidatos deixa sem par. Regras, evidência dos dados e limitações em [specs/019](../specs/019-conciliacao-movimentacoes-internas/spec.md).
 
 ### Categorias e regras — [PluggyEndpoints.Categorias.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Categorias.cs)
 
