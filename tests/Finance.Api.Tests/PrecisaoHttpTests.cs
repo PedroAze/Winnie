@@ -4,7 +4,7 @@ namespace Finance.Api.Tests;
 
 public class PrecisaoHttpTests
 {
-    public static TheoryData<string, string, string> DepositosExatos => new()
+    public static TheoryData<string, string, string> ExactDeposits => new()
     {
         { "0.00", "0.01", "0.01" },
         { "0.99", "0.01", "1.00" },
@@ -13,23 +13,23 @@ public class PrecisaoHttpTests
     };
 
     [Theory]
-    [MemberData(nameof(DepositosExatos))]
+    [MemberData(nameof(ExactDeposits))]
     [Trait("Fronteira", "N01")]
     [Trait("Fronteira", "N02")]
     [Trait("Fronteira", "N04")]
     [Trait("Fronteira", "N11")]
     [Trait("Cenario", "EC-02")]
-    public async Task Depositar_FronteirasExatas_PreservamDigitos(string saldo, string valor, string esperado)
+    public async Task DepositAtExactBoundariesKeepsDigits(string balance, string amount, string expected)
     {
-        using var banco = new SqlServerFixture();
-        using var api = new ApiCenario(banco);
-        var id = await api.Criar();
-        if (saldo != "0.00")
-            await ApiCenario.Conta(await api.Mover(id, "depositos", saldo), HttpStatusCode.OK, saldo);
-        await ApiCenario.Conta(await api.Mover(id, "depositos", valor), HttpStatusCode.OK, esperado);
+        using var fixture = new SqlServerFixture();
+        using var api = new LabApiScenario(fixture);
+        var id = await api.Create();
+        if (balance != "0.00")
+            await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Account(await api.Move(id, "depositos", amount), HttpStatusCode.OK, expected);
         api.Dispose();
-        using var reaberta = new ApiCenario(banco);
-        await reaberta.Consultar(id, esperado);
+        using var reopened = new LabApiScenario(fixture);
+        await reopened.Find(id, expected);
     }
 
     [Theory]
@@ -40,16 +40,16 @@ public class PrecisaoHttpTests
     [Trait("Fronteira", "N05")]
     [Trait("Fronteira", "N06")]
     [Trait("Fronteira", "N10")]
-    public async Task Depositar_ResultadoInvalido_PreservaEstado(string saldo, string valor, string codigo)
+    public async Task DepositWithAnInvalidResultKeepsState(string balance, string amount, string code)
     {
-        using var banco = new SqlServerFixture();
-        using var api = new ApiCenario(banco);
-        var id = await api.Criar();
-        await ApiCenario.Conta(await api.Mover(id, "depositos", saldo), HttpStatusCode.OK, saldo);
-        await ApiCenario.Erro(await api.Mover(id, "depositos", valor), HttpStatusCode.UnprocessableEntity, codigo);
+        using var fixture = new SqlServerFixture();
+        using var api = new LabApiScenario(fixture);
+        var id = await api.Create();
+        await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Error(await api.Move(id, "depositos", amount), HttpStatusCode.UnprocessableEntity, code);
         api.Dispose();
-        using var reaberta = new ApiCenario(banco);
-        await reaberta.Consultar(id, saldo);
+        using var reopened = new LabApiScenario(fixture);
+        await reopened.Find(id, balance);
     }
 
     [Theory]
@@ -59,32 +59,32 @@ public class PrecisaoHttpTests
     [Trait("Fronteira", "N03")]
     [Trait("Fronteira", "N08")]
     [Trait("Fronteira", "N09")]
-    public async Task Sacar_FronteirasExatas_PreservamDigitos(string saldo, string valor, string esperado)
+    public async Task WithdrawalAtExactBoundariesKeepsDigits(string balance, string amount, string expected)
     {
-        using var banco = new SqlServerFixture();
-        using var api = new ApiCenario(banco);
-        var id = await api.Criar();
-        await ApiCenario.Conta(await api.Mover(id, "depositos", saldo), HttpStatusCode.OK, saldo);
-        await ApiCenario.Conta(await api.Mover(id, "saques", valor), HttpStatusCode.OK, esperado);
+        using var fixture = new SqlServerFixture();
+        using var api = new LabApiScenario(fixture);
+        var id = await api.Create();
+        await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Account(await api.Move(id, "saques", amount), HttpStatusCode.OK, expected);
         api.Dispose();
-        using var reaberta = new ApiCenario(banco);
-        await reaberta.Consultar(id, esperado);
+        using var reopened = new LabApiScenario(fixture);
+        await reopened.Find(id, expected);
     }
 
     [Fact]
     [Trait("Cenario", "US3-AC06")]
     [Trait("Fronteira", "N07")]
-    public async Task Sacar_ResultadoInexato_PreservaEstado()
+    public async Task WithdrawalWithAnInexactResultKeepsState()
     {
-        using var banco = new SqlServerFixture();
-        using var api = new ApiCenario(banco);
-        var id = await api.Criar();
-        const string maximo = "79228162514264337593543950335.00";
-        await ApiCenario.Conta(await api.Mover(id, "depositos", maximo), HttpStatusCode.OK, maximo);
-        await ApiCenario.Erro(await api.Mover(id, "saques", "0.01"), HttpStatusCode.UnprocessableEntity, "precisao_insuficiente");
+        using var fixture = new SqlServerFixture();
+        using var api = new LabApiScenario(fixture);
+        var id = await api.Create();
+        const string maxValue = "79228162514264337593543950335.00";
+        await LabApiScenario.Account(await api.Move(id, "depositos", maxValue), HttpStatusCode.OK, maxValue);
+        await LabApiScenario.Error(await api.Move(id, "saques", "0.01"), HttpStatusCode.UnprocessableEntity, "precisao_insuficiente");
         api.Dispose();
-        using var reaberta = new ApiCenario(banco);
-        await reaberta.Consultar(id, maximo);
+        using var reopened = new LabApiScenario(fixture);
+        await reopened.Find(id, maxValue);
     }
     [Theory]
     [InlineData("0", "depositos", "0.01", "0.01", true)]
@@ -103,27 +103,27 @@ public class PrecisaoHttpTests
     [InlineData("100", "depositos", "10.005", "100", false)]
     [InlineData("100", "saques", "10.005", "100", false)]
     [InlineData("100", "saques", "10.000", "90", true)]
-    public async Task HistoricoPreservaFronteirasN01AN13(string inicial, string op, string valor, string esperado, bool aceita)
+    public async Task HistoryKeepsBoundariesN01ToN13(string initial, string op, string amount, string expected, bool accepted)
     {
-        using var banco = new SqlServerFixture();
-        using var api = new ApiCenario(banco);
-        var id = await api.Criar();
-        if (inicial != "0") Assert.True((await api.Mover(id,"depositos",inicial)).IsSuccessStatusCode);
-        using var db = banco.Context();
-        var antes = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(db.Movimentacoes);
-        Assert.Equal(aceita, (await api.Mover(id,op,valor)).IsSuccessStatusCode);
-        var rows = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(db.Movimentacoes.OrderBy(x=>x.Sequencia));
-        Assert.Equal(antes+(aceita?1:0), rows.Count);
-        var reconstruida=Finance.Domain.Entities.Conta.Restaurar("Ana",0m);
-        var cultura=System.Globalization.CultureInfo.InvariantCulture;
+        using var fixture = new SqlServerFixture();
+        using var api = new LabApiScenario(fixture);
+        var id = await api.Create();
+        if (initial != "0") Assert.True((await api.Move(id,"depositos",initial)).IsSuccessStatusCode);
+        using var db = fixture.Context();
+        var before = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(db.Movements);
+        Assert.Equal(accepted, (await api.Move(id,op,amount)).IsSuccessStatusCode);
+        var rows = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(db.Movements.OrderBy(x=>x.Sequence));
+        Assert.Equal(before+(accepted?1:0), rows.Count);
+        var rebuilt=Finance.Domain.Entities.Account.Restore("Ana",0m);
+        var culture=System.Globalization.CultureInfo.InvariantCulture;
         foreach(var r in rows) {
-            var v=r.ValorInteiro+r.ValorCentavos/100m;
-            if(r.Tipo==1) reconstruida.Depositar(v); else reconstruida.Sacar(v);
-            Assert.Equal(reconstruida.Saldo, r.SaldoResultanteInteiro+r.SaldoResultanteCentavos/100m);
+            var v=r.AmountWhole+r.AmountCents/100m;
+            if(r.Type==1) rebuilt.Deposit(v); else rebuilt.Withdraw(v);
+            Assert.Equal(rebuilt.Balance, r.ResultingBalanceWhole+r.ResultingBalanceCents/100m);
         }
-        var saldo=decimal.Parse(esperado,cultura);
-        Assert.Equal(saldo,reconstruida.Saldo);
-        var extrato=await ExtratoHttpTests.Ler(api,$"/api/contas/{id}/extrato");
-        Assert.Equal(saldo.ToString("F2",cultura),extrato.GetProperty("saldoPosicao").GetString());
-        if(aceita) Assert.Equal(decimal.Parse(valor,cultura).ToString("F2",cultura),extrato.GetProperty("movimentos")[0].GetProperty("valor").GetString());
+        var balance=decimal.Parse(expected,culture);
+        Assert.Equal(balance,rebuilt.Balance);
+        var statement=await StatementHttpTests.Read(api,$"/api/contas/{id}/extrato");
+        Assert.Equal(balance.ToString("F2",culture),statement.GetProperty("saldoPosicao").GetString());
+        if(accepted) Assert.Equal(decimal.Parse(amount,culture).ToString("F2",culture),statement.GetProperty("movimentos")[0].GetProperty("valor").GetString());
     }}

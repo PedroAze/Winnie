@@ -1,0 +1,67 @@
+using System.Net;
+namespace Finance.Api.Tests;
+public class AccountMovementPersistenceTests
+{
+    [Fact]
+    [Trait("Cenario", "003-US2-AC01")]
+    [Trait("Cenario", "003-US2-AC03")]
+    public async Task ConfirmedMovementsSurviveARestart()
+    {
+        using var fixture = new SqlServerFixture();
+        string id;
+        using (var api = new LabApiScenario(fixture))
+        {
+            id = await api.Create();
+            await LabApiScenario.Account(await api.Move(id, "depositos", "100"), HttpStatusCode.OK, "100.00");
+            await LabApiScenario.Account(await api.Move(id, "depositos", "25.50"), HttpStatusCode.OK, "125.50");
+            await LabApiScenario.Error(await api.Move(id, "saques", "200"), HttpStatusCode.Conflict, "saldo_insuficiente");
+            await LabApiScenario.Account(await api.Move(id, "saques", "40"), HttpStatusCode.OK, "85.50");
+        }
+        using (var api = new LabApiScenario(fixture))
+        {
+            await api.Find(id, "85.50");
+            await LabApiScenario.Account(await api.Move(id, "saques", "85.50"), HttpStatusCode.OK, "0.00");
+        }
+        using var reopened = new LabApiScenario(fixture);
+        await reopened.Find(id, "0.00");
+    }
+
+    public static IEnumerable<object[]> Rejections =>
+        from balance in new[] { "0.00", "100.00" }
+        from operation in new[] { "depositos", "saques" }
+        from amount in new[] { "0", "-10", "0.001", "10.005" }
+        select new object[] { balance, operation, amount };
+
+    [Theory]
+    [MemberData(nameof(Rejections))]
+    [Trait("Cenario", "003-US2-AC02")]
+    [Trait("Fronteira", "N12")]
+    public async Task RejectionKeepsThePersistedState(string balance, string operation, string amount)
+    {
+        using var fixture = new SqlServerFixture();
+        string id;
+        using (var api = new LabApiScenario(fixture))
+        {
+            id = await api.Create();
+            if (balance != "0.00") await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
+            await LabApiScenario.Error(await api.Move(id, operation, amount), HttpStatusCode.BadRequest, "valor_invalido");
+        }
+        using var reopened = new LabApiScenario(fixture);
+        await reopened.Find(id, balance);
+    }
+    [Fact]
+    [Trait("Fronteira", "N13")]
+    public async Task FractionalZerosDoNotChangeTheAmount()
+    {
+        using var fixture = new SqlServerFixture();
+        string id;
+        using (var api = new LabApiScenario(fixture))
+        {
+            id = await api.Create();
+            await LabApiScenario.Account(await api.Move(id, "depositos", "100"), HttpStatusCode.OK, "100.00");
+            await LabApiScenario.Account(await api.Move(id, "saques", "10.000"), HttpStatusCode.OK, "90.00");
+        }
+        using var reopened = new LabApiScenario(fixture);
+        await reopened.Find(id, "90.00");
+    }
+}

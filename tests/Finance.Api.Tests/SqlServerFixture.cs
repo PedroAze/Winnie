@@ -15,7 +15,7 @@ internal sealed class SqlServerFixture : IDisposable
 
     public SqlServerFixture(string? migration = null)
     {
-        _admin = ValidarConexaoAdministrativa(Environment.GetEnvironmentVariable("FINANCE_TEST_SQLSERVER"));
+        _admin = ValidateAdminConnection(Environment.GetEnvironmentVariable("FINANCE_TEST_SQLSERVER"));
         var builder = new SqlConnectionStringBuilder(_admin) { InitialCatalog = DatabaseName, Pooling = false };
         ConnectionString = builder.ConnectionString;
         using var connection = new SqlConnection(_admin);
@@ -28,13 +28,13 @@ internal sealed class SqlServerFixture : IDisposable
         catch { Dispose(); throw; }
     }
 
-    public static string ValidarConexaoAdministrativa(string? connection)
+    public static string ValidateAdminConnection(string? connection)
     {
         if (string.IsNullOrWhiteSpace(connection))
-            throw new InvalidOperationException("Defina FINANCE_TEST_SQLSERVER com SQL Server real e catálogo master.");
+            throw new InvalidOperationException("Set FINANCE_TEST_SQLSERVER to a real SQL Server and the master catalog.");
         var builder = new SqlConnectionStringBuilder(connection);
         if (!string.Equals(builder.InitialCatalog, "master", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Testes exigem catálogo administrativo master, nunca o banco manual.");
+            throw new InvalidOperationException("Tests require the master admin catalog, never the manual database.");
         builder.Pooling = false;
         return builder.ConnectionString;
     }
@@ -42,16 +42,16 @@ internal sealed class SqlServerFixture : IDisposable
     public FinanceDbContext Context() => new(new DbContextOptionsBuilder<FinanceDbContext>()
         .UseSqlServer(ConnectionString).Options);
 
-    public void ValidarPropriedade(string database)
+    public void ValidateOwnership(string database)
     {
         if (!Regex.IsMatch(database, @"\AFinanceTests_[0-9a-f]{32}\z") || !_owned.Contains(database))
-            throw new InvalidOperationException("A limpeza só pode atingir bancos criados por esta fixture.");
+            throw new InvalidOperationException("Cleanup may only drop databases created by this fixture.");
     }
 
     public void Dispose()
     {
         if (!_owned.Contains(DatabaseName)) return;
-        ValidarPropriedade(DatabaseName);
+        ValidateOwnership(DatabaseName);
         using var connection = new SqlConnection(_admin);
         connection.Open();
         using var command = connection.CreateCommand();

@@ -26,7 +26,7 @@ public sealed class PersonalTransactionRecord
     public byte[] Version { get; set; } = [];
 
     public PersonalTransaction ToDomain() => new(Id, PersonId, NotificationId, Bank,
-        new(ValorMonetarioPersistido.Restaurar(AmountWhole, AmountCents), Currency, Type, Date, Category, Source, Description),
+        new(PersistedMoney.Restore(AmountWhole, AmountCents), Currency, Type, Date, Category, Source, Description),
         Confirmation, DateSource);
 
     public static PersonalTransactionRecord From(PersonalTransaction transaction)
@@ -44,7 +44,7 @@ public sealed class PersonalTransactionRecord
         if (transaction.Id != Id || transaction.PersonId != PersonId
             || transaction.NotificationId != NotificationId || transaction.Bank != Bank)
             throw new InvalidOperationException("The origin of a personal transaction cannot change.");
-        (AmountWhole, AmountCents) = ValorMonetarioPersistido.Separar(transaction.Amount);
+        (AmountWhole, AmountCents) = PersistedMoney.Split(transaction.Amount);
         Type = transaction.Type;
         Currency = transaction.Currency;
         Date = transaction.Date;

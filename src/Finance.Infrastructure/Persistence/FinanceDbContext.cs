@@ -6,11 +6,11 @@ public sealed class FinanceDbContext : DbContext
     {
         Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
     }
-    public DbSet<ContaRegistro> Contas => Set<ContaRegistro>();
-    public DbSet<MovimentacaoRegistro> Movimentacoes => Set<MovimentacaoRegistro>();
+    public DbSet<AccountRecord> Accounts => Set<AccountRecord>();
+    public DbSet<MovementRecord> Movements => Set<MovementRecord>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfiguration(new ContaRegistroConfiguration());
-        modelBuilder.ApplyConfiguration(new MovimentacaoRegistroConfiguration());
+        modelBuilder.ApplyConfiguration(new AccountRecordConfiguration());
+        modelBuilder.ApplyConfiguration(new MovementRecordConfiguration());
     }
 }
