@@ -1,4 +1,5 @@
 using Finance.Api.Contracts;
+using Finance.Domain.Entities;
 using Finance.Domain.Exceptions;
 using Finance.Api.Errors;
 using Finance.Api.Serialization;
@@ -30,23 +31,18 @@ internal static class AccountEndpoints
             return account is null ? LabProblems.NotFound() : Results.Ok(account);
         }));
 
-        app.MapPost("/api/accounts/{id}/deposits", (string id, HttpRequest request, AccountService accounts) =>
-            Execute(async () =>
-            {
-                var text = await RequestReader.ReadField(request, "amount");
-                MoneyText.ValidateFormat(text);
-                var guid = RequestReader.ReadId(id);
-                return await ExecuteMovement(() => accounts.ApplyMovementAsync(guid, text, false, request.HttpContext.RequestAborted));
-            }));
-        app.MapPost("/api/accounts/{id}/withdrawals", (string id, HttpRequest request, AccountService accounts) =>
-            Execute(async () =>
-            {
-                var text = await RequestReader.ReadField(request, "amount");
-                MoneyText.ValidateFormat(text);
-                var guid = RequestReader.ReadId(id);
-                return await ExecuteMovement(() => accounts.ApplyMovementAsync(guid, text, true, request.HttpContext.RequestAborted));
-            }));
+        MapMovement(app, "/api/accounts/{id}/deposits", MovementType.Deposit);
+        MapMovement(app, "/api/accounts/{id}/withdrawals", MovementType.Withdrawal);
     }
+
+    private static void MapMovement(IEndpointRouteBuilder app, string route, MovementType type) =>
+        app.MapPost(route, (string id, HttpRequest request, AccountService accounts) => Execute(async () =>
+        {
+            var text = await RequestReader.ReadField(request, "amount");
+            MoneyText.ValidateFormat(text);
+            var guid = RequestReader.ReadId(id);
+            return await ExecuteMovement(() => accounts.ApplyMovementAsync(guid, type, text, request.HttpContext.RequestAborted));
+        }));
 
     private static async Task<IResult> ExecuteMovement(Func<Task<AccountResponse?>> movement)
     {

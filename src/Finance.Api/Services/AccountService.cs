@@ -1,5 +1,6 @@
 using Finance.Api.Contracts;
 using Finance.Api.Serialization;
+using Finance.Domain.Entities;
 using Finance.Infrastructure.Services;
 namespace Finance.Api.Services;
 
@@ -15,12 +16,10 @@ internal sealed class AccountService(AccountsSqlServer accounts)
         var result = await accounts.FindAsync(id, cancellationToken);
         return result is null ? null : AccountResponse.From(result.Id, result.Account);
     }
-    public async Task<AccountResponse?> ApplyMovementAsync(Guid id, string amount, bool withdrawal,
+    public async Task<AccountResponse?> ApplyMovementAsync(Guid id, MovementType type, string amount,
         CancellationToken cancellationToken)
     {
-        var result = await accounts.ApplyMovementAsync(id,
-            withdrawal ? Finance.Domain.Entities.MovementType.Withdrawal : Finance.Domain.Entities.MovementType.Deposit,
-            () => MoneyText.ParseExactly(amount), cancellationToken);
+        var result = await accounts.ApplyMovementAsync(id, type, () => MoneyText.ParseExactly(amount), cancellationToken);
         return result is null ? null : AccountResponse.From(result.Id, result.Account);
     }
 }
