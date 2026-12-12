@@ -12,9 +12,9 @@ namespace Finance.Api.Assistant;
 public sealed class OpenFinanceOwnershipFilter : IEndpointFilter
 {
     // Route parameter names used by the Open Finance routes.
-    private const string ConnectionRouteKey = "conexaoId";
-    private const string AccountRouteKey = "contaId";
-    private const string TransactionRouteKey = "transacaoId";
+    private const string ConnectionRouteKey = "connectionId";
+    private const string AccountRouteKey = "accountId";
+    private const string TransactionRouteKey = "transactionId";
 
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
     {
@@ -22,17 +22,17 @@ public sealed class OpenFinanceOwnershipFilter : IEndpointFilter
         var ct = context.RequestAborted;
         var (pointsToRecord, itemId) = await FindProviderItemAsync(context, ct);
         if (pointsToRecord && itemId is null)
-            return AssistantProblems.Error(context, 404, "nao_encontrado", "Registro não encontrado.");
+            return AssistantProblems.Error(context, 404, "not_found", "Registro não encontrado.");
         try
         {
             if (itemId is not null && !await BelongsToCurrentPersonAsync(context, itemId, ct))
-                return AssistantProblems.Error(context, 403, "conexao_nao_autorizada", "A conexão não está vinculada à sua pessoa.");
+                return AssistantProblems.Error(context, 403, "connection_not_authorized", "A conexão não está vinculada à sua pessoa.");
             return await next(invocation);
         }
         catch (Exception ex) when (ex is PluggyDependencyException or HttpRequestException
             || ex is OperationCanceledException && !ct.IsCancellationRequested)
         {
-            return AssistantProblems.Error(context, 503, "pluggy_indisponivel", "Não foi possível validar ou sincronizar a conexão agora.");
+            return AssistantProblems.Error(context, 503, "pluggy_unavailable", "Não foi possível validar ou sincronizar a conexão agora.");
         }
     }
 

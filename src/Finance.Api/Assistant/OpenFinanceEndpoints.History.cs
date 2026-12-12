@@ -19,17 +19,21 @@ public static partial class OpenFinanceEndpoints
     private const string ImportedDataNotice =
         "Dados importados; não representam saldo oficial. Transferências entre suas contas e pagamento de fatura não entram no total.";
 
-    // Values of the "fonte" query parameter.
-    private const string BankAccountsSource = "contas";
-    private const string CardsSource = "cartoes";
-    private const string AllSources = "todas";
+    // Values of the "source" query parameter.
+    private const string BankAccountsSource = "accounts";
+    private const string CardsSource = "cards";
+    private const string AllSources = "all";
+
+    // Values of "internalMovementType" in the history.
+    private const string InvestmentMovement = "investment";
+    private const string BetweenAccountsMovement = "between_accounts";
 
     private static void MapHistory(RouteGroupBuilder group)
     {
-        group.MapGet("/historico/opcoes-filtro", ListFilterOptionsAsync);
-        group.MapGet("/historico/transacoes", SearchHistoryAsync);
-        group.MapGet("/historico/resumo-categorias", SummarizeByCategoryAsync);
-        group.MapGet("/historico/resumo-mensal", SummarizeByMonthAsync);
+        group.MapGet("/history/filter-options", ListFilterOptionsAsync);
+        group.MapGet("/history/transactions", SearchHistoryAsync);
+        group.MapGet("/history/category-summary", SummarizeByCategoryAsync);
+        group.MapGet("/history/monthly-summary", SummarizeByMonthAsync);
     }
 
     /// <summary>
@@ -43,12 +47,12 @@ public static partial class OpenFinanceEndpoints
             .Where(x => x.PersonId == person.Id && db.OpenFinanceAccounts.Any(a => a.ConnectionId == x.Id
                 && db.OpenFinanceTransactions.Any(t => t.AccountId == a.Id)))
             .OrderBy(x => x.Institution)
-            .Select(x => new { id = x.Id, nome = x.Institution ?? UnnamedInstitution })
+            .Select(x => new { id = x.Id, name = x.Institution ?? UnnamedInstitution })
             .ToListAsync(ct);
         var accounts = await db.OpenFinanceAccounts
             .Where(x => x.PersonId == person.Id && db.OpenFinanceTransactions.Any(t => t.AccountId == x.Id))
             .OrderBy(x => x.Name)
-            .Select(x => new { id = x.Id, conexaoId = x.ConnectionId, nome = x.Name ?? UnnamedAccount, tipo = x.Type })
+            .Select(x => new { id = x.Id, connectionId = x.ConnectionId, name = x.Name ?? UnnamedAccount, type = x.Type })
             .ToListAsync(ct);
         // The full category list lives in the transaction detail, where the person classifies.
         var usedCategories = await db.OpenFinanceTransactions
@@ -62,35 +66,35 @@ public static partial class OpenFinanceEndpoints
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(x => x)
             .ToArray();
-        return Results.Ok(new { instituicoes = institutions, contas = accounts, categorias = categories });
+        return Results.Ok(new { institutions = institutions, accounts = accounts, categories = categories });
     }
 
     private static async Task<IResult> SearchHistoryAsync(
-        [AsParameters] HistoricoTransacoesQuery request, AssistantDbContext db,
+        [AsParameters] TransactionHistoryQuery request, AssistantDbContext db,
         ICurrentPerson person, TimeProvider clock, HttpContext context, CancellationToken ct)
     {
         if (person.Id == Guid.Empty) return NotAuthenticated(context);
-        if (request.Pagina is < 1 or > MaxHistoryPage)
+        if (request.Page is < 1 or > MaxHistoryPage)
             return InvalidData(context, "A página deve ser maior que zero.");
-        if (!HistoricoTransacoesQuery.IsValidDirection(request.Sentido) || !HistoricoTransacoesQuery.IsValidReview(request.Revisao))
+        if (!TransactionHistoryQuery.IsValidDirection(request.Direction) || !TransactionHistoryQuery.IsValidReview(request.Review))
             return InvalidData(context, "Os filtros informados são inválidos.");
 
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var startDate = request.DataInicial ?? today.AddDays(-DefaultHistoryDays);
-        var endDate = request.DataFinal ?? today;
+        var startDate = request.StartDate ?? today.AddDays(-DefaultHistoryDays);
+        var endDate = request.EndDate ?? today;
         if (startDate > endDate)
             return InvalidData(context, "A data inicial deve ser anterior ou igual à data final.");
 
-        if (request.InstituicaoId.HasValue && !await db.OpenFinanceConnections
-            .AnyAsync(x => x.Id == request.InstituicaoId && x.PersonId == person.Id, ct))
+        if (request.InstitutionId.HasValue && !await db.OpenFinanceConnections
+            .AnyAsync(x => x.Id == request.InstitutionId && x.PersonId == person.Id, ct))
             return NotFound(context, "A instituição não foi encontrada.");
-        if (request.ContaId.HasValue && !await db.OpenFinanceAccounts
-            .AnyAsync(x => x.Id == request.ContaId && x.PersonId == person.Id
-                && (!request.InstituicaoId.HasValue || x.ConnectionId == request.InstituicaoId), ct))
+        if (request.AccountId.HasValue && !await db.OpenFinanceAccounts
+            .AnyAsync(x => x.Id == request.AccountId && x.PersonId == person.Id
+                && (!request.InstitutionId.HasValue || x.ConnectionId == request.InstitutionId), ct))
             return NotFound(context, "A conta não foi encontrada.");
 
-        var category = PersonalCategories.Canonical(request.Categoria);
-        if (!string.IsNullOrWhiteSpace(request.Categoria) && category is null)
+        var category = PersonalCategories.Canonical(request.Category);
+        if (!string.IsNullOrWhiteSpace(request.Category) && category is null)
             return InvalidData(context, "A categoria informada é inválida.");
 
         var (start, endExclusive) = UtcDayRange(startDate, endDate);
@@ -99,11 +103,11 @@ public static partial class OpenFinanceEndpoints
                     join connection in db.OpenFinanceConnections on account.ConnectionId equals connection.Id
                     where transaction.PersonId == person.Id && transaction.Date >= start && transaction.Date < endExclusive
                     select new { transaction, account, connection };
-        if (request.InstituicaoId.HasValue) query = query.Where(x => x.connection.Id == request.InstituicaoId.Value);
-        if (request.ContaId.HasValue) query = query.Where(x => x.account.Id == request.ContaId.Value);
-        if (request.Sentido == "entrada") query = query.Where(x => x.transaction.SignedAmount > 0m);
-        if (request.Sentido == "saida") query = query.Where(x => x.transaction.SignedAmount < 0m);
-        if (!string.IsNullOrWhiteSpace(request.Revisao)) query = query.Where(x => x.transaction.Review == request.Revisao);
+        if (request.InstitutionId.HasValue) query = query.Where(x => x.connection.Id == request.InstitutionId.Value);
+        if (request.AccountId.HasValue) query = query.Where(x => x.account.Id == request.AccountId.Value);
+        if (request.Direction == TransactionHistoryQuery.Inflow) query = query.Where(x => x.transaction.SignedAmount > 0m);
+        if (request.Direction == TransactionHistoryQuery.Outflow) query = query.Where(x => x.transaction.SignedAmount < 0m);
+        if (!string.IsNullOrWhiteSpace(request.Review)) query = query.Where(x => x.transaction.Review == request.Review);
         if (category is not null)
         {
             // Accepts both the official spelling ("saúde") and the one without accents ("saude").
@@ -113,13 +117,13 @@ public static partial class OpenFinanceEndpoints
                 && (x.transaction.PersonalCategory.ToLower() == lowercase
                     || x.transaction.PersonalCategory.ToLower() == withoutAccents));
         }
-        var search = string.IsNullOrWhiteSpace(request.Busca) ? null : request.Busca.Trim().ToLowerInvariant();
+        var search = string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim().ToLowerInvariant();
         if (search is not null) query = query.Where(x => x.transaction.Description.ToLower().Contains(search)
             || (x.transaction.PersonalDescription != null && x.transaction.PersonalDescription.ToLower().Contains(search)));
 
         var total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(x => x.transaction.Date).ThenByDescending(x => x.transaction.Id)
-            .Skip((request.Pagina - 1) * HistoryPageSize).Take(HistoryPageSize)
+            .Skip((request.Page - 1) * HistoryPageSize).Take(HistoryPageSize)
             .Select(x => new
             {
                 x.transaction.Id, x.transaction.Date, x.transaction.Description, x.transaction.PersonalDescription,
@@ -134,41 +138,41 @@ public static partial class OpenFinanceEndpoints
         return Results.Ok(new
         {
             total,
-            pagina = request.Pagina,
-            itensPorPagina = HistoryPageSize,
-            temPaginaAnterior = request.Pagina > 1,
-            temProximaPagina = request.Pagina * HistoryPageSize < total,
-            filtrosAplicados = new
+            page = request.Page,
+            pageSize = HistoryPageSize,
+            hasPreviousPage = request.Page > 1,
+            hasNextPage = request.Page * HistoryPageSize < total,
+            appliedFilters = new
             {
-                dataInicial = startDate,
-                dataFinal = endDate,
-                instituicaoId = request.InstituicaoId,
-                contaId = request.ContaId,
-                sentido = request.Sentido,
-                revisao = request.Revisao,
-                categoria = request.Categoria?.Trim(),
-                busca = request.Busca?.Trim(),
+                startDate = startDate,
+                endDate = endDate,
+                institutionId = request.InstitutionId,
+                accountId = request.AccountId,
+                direction = request.Direction,
+                review = request.Review,
+                category = request.Category?.Trim(),
+                search = request.Search?.Trim(),
             },
-            transacoes = rows.Select(x => new
+            transactions = rows.Select(x => new
             {
                 // valor: as the bank sent it; valorEfetivo and sentido: from the person's point of view (spec 019).
                 id = x.Id,
-                data = x.Date,
-                descricao = x.Description,
-                descricaoPessoal = x.PersonalDescription,
-                valor = x.Amount,
-                valorEfetivo = x.SignedAmount,
-                moeda = x.Currency,
-                sentido = x.SignedAmount > 0m ? "entrada" : x.SignedAmount < 0m ? "saida" : "neutro",
-                estado = x.Status,
-                tipo = x.Type,
-                categoria = x.PersonalCategory,
-                revisao = x.Review,
-                requerConciliacao = x.NeedsReconciliation,
-                movimentacaoInterna = x.IsInternalMovement,
-                tipoMovimentacaoInterna = x.IsInvestment ? "investimento" : x.IsInternalMovement ? "entre_contas" : null,
-                conta = new { id = x.AccountId, nome = x.AccountName ?? UnnamedAccount, tipo = x.AccountType, numeroMascarado = MaskAccountNumber(x.AccountNumber) },
-                instituicao = new { id = x.InstitutionId, nome = x.InstitutionName ?? UnnamedInstitution },
+                date = x.Date,
+                description = x.Description,
+                personalDescription = x.PersonalDescription,
+                amount = x.Amount,
+                signedAmount = x.SignedAmount,
+                currency = x.Currency,
+                direction = x.SignedAmount > 0m ? TransactionHistoryQuery.Inflow : x.SignedAmount < 0m ? TransactionHistoryQuery.Outflow : TransactionHistoryQuery.Neutral,
+                status = x.Status,
+                type = x.Type,
+                category = x.PersonalCategory,
+                review = x.Review,
+                needsReconciliation = x.NeedsReconciliation,
+                isInternalMovement = x.IsInternalMovement,
+                internalMovementType = x.IsInvestment ? InvestmentMovement : x.IsInternalMovement ? BetweenAccountsMovement : null,
+                account = new { id = x.AccountId, name = x.AccountName ?? UnnamedAccount, type = x.AccountType, maskedNumber = MaskAccountNumber(x.AccountNumber) },
+                institution = new { id = x.InstitutionId, name = x.InstitutionName ?? UnnamedInstitution },
             }),
         });
     }
@@ -177,19 +181,19 @@ public static partial class OpenFinanceEndpoints
     /// Adds up the period's outgoing transactions by category. Ignores incoming ones, discarded
     /// ones and internal movements (transfers between own accounts, bill payment, investment).
     /// </summary>
-    /// <remarks>The parameter names are the query string keys (refactor PR 4b).</remarks>
+    /// <remarks>The parameter names are the query string keys.</remarks>
     private static async Task<IResult> SummarizeByCategoryAsync(
-        DateOnly? dataInicial, DateOnly? dataFinal, Guid? contaId, string? fonte, string? moeda,
+        DateOnly? startDate, DateOnly? endDate, Guid? accountId, string? source, string? currency,
         AssistantDbContext db, ICurrentPerson person, TimeProvider clock, HttpContext context, CancellationToken ct)
     {
-        var endDate = dataFinal ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var startDate = dataInicial ?? endDate.AddMonths(-1);
-        if (startDate > endDate) return InvalidData(context, "A data inicial deve ser anterior à data final.");
+        var periodEnd = endDate ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var periodStart = startDate ?? periodEnd.AddMonths(-1);
+        if (periodStart > periodEnd) return InvalidData(context, "A data inicial deve ser anterior à data final.");
 
-        var source = NormalizeSource(fonte);
-        if (source is null) return InvalidData(context, "Informe uma fonte válida para a análise.");
+        var normalizedSource = NormalizeSource(source);
+        if (normalizedSource is null) return InvalidData(context, "Informe uma fonte válida para a análise.");
 
-        var (start, endExclusive) = UtcDayRange(startDate, endDate);
+        var (start, endExclusive) = UtcDayRange(periodStart, periodEnd);
         var query = from transaction in db.OpenFinanceTransactions
                     join account in db.OpenFinanceAccounts on transaction.AccountId equals account.Id
                     where transaction.PersonId == person.Id && account.PersonId == person.Id
@@ -199,23 +203,23 @@ public static partial class OpenFinanceEndpoints
                         && transaction.Date >= start && transaction.Date < endExclusive
                     select new { transaction, account };
 
-        if (contaId.HasValue)
+        if (accountId.HasValue)
         {
-            if (!await AccountBelongsToPersonAsync(db, contaId.Value, person.Id, ct))
+            if (!await AccountBelongsToPersonAsync(db, accountId.Value, person.Id, ct))
                 return NotFound(context, "A conta não foi encontrada.");
-            query = query.Where(x => x.account.Id == contaId.Value);
+            query = query.Where(x => x.account.Id == accountId.Value);
         }
-        else if (AccountTypeOf(source) is { } accountType)
+        else if (AccountTypeOf(normalizedSource) is { } accountType)
         {
             query = query.Where(x => x.account.Type == accountType);
         }
 
         var currencies = await query.Select(x => x.transaction.Currency).Distinct().OrderBy(x => x).ToListAsync(ct);
-        if (!TryChooseCurrency(currencies, moeda, out var currency))
+        if (!TryChooseCurrency(currencies, currency, out var chosenCurrency))
             return NotFound(context, "A moeda não possui movimentações disponíveis.");
 
         var groups = await query
-            .Where(x => x.transaction.Currency == currency)
+            .Where(x => x.transaction.Currency == chosenCurrency)
             .GroupBy(x => x.transaction.PersonalCategory ?? UncategorizedLabel)
             .Select(x => new { Category = x.Key, Amount = x.Sum(item => -item.transaction.SignedAmount) })
             .OrderByDescending(x => x.Amount)
@@ -223,41 +227,41 @@ public static partial class OpenFinanceEndpoints
         var total = groups.Sum(x => x.Amount);
         return Results.Ok(new
         {
-            fonte = source,
-            moeda = currency,
-            dataInicial = startDate,
-            dataFinal = endDate,
+            source = normalizedSource,
+            currency = chosenCurrency,
+            startDate = periodStart,
+            endDate = periodEnd,
             total,
-            categorias = groups.Select(x => new
+            categories = groups.Select(x => new
             {
-                categoria = x.Category,
-                valor = x.Amount,
-                percentual = total == 0m ? 0m : decimal.Round(x.Amount * 100m / total, 2),
+                category = x.Category,
+                amount = x.Amount,
+                percentage = total == 0m ? 0m : decimal.Round(x.Amount * 100m / total, 2),
             }),
-            observacao = ImportedDataNotice,
+            note = ImportedDataNotice,
         });
     }
 
     /// <summary>Incoming, outgoing and result for each of the last N months (months without data show zero).</summary>
-    /// <remarks>The parameter names are the query string keys (refactor PR 4b).</remarks>
+    /// <remarks>The parameter names are the query string keys.</remarks>
     private static async Task<IResult> SummarizeByMonthAsync(
-        int? meses, string? moeda, Guid? contaId, string? fonte, AssistantDbContext db,
+        int? months, string? currency, Guid? accountId, string? source, AssistantDbContext db,
         ICurrentPerson person, TimeProvider clock, HttpContext context, CancellationToken ct)
     {
-        var monthCount = meses ?? DefaultSummaryMonths;
+        var monthCount = months ?? DefaultSummaryMonths;
         if (monthCount is < 1 or > MaxSummaryMonths) return InvalidData(context, "Informe entre 1 e 24 meses.");
 
-        var source = NormalizeSource(fonte);
-        if (source is null) return InvalidData(context, "Informe uma fonte válida para o resumo.");
+        var normalizedSource = NormalizeSource(source);
+        if (normalizedSource is null) return InvalidData(context, "Informe uma fonte válida para o resumo.");
 
         var transactions = db.OpenFinanceTransactions.Where(x => x.PersonId == person.Id);
-        if (contaId.HasValue)
+        if (accountId.HasValue)
         {
-            if (!await AccountBelongsToPersonAsync(db, contaId.Value, person.Id, ct))
+            if (!await AccountBelongsToPersonAsync(db, accountId.Value, person.Id, ct))
                 return NotFound(context, "A conta não foi encontrada.");
-            transactions = transactions.Where(x => x.AccountId == contaId.Value);
+            transactions = transactions.Where(x => x.AccountId == accountId.Value);
         }
-        else if (AccountTypeOf(source) is { } accountType)
+        else if (AccountTypeOf(normalizedSource) is { } accountType)
         {
             var sourceAccounts = db.OpenFinanceAccounts
                 .Where(x => x.PersonId == person.Id && x.Type == accountType)
@@ -266,13 +270,13 @@ public static partial class OpenFinanceEndpoints
         }
 
         var currencies = await transactions.Select(x => x.Currency).Distinct().OrderBy(x => x).ToListAsync(ct);
-        if (!TryChooseCurrency(currencies, moeda, out var currency))
+        if (!TryChooseCurrency(currencies, currency, out var chosenCurrency))
             return NotFound(context, "A moeda não possui movimentações disponíveis.");
 
         var now = clock.GetUtcNow().UtcDateTime;
         var firstMonth = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero).AddMonths(1 - monthCount);
         var totalsByMonth = await transactions
-            .Where(x => x.Currency == currency && x.Date >= firstMonth
+            .Where(x => x.Currency == chosenCurrency && x.Date >= firstMonth
                 && x.Review != ReviewStates.Discarded && x.CounterpartId == null && !x.IsInvestment
                 && (x.Type == null || x.Type.ToUpper() != ProviderTransferType))
             .GroupBy(x => new { x.Date.Year, x.Date.Month })
@@ -289,9 +293,9 @@ public static partial class OpenFinanceEndpoints
             var found = totalsByMonth.SingleOrDefault(x => x.Year == month.Year && x.Month == month.Month);
             var incoming = found?.Incoming ?? 0m;
             var outgoing = found?.Outgoing ?? 0m;
-            return new { mes = month.ToString("yyyy-MM"), entradas = incoming, saidas = outgoing, resultado = incoming - outgoing };
+            return new { month = month.ToString("yyyy-MM"), inflows = incoming, outflows = outgoing, net = incoming - outgoing };
         });
-        return Results.Ok(new { fonte = source, moeda = currency, meses = monthCount, resumo = summary, moedas = currencies });
+        return Results.Ok(new { source = normalizedSource, currency = chosenCurrency, months = monthCount, summary = summary, currencies = currencies });
     }
 
     /// <summary>Whole days in UTC: [start 00:00, day after the end 00:00).</summary>
@@ -299,14 +303,14 @@ public static partial class OpenFinanceEndpoints
         => (new DateTimeOffset(start.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
             new DateTimeOffset(end.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
 
-    /// <summary>"contas" (default), "cartoes" or "todas"; null when the value is not recognized.</summary>
+    /// <summary>"accounts" (default), "cards" or "all"; null when the value is not recognized.</summary>
     private static string? NormalizeSource(string? source)
     {
         var normalized = string.IsNullOrWhiteSpace(source) ? BankAccountsSource : source.Trim().ToLowerInvariant();
         return normalized is BankAccountsSource or CardsSource or AllSources ? normalized : null;
     }
 
-    /// <summary>The Pluggy account type of the source; null for "todas" (no filter).</summary>
+    /// <summary>The Pluggy account type of the source; null for "all" (no filter).</summary>
     private static string? AccountTypeOf(string source) => source switch
     {
         BankAccountsSource => BankAccountType,

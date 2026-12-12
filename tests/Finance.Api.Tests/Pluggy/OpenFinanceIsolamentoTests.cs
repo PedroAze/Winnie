@@ -28,7 +28,7 @@ public sealed class OpenFinanceIsolamentoTests
         var b = (await db.Users.SingleAsync(x => x.Email == banco.PessoaB.Email)).Id;
         fake.Items.Add(new("item-a", new("Banco teste"), "UPDATED", null, a.ToString()));
         fake.Items.Add(new("sem-dono", null, "UPDATED", null));
-        const string rota = "/api/assistente/open-finance/conexoes";
+        const string rota = "/api/assistant/open-finance/connections";
         Assert.Equal(HttpStatusCode.Forbidden, (await bia.PostAsJsonAsync(rota, new { itemId = "item-a" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await ana.PostAsJsonAsync(rota, new { itemId = "sem-dono" })).StatusCode);
         fake.Unavailable = true;
@@ -38,15 +38,15 @@ public sealed class OpenFinanceIsolamentoTests
         var criada = await ana.PostAsJsonAsync(rota, new { itemId = "item-a" });
         Assert.Equal(HttpStatusCode.OK, criada.StatusCode);
         var id = (await criada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"{rota}/{id}/contas")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"{rota}/{id}/accounts")).StatusCode);
         Assert.Equal(0, (await bia.GetFromJsonAsync<JsonElement>(rota)).GetProperty("total").GetInt32());
 
         // Simula vínculo incorreto gravado por uma versão antiga.
         var legado = new OpenFinanceConnection(Guid.NewGuid(), b, "item-a", "Banco teste", "UPDATED", DateTimeOffset.UtcNow);
         db.OpenFinanceConnections.Add(legado);
         await db.SaveChangesAsync();
-        Assert.Equal(HttpStatusCode.Forbidden, (await bia.GetAsync($"{rota}/{legado.Id}/contas")).StatusCode);
-        Assert.Equal(0, (await bia.GetFromJsonAsync<JsonElement>(rota + "-salvas")).GetArrayLength());
+        Assert.Equal(HttpStatusCode.Forbidden, (await bia.GetAsync($"{rota}/{legado.Id}/accounts")).StatusCode);
+        Assert.Equal(0, (await bia.GetFromJsonAsync<JsonElement>("/api/assistant/open-finance/saved-connections")).GetArrayLength());
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class OpenFinanceIsolamentoTests
             if (falhar && page == 1) throw new PluggyDependencyException("Falha na segunda página");
             return new(25, [new($"t-{page}", account, DateTimeOffset.UtcNow, "Sintética", falhar ? 999m : page + 1m, "BRL", "POSTED", "CREDIT")], page < 24 ? (page + 1).ToString() : null);
         };
-        var rota = $"/api/assistente/open-finance/contas/{conta.Id}/transacoes/sincronizar";
+        var rota = $"/api/assistant/open-finance/accounts/{conta.Id}/transactions/sync";
         Assert.Equal(HttpStatusCode.OK, (await ana.PostAsJsonAsync(rota, new { })).StatusCode);
         Assert.Equal(25, await db.OpenFinanceTransactions.IgnoreQueryFilters().CountAsync());
         Assert.Equal(HttpStatusCode.OK, (await ana.PostAsJsonAsync(rota, new { })).StatusCode);

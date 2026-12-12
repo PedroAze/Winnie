@@ -10,21 +10,21 @@ public static partial class OpenFinanceEndpoints
 {
     private const int AccountTransactionsPageSize = 50;
     private const int MaxAccountTransactionsPage = 10_000;
-    private const string UnknownAccountType = "desconhecido";
+    private const string UnknownAccountType = "unknown";
 
     private static void MapSync(RouteGroupBuilder group)
     {
-        group.MapPost("/conexoes/{conexaoId:guid}/contas/sincronizar", SyncAccountsAsync);
-        group.MapGet("/conexoes/{conexaoId:guid}/contas", ListAccountsAsync);
-        group.MapPost("/contas/{contaId:guid}/transacoes/sincronizar", SyncTransactionsAsync);
-        group.MapGet("/contas/{contaId:guid}/transacoes", ListAccountTransactionsAsync);
-        group.MapPatch("/transacoes/{transacaoId:guid}/revisao", ReviewTransactionAsync);
+        group.MapPost("/connections/{connectionId:guid}/accounts/sync", SyncAccountsAsync);
+        group.MapGet("/connections/{connectionId:guid}/accounts", ListAccountsAsync);
+        group.MapPost("/accounts/{accountId:guid}/transactions/sync", SyncTransactionsAsync);
+        group.MapGet("/accounts/{accountId:guid}/transactions", ListAccountTransactionsAsync);
+        group.MapPatch("/transactions/{transactionId:guid}/review", ReviewTransactionAsync);
     }
 
     private static async Task<IResult> SyncAccountsAsync(
-        Guid conexaoId, AssistantDbContext db, IPluggyClient pluggy, HttpContext context, CancellationToken ct)
+        Guid connectionId, AssistantDbContext db, IPluggyClient pluggy, HttpContext context, CancellationToken ct)
     {
-        var connection = await db.OpenFinanceConnections.SingleOrDefaultAsync(x => x.Id == conexaoId, ct);
+        var connection = await db.OpenFinanceConnections.SingleOrDefaultAsync(x => x.Id == connectionId, ct);
         if (connection is null) return NotFound(context, "A conexão não foi encontrada.");
 
         PluggyAccountsResponse providerAccounts;
@@ -34,7 +34,7 @@ public static partial class OpenFinanceEndpoints
         }
         catch (PluggyDependencyException exception)
         {
-            return PluggyUnavailable(context, exception, "list accounts", conexaoId, "Não foi possível consultar as contas agora.");
+            return PluggyUnavailable(context, exception, "list accounts", connectionId, "Não foi possível consultar as contas agora.");
         }
 
         var saved = await db.OpenFinanceAccounts
@@ -73,28 +73,28 @@ public static partial class OpenFinanceEndpoints
     }
 
     private static async Task<IResult> ListAccountsAsync(
-        Guid conexaoId, AssistantDbContext db, HttpContext context, CancellationToken ct)
+        Guid connectionId, AssistantDbContext db, HttpContext context, CancellationToken ct)
     {
-        if (!await db.OpenFinanceConnections.AnyAsync(x => x.Id == conexaoId, ct))
+        if (!await db.OpenFinanceConnections.AnyAsync(x => x.Id == connectionId, ct))
             return NotFound(context, "A conexão não foi encontrada.");
 
         var accounts = await db.OpenFinanceAccounts
-            .Where(x => x.ConnectionId == conexaoId)
+            .Where(x => x.ConnectionId == connectionId)
             .OrderBy(x => x.Name)
             .Select(x => new
             {
                 id = x.Id,
                 accountId = x.ProviderAccountId,
-                tipo = x.Type,
-                subtipo = x.Subtype,
-                numero = x.Number,
-                nome = x.Name,
-                nomeComercial = x.MarketingName,
-                saldo = x.Balance,
-                moeda = x.Currency,
-                atualizadaEm = x.UpdatedAt,
+                type = x.Type,
+                subtype = x.Subtype,
+                number = x.Number,
+                name = x.Name,
+                marketingName = x.MarketingName,
+                balance = x.Balance,
+                currency = x.Currency,
+                updatedAt = x.UpdatedAt,
             }).ToListAsync(ct);
-        return Results.Ok(new { total = accounts.Count, contas = accounts });
+        return Results.Ok(new { total = accounts.Count, accounts = accounts });
     }
 
     /// <summary>
@@ -103,10 +103,10 @@ public static partial class OpenFinanceEndpoints
     /// keyword classifier. Reconciliation runs at the end.
     /// </summary>
     private static async Task<IResult> SyncTransactionsAsync(
-        Guid contaId, AssistantDbContext db, IPluggyClient pluggy, ReconciliationService reconciliation,
+        Guid accountId, AssistantDbContext db, IPluggyClient pluggy, ReconciliationService reconciliation,
         HttpContext context, CancellationToken ct)
     {
-        var account = await db.OpenFinanceAccounts.SingleOrDefaultAsync(x => x.Id == contaId, ct);
+        var account = await db.OpenFinanceAccounts.SingleOrDefaultAsync(x => x.Id == accountId, ct);
         if (account is null) return NotFound(context, "A conta não foi encontrada.");
 
         var saved = await db.OpenFinanceTransactions
@@ -149,7 +149,7 @@ public static partial class OpenFinanceEndpoints
         }
         catch (PluggyDependencyException exception)
         {
-            return PluggyUnavailable(context, exception, "list transactions", contaId, "Não foi possível consultar as transações agora.");
+            return PluggyUnavailable(context, exception, "list transactions", accountId, "Não foi possível consultar as transações agora.");
         }
 
         await db.SaveChangesAsync(ct);
@@ -157,11 +157,11 @@ public static partial class OpenFinanceEndpoints
         var reconciliationResult = await reconciliation.ReconcileAsync(ct);
         return Results.Ok(new
         {
-            importadas = imported,
-            conciliadas = reconciliationResult.PairsFormed,
-            paresDesfeitos = reconciliationResult.PairsUndone,
-            proximaPagina = (string?)null,
-            completa = true,
+            imported = imported,
+            reconciled = reconciliationResult.PairsFormed,
+            pairsUndone = reconciliationResult.PairsUndone,
+            nextPage = (string?)null,
+            complete = true,
         });
     }
 
@@ -175,53 +175,53 @@ public static partial class OpenFinanceEndpoints
     }
 
     /// <summary>The account's transactions, newest first, 50 per page.</summary>
-    /// <remarks>The parameter names are the query string keys (refactor PR 4b).</remarks>
+    /// <remarks>The parameter names are the query string keys.</remarks>
     private static async Task<IResult> ListAccountTransactionsAsync(
-        Guid contaId, string? estado, string? revisao, int? pagina,
+        Guid accountId, string? status, string? review, int? page,
         AssistantDbContext db, HttpContext context, CancellationToken ct)
     {
-        var page = pagina ?? 1;
-        if (page is < 1 or > MaxAccountTransactionsPage)
+        var pageNumber = page ?? 1;
+        if (pageNumber is < 1 or > MaxAccountTransactionsPage)
             return InvalidData(context, "A página deve estar entre 1 e 10000.");
-        if (!await db.OpenFinanceAccounts.AnyAsync(x => x.Id == contaId, ct))
+        if (!await db.OpenFinanceAccounts.AnyAsync(x => x.Id == accountId, ct))
             return NotFound(context, "A conta não foi encontrada.");
 
-        var query = db.OpenFinanceTransactions.Where(x => x.AccountId == contaId);
-        if (!string.IsNullOrWhiteSpace(estado))
-            query = query.Where(x => x.Status == estado);
-        if (!string.IsNullOrWhiteSpace(revisao))
-            query = query.Where(x => x.Review == revisao);
+        var query = db.OpenFinanceTransactions.Where(x => x.AccountId == accountId);
+        if (!string.IsNullOrWhiteSpace(status))
+            query = query.Where(x => x.Status == status);
+        if (!string.IsNullOrWhiteSpace(review))
+            query = query.Where(x => x.Review == review);
 
         var total = await query.CountAsync(ct);
         // The id breaks ties between transactions with the same date; without it the same
         // row could show up on two pages (or on none).
         var transactions = await query
             .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id)
-            .Skip((page - 1) * AccountTransactionsPageSize).Take(AccountTransactionsPageSize)
+            .Skip((pageNumber - 1) * AccountTransactionsPageSize).Take(AccountTransactionsPageSize)
             .Select(x => new
             {
                 id = x.Id,
                 transactionId = x.ProviderTransactionId,
-                data = x.Date,
-                descricao = x.Description,
-                valor = x.Amount,
-                moeda = x.Currency,
-                estado = x.Status,
-                tipo = x.Type,
-                categoria = x.PersonalCategory,
-                descricaoPessoal = x.PersonalDescription,
-                revisao = x.Review,
-                requerConciliacao = x.NeedsReconciliation,
-                atualizadaEm = x.UpdatedAt,
+                date = x.Date,
+                description = x.Description,
+                amount = x.Amount,
+                currency = x.Currency,
+                status = x.Status,
+                type = x.Type,
+                category = x.PersonalCategory,
+                personalDescription = x.PersonalDescription,
+                review = x.Review,
+                needsReconciliation = x.NeedsReconciliation,
+                updatedAt = x.UpdatedAt,
             }).ToListAsync(ct);
         return Results.Ok(new
         {
             total,
-            pagina = page,
-            itensPorPagina = AccountTransactionsPageSize,
-            temPaginaAnterior = page > 1,
-            temProximaPagina = page * AccountTransactionsPageSize < total,
-            transacoes = transactions,
+            page = pageNumber,
+            pageSize = AccountTransactionsPageSize,
+            hasPreviousPage = pageNumber > 1,
+            hasNextPage = pageNumber * AccountTransactionsPageSize < total,
+            transactions = transactions,
         });
     }
 
@@ -234,13 +234,13 @@ public static partial class OpenFinanceEndpoints
     /// of the generic 400 of automatic binding.
     /// </remarks>
     private static async Task<IResult> ReviewTransactionAsync(
-        Guid transacaoId, HttpRequest httpRequest, AssistantDbContext db,
+        Guid transactionId, HttpRequest httpRequest, AssistantDbContext db,
         ICurrentPerson person, HttpContext context, CancellationToken ct)
     {
-        RevisarTransacaoRequest? request;
+        TransactionReviewRequest? request;
         try
         {
-            request = await httpRequest.ReadFromJsonAsync<RevisarTransacaoRequest>(cancellationToken: ct);
+            request = await httpRequest.ReadFromJsonAsync<TransactionReviewRequest>(cancellationToken: ct);
         }
         catch (Exception exception) when (exception is JsonException or BadHttpRequestException or InvalidOperationException)
         {
@@ -248,17 +248,17 @@ public static partial class OpenFinanceEndpoints
         }
 
         if (request is null) return InvalidData(context, "Informe os dados da revisão.");
-        var category = PersonalCategories.Canonical(request.Categoria);
-        if (!string.IsNullOrWhiteSpace(request.Categoria) && category is null)
+        var category = PersonalCategories.Canonical(request.Category);
+        if (!string.IsNullOrWhiteSpace(request.Category) && category is null)
             return InvalidData(context, "Informe uma categoria válida.");
 
         var transaction = await db.OpenFinanceTransactions
-            .SingleOrDefaultAsync(x => x.Id == transacaoId && x.PersonId == person.Id, ct);
+            .SingleOrDefaultAsync(x => x.Id == transactionId && x.PersonId == person.Id, ct);
         if (transaction is null) return NotFound(context, "A transação não foi encontrada.");
 
         try
         {
-            transaction.ApplyReview(request.Revisao, category, request.DescricaoPessoal, request.RequerConciliacao);
+            transaction.ApplyReview(request.Review, category, request.PersonalDescription, request.NeedsReconciliation);
             if (category is not null)
                 await LearnCategoryRuleAsync(db, person.Id, transaction.Description, category, ct);
         }
@@ -271,10 +271,10 @@ public static partial class OpenFinanceEndpoints
         return Results.Ok(new
         {
             id = transaction.Id,
-            revisao = transaction.Review,
-            categoria = transaction.PersonalCategory,
-            descricaoPessoal = transaction.PersonalDescription,
-            requerConciliacao = transaction.NeedsReconciliation,
+            review = transaction.Review,
+            category = transaction.PersonalCategory,
+            personalDescription = transaction.PersonalDescription,
+            needsReconciliation = transaction.NeedsReconciliation,
         });
     }
 

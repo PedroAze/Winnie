@@ -16,23 +16,23 @@ public static class NotificationEndpoints
 
     public static void MapNotifications(this WebApplication app)
     {
-        app.MapPost("/api/assistente/observacoes", async (HttpContext context, NotificationImportService service, CancellationToken ct) =>
+        app.MapPost("/api/assistant/notifications", async (HttpContext context, NotificationImportService service, CancellationToken ct) =>
         {
             try
             {
                 var body = await ReadLimitedBodyAsync(context.Request, ct);
-                var envelope = JsonSerializer.Deserialize<EnvelopeObservacao>(body, Json) ?? throw new ImportRejectedException(400);
+                var envelope = JsonSerializer.Deserialize<NotificationEnvelope>(body, Json) ?? throw new ImportRejectedException(400);
                 var result = await service.ImportAsync(envelope, ct);
-                return Results.Json(new { eventoId = result.EventId, observacaoId = result.NotificationId, estado = result.Status },
+                return Results.Json(new { eventId = result.EventId, notificationId = result.NotificationId, status = result.Status },
                     statusCode: result.IsNew ? StatusCodes.Status201Created : StatusCodes.Status200OK);
             }
             catch (JsonException)
             {
-                return AssistantProblems.Error(context, 400, "entrada_invalida", "Envelope invalido.");
+                return AssistantProblems.Error(context, 400, "invalid_input", "Envelope invalido.");
             }
             catch (ImportRejectedException ex)
             {
-                return AssistantProblems.Error(context, ex.Status, "importacao_rejeitada", "Confira autorizacao, origem e dados da observacao.");
+                return AssistantProblems.Error(context, ex.Status, "import_rejected", "Confira autorizacao, origem e dados da observacao.");
             }
         }).RequireAuthorization();
     }

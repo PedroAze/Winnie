@@ -30,7 +30,7 @@ public sealed class PropriedadeOpenFinanceTests
         options.LegacyItemOwners["legado"] = pessoa.Id;
         var regra = new OpenFinanceOwnership(Options.Create(options), pessoa);
         Assert.True(regra.BelongsToCurrentPerson(new("legado", null, null, null)));
-        Assert.False(regra.BelongsToCurrentPerson(new("desconhecido", null, null, null)));
+        Assert.False(regra.BelongsToCurrentPerson(new("unknown", null, null, null)));
         Assert.False(regra.BelongsToCurrentPerson(new("legado", null, null, null, Guid.NewGuid().ToString())));
         Assert.False(new OpenFinanceOwnership(Options.Create(options), new Pessoa(Guid.Empty))
             .BelongsToCurrentPerson(new("legado", null, null, null)));

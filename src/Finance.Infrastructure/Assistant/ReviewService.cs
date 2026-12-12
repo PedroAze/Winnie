@@ -13,12 +13,11 @@ public sealed class ReviewException(ReviewFailure failure) : Exception("Review o
     public ReviewFailure Failure { get; } = failure;
 }
 
-// API contract with the Android app: the property names change only together with the app
-// (refactor PR 4).
-public sealed record MovimentoDto(Guid Id, string Banco, string Tipo, string Valor, string Moeda, DateOnly Data,
-    string ProcedenciaData, string ModoConfirmacao, string Categoria, string? Fonte, string? Descricao, string Versao);
-public sealed record PendenciaDto(Guid Id, string Banco, string Estado, string? Motivo, DateTimeOffset PrimeiroRecebimento,
-    DateOnly DataLocalRecebimento, string? Texto, string Versao);
+// API contract with the Android app: the property names are the JSON fields (camelCase).
+public sealed record TransactionDto(Guid Id, string Bank, string Type, string Amount, string Currency, DateOnly Date,
+    string DateSource, string Confirmation, string Category, string? Source, string? Description, string Version);
+public sealed record PendingReviewDto(Guid Id, string Bank, string Status, string? Reason, DateTimeOffset FirstReceivedAt,
+    DateOnly LocalReceivedDate, string? Text, string Version);
 
 /// <summary>
 /// Review of captured notifications and of the transactions confirmed from them. Every write
@@ -29,7 +28,7 @@ public sealed class ReviewService(AssistantDbContext db, ICurrentPerson person, 
     private const int PageSize = 20;
     private const int VersionLength = 8;
 
-    public async Task<(PendenciaDto[] Items, int? NextPage)> ListPendingAsync(int page, CancellationToken ct)
+    public async Task<(PendingReviewDto[] Items, int? NextPage)> ListPendingAsync(int page, CancellationToken ct)
     {
         var oldestStillOpen = clock.GetUtcNow() - CapturedNotification.ReviewWindow;
         // One extra row tells whether there is a next page.
@@ -42,13 +41,13 @@ public sealed class ReviewService(AssistantDbContext db, ICurrentPerson person, 
         return (items, notifications.Count > PageSize ? page + 1 : null);
     }
 
-    public async Task<PendenciaDto> GetPendingAsync(Guid id, CancellationToken ct)
+    public async Task<PendingReviewDto> GetPendingAsync(Guid id, CancellationToken ct)
         => ToPendingDto(await LoadPendingAsync(id, ct), includeText: true);
 
-    public async Task<MovimentoDto> GetTransactionAsync(Guid id, CancellationToken ct)
+    public async Task<TransactionDto> GetTransactionAsync(Guid id, CancellationToken ct)
         => ToTransactionDto(await LoadTransactionAsync(id, ct));
 
-    public async Task<MovimentoDto> ConfirmAsync(Guid id, PersonalTransactionData data, string? version, CancellationToken ct)
+    public async Task<TransactionDto> ConfirmAsync(Guid id, PersonalTransactionData data, string? version, CancellationToken ct)
     {
         var notification = await LoadPendingAsync(id, ct);
         EnsureCurrentVersion(version, VersionOf(notification));
@@ -60,7 +59,7 @@ public sealed class ReviewService(AssistantDbContext db, ICurrentPerson person, 
         return ToTransactionDto(record);
     }
 
-    public async Task<MovimentoDto> CorrectAsync(Guid id, PersonalTransactionData data, string? version, CancellationToken ct)
+    public async Task<TransactionDto> CorrectAsync(Guid id, PersonalTransactionData data, string? version, CancellationToken ct)
     {
         var record = await LoadTransactionAsync(id, ct);
         EnsureCurrentVersion(version, record.Version);
@@ -118,7 +117,7 @@ public sealed class ReviewService(AssistantDbContext db, ICurrentPerson person, 
     private byte[] VersionOf(CapturedNotification notification)
         => db.Entry(notification).Property<byte[]>("Version").CurrentValue!;
 
-    private PendenciaDto ToPendingDto(CapturedNotification notification, bool includeText)
+    private PendingReviewDto ToPendingDto(CapturedNotification notification, bool includeText)
     {
         var protectedText = db.Entry(notification).Property<string?>("ProtectedText").CurrentValue;
         var text = includeText && protectedText is not null
@@ -128,7 +127,7 @@ public sealed class ReviewService(AssistantDbContext db, ICurrentPerson person, 
             notification.FirstReceivedAt, notification.LocalReceivedDate, text, Convert.ToBase64String(VersionOf(notification)));
     }
 
-    private static MovimentoDto ToTransactionDto(PersonalTransactionRecord record)
+    private static TransactionDto ToTransactionDto(PersonalTransactionRecord record)
     {
         var t = record.ToDomain();
         return new(t.Id, t.Bank, t.Type, t.Amount.ToString("F2", CultureInfo.InvariantCulture), t.Currency, t.Date,

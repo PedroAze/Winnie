@@ -8,36 +8,35 @@ namespace Finance.Api.Assistant;
 /// Terms are compared as <b>whole words</b>, after removing accents and case: "tim" matches
 /// "TIM S/A" but not "estimativa". A trailing "*" marks a stem: "supermerc*" matches
 /// "supermercado". Terms with more than one word ("uber eats") need the words in sequence.
-/// Rule order matters: the first match wins, which is why Alimentação ("uber eats") comes
-/// before Transporte ("uber"). Payment intermediary names are ignored
+/// Rule order matters: the first match wins, which is why food ("uber eats") comes
+/// before transport ("uber"). Payment intermediary names are ignored
 /// (<see cref="PaymentIntermediaries"/>).
 /// </remarks>
 internal static class CategoryClassifier
 {
     private const string ProviderTransferType = "TRANSFER";
-    private const string TransferCategory = "Transferência";
 
     private sealed record Rule(string Category, string[] Terms, bool IncomingOnly = false);
 
     // Terms are Portuguese because they match Brazilian bank statements.
     private static readonly Rule[] Rules =
     [
-        new("Alimentação", ["ifood", "uber eats", "rappi", "mercado", "supermerc*", "restaurante*", "lanch*", "padaria", "acougue"]),
-        new("Transporte", ["uber", "99", "metro", "onibus", "posto", "combust*", "shell", "ipiranga"]),
-        new("Assinaturas", ["netflix", "spotify", "youtube", "prime video", "disney*", "hbo", "steam", "playstation"]),
-        new("Moradia", ["aluguel", "condominio", "energia", "enel", "cemig", "sabesp", "copasa", "internet", "vivo", "claro", "tim"]),
-        new("Saúde", ["farmacia*", "drogaria*", "hospital", "clinica*", "consulta", "odonto*"]),
-        new("Educação", ["escola", "faculdade", "curso*", "udemy", "alura", "livraria"]),
-        new("Lazer", ["cinema", "teatro", "show", "bar", "viagem", "hotel", "airbnb"]),
+        new(PersonalCategories.Food, ["ifood", "uber eats", "rappi", "mercado", "supermerc*", "restaurante*", "lanch*", "padaria", "acougue"]),
+        new(PersonalCategories.Transport, ["uber", "99", "metro", "onibus", "posto", "combust*", "shell", "ipiranga"]),
+        new(PersonalCategories.Subscriptions, ["netflix", "spotify", "youtube", "prime video", "disney*", "hbo", "steam", "playstation"]),
+        new(PersonalCategories.Housing, ["aluguel", "condominio", "energia", "enel", "cemig", "sabesp", "copasa", "internet", "vivo", "claro", "tim"]),
+        new(PersonalCategories.Health, ["farmacia*", "drogaria*", "hospital", "clinica*", "consulta", "odonto*"]),
+        new(PersonalCategories.Education, ["escola", "faculdade", "curso*", "udemy", "alura", "livraria"]),
+        new(PersonalCategories.Leisure, ["cinema", "teatro", "show", "bar", "viagem", "hotel", "airbnb"]),
         // No "pagamento": on an incoming transaction it may be a sale, a refund or someone's PIX.
-        new("Salário", ["salario", "provento*"], IncomingOnly: true),
-        new("Investimentos", ["invest*", "tesouro", "cdb", "renda fixa", "corretora"]),
+        new(PersonalCategories.Salary, ["salario", "provento*"], IncomingOnly: true),
+        new(PersonalCategories.Investments, ["invest*", "tesouro", "cdb", "renda fixa", "corretora"]),
     ];
 
     public static string? Suggest(string description, decimal signedAmount, string? type)
     {
         if (string.Equals(type, ProviderTransferType, StringComparison.OrdinalIgnoreCase))
-            return TransferCategory;
+            return PersonalCategories.Transfer;
 
         // The intermediary name says nothing about the purchase ("mercado" in "MERCADO PAGO"
         // is not a supermarket); the seller that comes after it still counts.

@@ -11,14 +11,14 @@ public static partial class OpenFinanceEndpoints
     /// </summary>
     private static void MapReconciliation(RouteGroupBuilder group)
     {
-        group.MapPost("/historico/conciliacao", ReconcileAsync);
-        group.MapDelete("/transacoes/{transacaoId:guid}/movimentacao-interna", RejectInternalMovementAsync);
+        group.MapPost("/history/reconciliation", ReconcileAsync);
+        group.MapDelete("/transactions/{transactionId:guid}/internal-movement", RejectInternalMovementAsync);
     }
 
     private static async Task<IResult> ReconcileAsync(ReconciliationService reconciliation, CancellationToken ct)
     {
         var result = await reconciliation.ReconcileAsync(ct);
-        return Results.Ok(new { pares = result.PairsFormed, desfeitos = result.PairsUndone });
+        return Results.Ok(new { pairs = result.PairsFormed, undone = result.PairsUndone });
     }
 
     /// <summary>
@@ -26,8 +26,8 @@ public static partial class OpenFinanceEndpoints
     /// goes back into the totals and is never marked again.
     /// </summary>
     private static async Task<IResult> RejectInternalMovementAsync(
-        Guid transacaoId, ReconciliationService reconciliation, HttpContext context, CancellationToken ct)
-        => await reconciliation.RejectInternalMovementAsync(transacaoId, ct)
+        Guid transactionId, ReconciliationService reconciliation, HttpContext context, CancellationToken ct)
+        => await reconciliation.RejectInternalMovementAsync(transactionId, ct)
             ? Results.NoContent()
             : NotFound(context, "A transação não foi encontrada ou não é uma movimentação interna.");
 }

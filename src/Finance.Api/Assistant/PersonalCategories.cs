@@ -6,19 +6,32 @@ namespace Finance.Api.Assistant;
 
 /// <summary>
 /// The closed list of categories a person can give a transaction, and the normalizations
-/// used to compare categories and merchants. Category names are shown in the app.
+/// used to compare categories and merchants. The codes are stored and travel in the API;
+/// the app shows them with Portuguese labels.
 /// </summary>
 internal static class PersonalCategories
 {
+    public const string Food = "food";
+    public const string Housing = "housing";
+    public const string Transport = "transport";
+    public const string Health = "health";
+    public const string Education = "education";
+    public const string Leisure = "leisure";
+    public const string Subscriptions = "subscriptions";
+    public const string Salary = "salary";
+    public const string Transfer = "transfer";
+    public const string Investments = "investments";
+    public const string Other = "other";
+
     private static readonly string[] All =
     [
-        "Alimentação", "Moradia", "Transporte", "Saúde", "Educação", "Lazer",
-        "Assinaturas", "Salário", "Transferência", "Investimentos", "Outros",
+        Food, Housing, Transport, Health, Education, Leisure,
+        Subscriptions, Salary, Transfer, Investments, Other,
     ];
 
     private static readonly Regex Word = new(@"[\p{L}\p{N}]+", RegexOptions.Compiled);
 
-    /// <summary>The official spelling ("saude" → "Saúde"), or null when the category does not exist.</summary>
+    /// <summary>The stored code ("Health" → "health"), or null when the category does not exist.</summary>
     public static string? Canonical(string? category)
     {
         if (string.IsNullOrWhiteSpace(category)) return null;

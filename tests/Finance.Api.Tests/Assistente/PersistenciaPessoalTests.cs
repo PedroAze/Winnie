@@ -24,7 +24,7 @@ public class PersistenciaPessoalTests
         var obs = new CapturedNotification(Guid.NewGuid(), a.Id, instalacao.Id, Guid.NewGuid(), "itau", "fixture.sintetica", banco.Relogio.GetUtcNow(), banco.Relogio.GetUtcNow(), "hmac-fixture");
         obs.AwaitReview("formato_nao_validado");
         db.CapturedNotifications.Add(obs);
-        var movimento = obs.Confirm(new(decimal.Parse(texto, System.Globalization.CultureInfo.InvariantCulture), "BRL", "saida", new DateOnly(2026, 10, 3)), banco.Relogio.GetUtcNow());
+        var movimento = obs.Confirm(new(decimal.Parse(texto, System.Globalization.CultureInfo.InvariantCulture), "BRL", "outflow", new DateOnly(2026, 10, 3)), banco.Relogio.GetUtcNow());
         db.PersonalTransactions.Add(PersonalTransactionRecord.From(movimento));
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();

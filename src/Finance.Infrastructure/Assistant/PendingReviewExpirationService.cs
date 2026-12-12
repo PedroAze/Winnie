@@ -40,7 +40,7 @@ public sealed class PendingReviewExpirationService(
             {
                 try { while (await ExpireBatchAsync(stoppingToken) == BatchSize) { } }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
-                catch (Exception) { logger.LogWarning("Pending review expiration postponed. Code: manutencao_indisponivel."); }
+                catch (Exception) { logger.LogWarning("Pending review expiration postponed. Code: maintenance_unavailable."); }
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }

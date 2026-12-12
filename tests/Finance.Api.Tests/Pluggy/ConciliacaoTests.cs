@@ -19,8 +19,8 @@ namespace Finance.Api.Tests.Pluggy;
 /// </summary>
 public sealed class ConciliacaoTests
 {
-    private const string Rota = "/api/assistente/open-finance";
-    private const string Setembro = "dataInicial=2026-09-01&dataFinal=2026-09-30";
+    private const string Rota = "/api/assistant/open-finance";
+    private const string Setembro = "startDate=2026-09-01&endDate=2026-09-30";
 
     private static readonly Dictionary<string, (string Id, int Dia, string Descricao, decimal Valor, string Tipo)[]> Extratos = new()
     {
@@ -68,27 +68,27 @@ public sealed class ConciliacaoTests
 
         // Gastos reais: mercado (200), cinema (100) e restaurante (250). Nem a transferência
         // nem o pagamento da fatura entram; o pagamento recebido no cartão não vira gasto.
-        Assert.Equal(550m, await TotalCategoriasAsync(ana, "todas"));
-        Assert.Equal(200m, await TotalCategoriasAsync(ana, "contas"));
-        Assert.Equal(350m, await TotalCategoriasAsync(ana, "cartoes"));
+        Assert.Equal(550m, await TotalCategoriasAsync(ana, "all"));
+        Assert.Equal(200m, await TotalCategoriasAsync(ana, "accounts"));
+        Assert.Equal(350m, await TotalCategoriasAsync(ana, "cards"));
 
-        var mensal = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/resumo-mensal?fonte=todas&meses=2");
-        var setembro = mensal.GetProperty("resumo").EnumerateArray().Single(x => x.GetProperty("mes").GetString() == "2026-09");
-        Assert.Equal(5000m, setembro.GetProperty("entradas").GetDecimal());
-        Assert.Equal(550m, setembro.GetProperty("saidas").GetDecimal());
+        var mensal = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/history/monthly-summary?source=all&months=2");
+        var setembro = mensal.GetProperty("summary").EnumerateArray().Single(x => x.GetProperty("month").GetString() == "2026-09");
+        Assert.Equal(5000m, setembro.GetProperty("inflows").GetDecimal());
+        Assert.Equal(550m, setembro.GetProperty("outflows").GetDecimal());
 
-        var historico = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/transacoes?{Setembro}");
-        var itens = historico.GetProperty("transacoes").EnumerateArray()
-            .ToDictionary(x => x.GetProperty("descricao").GetString()!);
-        Assert.True(itens["TRANSF ENVIADA CONTA B"].GetProperty("movimentacaoInterna").GetBoolean());
-        Assert.True(itens["PAGAMENTO RECEBIDO"].GetProperty("movimentacaoInterna").GetBoolean());
-        Assert.False(itens["CINEMA CENTRO"].GetProperty("movimentacaoInterna").GetBoolean());
-        Assert.Equal("saida", itens["CINEMA CENTRO"].GetProperty("sentido").GetString());
-        Assert.Equal(-100m, itens["CINEMA CENTRO"].GetProperty("valorEfetivo").GetDecimal());
-        Assert.Equal(100m, itens["CINEMA CENTRO"].GetProperty("valor").GetDecimal()); // como o banco mandou
+        var historico = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/history/transactions?{Setembro}");
+        var itens = historico.GetProperty("transactions").EnumerateArray()
+            .ToDictionary(x => x.GetProperty("description").GetString()!);
+        Assert.True(itens["TRANSF ENVIADA CONTA B"].GetProperty("isInternalMovement").GetBoolean());
+        Assert.True(itens["PAGAMENTO RECEBIDO"].GetProperty("isInternalMovement").GetBoolean());
+        Assert.False(itens["CINEMA CENTRO"].GetProperty("isInternalMovement").GetBoolean());
+        Assert.Equal("outflow", itens["CINEMA CENTRO"].GetProperty("direction").GetString());
+        Assert.Equal(-100m, itens["CINEMA CENTRO"].GetProperty("signedAmount").GetDecimal());
+        Assert.Equal(100m, itens["CINEMA CENTRO"].GetProperty("amount").GetDecimal()); // como o banco mandou
 
-        var saidas = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/transacoes?{Setembro}&sentido=saida");
-        Assert.Contains(saidas.GetProperty("transacoes").EnumerateArray(), x => x.GetProperty("descricao").GetString() == "CINEMA CENTRO");
+        var saidas = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/history/transactions?{Setembro}&direction=outflow");
+        Assert.Contains(saidas.GetProperty("transactions").EnumerateArray(), x => x.GetProperty("description").GetString() == "CINEMA CENTRO");
     }
 
     [Fact]
@@ -103,17 +103,17 @@ public sealed class ConciliacaoTests
             transferencia = await db.OpenFinanceTransactions.IgnoreQueryFilters()
                 .Where(x => x.ProviderTransactionId == "a2").Select(x => x.Id).SingleAsync();
 
-        var desfazer = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/movimentacao-interna");
+        var desfazer = await ana.DeleteAsync($"{Rota}/transactions/{transferencia}/internal-movement");
         Assert.Equal(HttpStatusCode.NoContent, desfazer.StatusCode);
-        Assert.Equal(1550m, await TotalCategoriasAsync(ana, "todas"));
+        Assert.Equal(1550m, await TotalCategoriasAsync(ana, "all"));
 
         // Nem a conciliação sob demanda nem uma nova sincronização refazem o par recusado.
-        var reprocessar = await ana.PostAsJsonAsync($"{Rota}/historico/conciliacao", new { });
-        Assert.Equal(0, (await reprocessar.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("pares").GetInt32());
+        var reprocessar = await ana.PostAsJsonAsync($"{Rota}/history/reconciliation", new { });
+        Assert.Equal(0, (await reprocessar.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("pairs").GetInt32());
         await SincronizarAsync(ana, contas["acc-b"]);
-        Assert.Equal(1550m, await TotalCategoriasAsync(ana, "todas"));
+        Assert.Equal(1550m, await TotalCategoriasAsync(ana, "all"));
 
-        var deNovo = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/movimentacao-interna");
+        var deNovo = await ana.DeleteAsync($"{Rota}/transactions/{transferencia}/internal-movement");
         Assert.Equal(HttpStatusCode.NotFound, deNovo.StatusCode);
     }
 
@@ -130,17 +130,17 @@ public sealed class ConciliacaoTests
         await SincronizarAsync(ana, cartao);
 
         // Só o aplicativo (40) e a compra no cartão (60) são gasto.
-        Assert.Equal(100m, await TotalCategoriasAsync(ana, "todas"));
-        var mensal = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/resumo-mensal?fonte=contas&meses=2");
-        var setembro = mensal.GetProperty("resumo").EnumerateArray().Single(x => x.GetProperty("mes").GetString() == "2026-09");
-        Assert.Equal(0m, setembro.GetProperty("entradas").GetDecimal());
-        Assert.Equal(40m, setembro.GetProperty("saidas").GetDecimal());
+        Assert.Equal(100m, await TotalCategoriasAsync(ana, "all"));
+        var mensal = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/history/monthly-summary?source=accounts&months=2");
+        var setembro = mensal.GetProperty("summary").EnumerateArray().Single(x => x.GetProperty("month").GetString() == "2026-09");
+        Assert.Equal(0m, setembro.GetProperty("inflows").GetDecimal());
+        Assert.Equal(40m, setembro.GetProperty("outflows").GetDecimal());
 
-        var historico = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/transacoes?{Setembro}");
-        var tipos = historico.GetProperty("transacoes").EnumerateArray().ToDictionary(
-            x => x.GetProperty("descricao").GetString()!, x => x.GetProperty("tipoMovimentacaoInterna").GetString());
-        Assert.Equal("investimento", tipos["APLIC RDB"]);
-        Assert.Equal("investimento", tipos["RESGATE RDB"]);
+        var historico = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/history/transactions?{Setembro}");
+        var tipos = historico.GetProperty("transactions").EnumerateArray().ToDictionary(
+            x => x.GetProperty("description").GetString()!, x => x.GetProperty("internalMovementType").GetString());
+        Assert.Equal("investment", tipos["APLIC RDB"]);
+        Assert.Equal("investment", tipos["RESGATE RDB"]);
         Assert.Null(tipos["PAGAMENTO APLICATIVO"]);
         Assert.Null(tipos["RESGATE PONTOS LOJA"]);
 
@@ -148,14 +148,14 @@ public sealed class ConciliacaoTests
         await using (var db = banco.Context())
             aplicacao = await db.OpenFinanceTransactions.IgnoreQueryFilters()
                 .Where(x => x.ProviderTransactionId == "i1").Select(x => x.Id).SingleAsync();
-        var recusar = await ana.DeleteAsync($"{Rota}/transacoes/{aplicacao}/movimentacao-interna");
+        var recusar = await ana.DeleteAsync($"{Rota}/transactions/{aplicacao}/internal-movement");
         Assert.Equal(HttpStatusCode.NoContent, recusar.StatusCode);
-        Assert.Equal(600m, await TotalCategoriasAsync(ana, "todas"));
+        Assert.Equal(600m, await TotalCategoriasAsync(ana, "all"));
 
         await SincronizarAsync(ana, conta); // a recusa vale para as próximas rodadas
-        Assert.Equal(600m, await TotalCategoriasAsync(ana, "todas"));
+        Assert.Equal(600m, await TotalCategoriasAsync(ana, "all"));
         Assert.Equal(HttpStatusCode.NotFound,
-            (await ana.DeleteAsync($"{Rota}/transacoes/{aplicacao}/movimentacao-interna")).StatusCode);
+            (await ana.DeleteAsync($"{Rota}/transactions/{aplicacao}/internal-movement")).StatusCode);
     }
 
     [Theory]
@@ -202,11 +202,11 @@ public sealed class ConciliacaoTests
         await SincronizarAsync(ana, x);
         Assert.Equal(2, await SincronizarAsync(ana, y)); // x1-y1 e x2-y2, por enquanto
 
-        var resposta = await ana.PostAsJsonAsync($"{Rota}/contas/{z.Id}/transacoes/sincronizar", new { });
+        var resposta = await ana.PostAsJsonAsync($"{Rota}/accounts/{z.Id}/transactions/sync", new { });
         var dados = await resposta.Content.ReadFromJsonAsync<JsonElement>();
 
-        Assert.Equal(1, dados.GetProperty("conciliadas").GetInt32());   // x2-z2
-        Assert.Equal(2, dados.GetProperty("paresDesfeitos").GetInt32()); // x1-y1 (empate) e x2-y2 (troca)
+        Assert.Equal(1, dados.GetProperty("reconciled").GetInt32());   // x2-z2
+        Assert.Equal(2, dados.GetProperty("pairsUndone").GetInt32()); // x1-y1 (empate) e x2-y2 (troca)
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class ConciliacaoTests
         await using var db = banco.Context();
         Assert.False(await db.OpenFinanceTransactions.IgnoreQueryFilters().AnyAsync(x => x.CounterpartId != null));
         var daAna = await db.OpenFinanceTransactions.IgnoreQueryFilters().Where(x => x.ProviderTransactionId == "a2").Select(x => x.Id).SingleAsync();
-        Assert.Equal(HttpStatusCode.NotFound, (await bia.DeleteAsync($"{Rota}/transacoes/{daAna}/movimentacao-interna")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.DeleteAsync($"{Rota}/transactions/{daAna}/internal-movement")).StatusCode);
     }
 
     [Fact]
@@ -295,13 +295,13 @@ public sealed class ConciliacaoTests
 
     private static async Task<int> SincronizarAsync(HttpClient cliente, OpenFinanceAccount conta)
     {
-        var resposta = await cliente.PostAsJsonAsync($"{Rota}/contas/{conta.Id}/transacoes/sincronizar", new { });
+        var resposta = await cliente.PostAsJsonAsync($"{Rota}/accounts/{conta.Id}/transactions/sync", new { });
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         var dados = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        return dados.TryGetProperty("conciliadas", out var conciliadas) ? conciliadas.GetInt32() : -1;
+        return dados.TryGetProperty("reconciled", out var conciliadas) ? conciliadas.GetInt32() : -1;
     }
 
     private static async Task<decimal> TotalCategoriasAsync(HttpClient cliente, string fonte)
-        => (await cliente.GetFromJsonAsync<JsonElement>($"{Rota}/historico/resumo-categorias?fonte={fonte}&{Setembro}"))
+        => (await cliente.GetFromJsonAsync<JsonElement>($"{Rota}/history/category-summary?source={fonte}&{Setembro}"))
             .GetProperty("total").GetDecimal();
 }

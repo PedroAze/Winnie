@@ -39,8 +39,8 @@ public sealed class RegrasCategoriaTests
         Assert.Null(primeiraDaAna.PersonalCategory);
 
         var revisao = await ana.PatchAsJsonAsync(
-            $"/api/assistente/open-finance/transacoes/{primeiraDaAna.Id}/revisao",
-            new { revisao = "confirmada", categoria = "lazer" });
+            $"/api/assistant/open-finance/transactions/{primeiraDaAna.Id}/review",
+            new { review = "confirmed", category = "leisure" });
         Assert.Equal(HttpStatusCode.OK, revisao.StatusCode);
 
         // Nova compra no mesmo lugar, com número diferente na descrição.
@@ -50,8 +50,8 @@ public sealed class RegrasCategoriaTests
 
         var categorias = await db.OpenFinanceTransactions.IgnoreQueryFilters().AsNoTracking()
             .ToDictionaryAsync(x => x.ProviderTransactionId, x => x.PersonalCategory);
-        Assert.Equal("Lazer", categorias["account-ana-0001"]);
-        Assert.Equal("Lazer", categorias["account-ana-0002"]);
+        Assert.Equal("leisure", categorias["account-ana-0001"]);
+        Assert.Equal("leisure", categorias["account-ana-0002"]);
         Assert.Null(categorias["account-bia-0001"]);
         Assert.Null(categorias["account-bia-0002"]);
     }
@@ -83,8 +83,8 @@ public sealed class RegrasCategoriaTests
             .SingleAsync(x => x.ProviderTransactionId == "account-ana-0001");
 
         var revisao = await ana.PatchAsJsonAsync(
-            $"/api/assistente/open-finance/transacoes/{primeira.Id}/revisao",
-            new { revisao = "confirmada", categoria = "lazer" });
+            $"/api/assistant/open-finance/transactions/{primeira.Id}/review",
+            new { review = "confirmed", category = "leisure" });
         Assert.Equal(HttpStatusCode.OK, revisao.StatusCode);
 
         sufixo = "0002";
@@ -92,7 +92,7 @@ public sealed class RegrasCategoriaTests
 
         var segunda = await db.OpenFinanceTransactions.IgnoreQueryFilters().AsNoTracking()
             .SingleAsync(x => x.ProviderTransactionId == "account-ana-0002");
-        Assert.Equal(aprende ? "Lazer" : null, segunda.PersonalCategory);
+        Assert.Equal(aprende ? "leisure" : null, segunda.PersonalCategory);
         Assert.Equal(aprende ? 1 : 0, await db.MerchantCategoryRules.IgnoreQueryFilters().CountAsync());
     }
 
@@ -103,10 +103,10 @@ public sealed class RegrasCategoriaTests
         using var api = new ApiAssistenteCenario(banco);
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
 
-        var resposta = await ana.DeleteAsync($"/api/assistente/open-finance/historico/regras-categoria/{Guid.NewGuid()}");
+        var resposta = await ana.DeleteAsync($"/api/assistant/open-finance/history/category-rules/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
         var problema = System.Text.Json.JsonDocument.Parse(await resposta.Content.ReadAsStringAsync()).RootElement;
-        Assert.Equal("nao_encontrado", problema.GetProperty("codigo").GetString());
+        Assert.Equal("not_found", problema.GetProperty("code").GetString());
     }
 }

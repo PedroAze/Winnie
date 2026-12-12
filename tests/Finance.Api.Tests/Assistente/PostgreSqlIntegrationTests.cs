@@ -47,7 +47,7 @@ public class PostgreSqlIntegrationTests
             var agora = DateTimeOffset.UtcNow;
             var observacao = new CapturedNotification(Guid.NewGuid(), pessoa.Id, instalacao.Id, Guid.NewGuid(), "itau", "fixture.postgres", agora, agora, "hmac-fixture");
             observacao.AwaitReview("formato_nao_validado");
-            var movimento = observacao.Confirm(new(123.45m, "BRL", "saida", new DateOnly(2026, 10, 23)), agora);
+            var movimento = observacao.Confirm(new(123.45m, "BRL", "outflow", new DateOnly(2026, 10, 23)), agora);
 
             db.Users.Add(pessoa);
             db.People.Add(perfil);
@@ -76,17 +76,17 @@ public class PostgreSqlIntegrationTests
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         using var bia = await api.PrepararPessoa(banco.PessoaB, banco, "Bia");
 
-        var perfilAna = await ana.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/assistente/perfil");
-        var perfilBia = await bia.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/assistente/perfil");
-        Assert.Equal("Ana", perfilAna.GetProperty("nomeExibicao").GetString());
-        Assert.Equal("Bia", perfilBia.GetProperty("nomeExibicao").GetString());
+        var perfilAna = await ana.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/assistant/profile");
+        var perfilBia = await bia.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/assistant/profile");
+        Assert.Equal("Ana", perfilAna.GetProperty("displayName").GetString());
+        Assert.Equal("Bia", perfilBia.GetProperty("displayName").GetString());
 
         var pendenciaId = await SemearPendencia(api, banco);
-        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistente/pendencias/{pendenciaId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistant/pending-reviews/{pendenciaId}")).StatusCode);
 
-        var detalhe = await ana.GetAsync($"/api/assistente/pendencias/{pendenciaId}");
+        var detalhe = await ana.GetAsync($"/api/assistant/pending-reviews/{pendenciaId}");
         var etag = detalhe.Headers.ETag!.ToString();
-        var entrada = new { valor = "12.34", moeda = "BRL", tipo = "saida", data = "2026-10-03", categoria = "alimentacao", fonte = "Teste", descricao = "Teste" };
+        var entrada = new { amount = "12.34", currency = "BRL", type = "outflow", date = "2026-10-03", category = "food", source = "Teste", description = "Teste" };
         var respostas = await Task.WhenAll(
             Confirmar(ana, pendenciaId, entrada, etag),
             Confirmar(ana, pendenciaId, entrada, etag));
@@ -106,21 +106,21 @@ public class PostgreSqlIntegrationTests
         using var api = new ApiAssistenteCenario(banco);
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         var pendenciaId = await SemearPendencia(api, banco);
-        var etag = (await ana.GetAsync($"/api/assistente/pendencias/{pendenciaId}")).Headers.ETag!.ToString();
+        var etag = (await ana.GetAsync($"/api/assistant/pending-reviews/{pendenciaId}")).Headers.ETag!.ToString();
 
         var casos = new (object Entrada, string Codigo, string Campo)[]
         {
-            (new { valor = (string?)null, moeda = "BRL", tipo = "saida", data = "2026-10-03" }, "valor_invalido", "valor"),
-            (new { valor = "12.34", moeda = "BRL", tipo = "saida", data = "03/10/2026" }, "entrada_invalida", "data"),
-            (new { valor = "12.34", moeda = "BRL", tipo = "saida", data = "2026-10-03", categoria = "inexistente" }, "entrada_invalida", "categoria"),
-            (new { valor = "12.34", moeda = "USD", tipo = "saida", data = "2026-10-03" }, "entrada_invalida", "moeda"),
+            (new { amount = (string?)null, currency = "BRL", type = "outflow", date = "2026-10-03" }, "invalid_amount", "amount"),
+            (new { amount = "12.34", currency = "BRL", type = "outflow", date = "03/10/2026" }, "invalid_input", "date"),
+            (new { amount = "12.34", currency = "BRL", type = "outflow", date = "2026-10-03", category = "inexistente" }, "invalid_input", "category"),
+            (new { amount = "12.34", currency = "USD", type = "outflow", date = "2026-10-03" }, "invalid_input", "currency"),
         };
         foreach (var (entrada, codigo, campo) in casos)
         {
             var resposta = await Confirmar(ana, pendenciaId, entrada, etag);
             var problema = await resposta.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
             Assert.Equal(HttpStatusCode.UnprocessableEntity, resposta.StatusCode);
-            Assert.Equal(codigo, problema.GetProperty("codigo").GetString());
+            Assert.Equal(codigo, problema.GetProperty("code").GetString());
             Assert.Equal($"Campo invalido: {campo}.", problema.GetProperty("detail").GetString());
         }
     }
@@ -144,7 +144,7 @@ public class PostgreSqlIntegrationTests
 
     private static Task<HttpResponseMessage> Confirmar(HttpClient client, Guid id, object entrada, string etag)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao") { Content = JsonContent.Create(entrada) };
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/assistant/pending-reviews/{id}/confirmation") { Content = JsonContent.Create(entrada) };
         request.Headers.TryAddWithoutValidation("If-Match", etag);
         return client.SendAsync(request);
     }

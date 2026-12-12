@@ -24,7 +24,7 @@ internal static class ContasOpenFinanceDeTeste
 
     public static async Task SincronizarAsync(HttpClient cliente, OpenFinanceAccount conta)
     {
-        var resposta = await cliente.PostAsJsonAsync($"/api/assistente/open-finance/contas/{conta.Id}/transacoes/sincronizar", new { });
+        var resposta = await cliente.PostAsJsonAsync($"/api/assistant/open-finance/accounts/{conta.Id}/transactions/sync", new { });
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
     }
 }

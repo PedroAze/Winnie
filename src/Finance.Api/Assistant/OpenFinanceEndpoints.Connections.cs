@@ -8,15 +8,17 @@ namespace Finance.Api.Assistant;
 public static partial class OpenFinanceEndpoints
 {
     private const int MaxItemIdLength = 200;
+    // Stored when neither Pluggy nor the app report a status.
+    private const string AuthorizedStatus = "authorized";
 
     private static void MapConnections(RouteGroupBuilder group)
     {
         group.MapPost("/connect-token", CreateConnectTokenAsync);
-        group.MapGet("/conexoes", ListProviderConnectionsAsync);
-        group.MapPost("/conexoes", RegisterConnectionAsync);
-        group.MapGet("/conexoes-salvas", ListSavedConnectionsAsync);
-        group.MapGet("/conexoes-locais", ListLocalConnectionsAsync);
-        group.MapDelete("/conexoes/{conexaoId:guid}", DeleteConnectionAsync);
+        group.MapGet("/connections", ListProviderConnectionsAsync);
+        group.MapPost("/connections", RegisterConnectionAsync);
+        group.MapGet("/saved-connections", ListSavedConnectionsAsync);
+        group.MapGet("/local-connections", ListLocalConnectionsAsync);
+        group.MapDelete("/connections/{connectionId:guid}", DeleteConnectionAsync);
     }
 
     private static async Task<IResult> CreateConnectTokenAsync(
@@ -44,13 +46,13 @@ public static partial class OpenFinanceEndpoints
             return Results.Ok(new
             {
                 total = result.Total,
-                conexoes = result.Connections.Select(item => new
+                connections = result.Connections.Select(item => new
                 {
                     id = item.Id,
-                    instituicao = item.Institution,
-                    estado = item.Status,
-                    ultimaAtualizacao = item.LastUpdatedAt,
-                    origem = item.Origin,
+                    institution = item.Institution,
+                    status = item.Status,
+                    updatedAt = item.LastUpdatedAt,
+                    origin = item.Origin,
                 }),
             });
         }
@@ -66,7 +68,7 @@ public static partial class OpenFinanceEndpoints
     /// provider that the item belongs to the authenticated person.
     /// </summary>
     private static async Task<IResult> RegisterConnectionAsync(
-        RegistrarConexaoRequest request, AssistantDbContext db, ICurrentPerson person,
+        ConnectionRegistrationRequest request, AssistantDbContext db, ICurrentPerson person,
         IPluggyClient pluggy, OpenFinanceOwnership ownership, HttpContext context, CancellationToken ct)
     {
         if (person.Id == Guid.Empty) return NotAuthenticated(context);
@@ -84,10 +86,10 @@ public static partial class OpenFinanceEndpoints
             return PluggyUnavailable(context, exception, "get item", itemId, "Não foi possível validar a conexão agora.");
         }
         if (item.Id != itemId || !ownership.BelongsToCurrentPerson(item))
-            return AssistantProblems.Error(context, 403, "conexao_nao_autorizada", "A conexão não está vinculada à sua pessoa.");
+            return AssistantProblems.Error(context, 403, "connection_not_authorized", "A conexão não está vinculada à sua pessoa.");
 
-        var institution = item.Connector?.Name ?? request.Instituicao;
-        var status = item.Status ?? request.Estado ?? "autorizada";
+        var institution = item.Connector?.Name ?? request.Institution;
+        var status = item.Status ?? request.Status ?? AuthorizedStatus;
         var connection = await db.OpenFinanceConnections.SingleOrDefaultAsync(x => x.ProviderItemId == itemId, ct);
         if (connection is null)
         {
@@ -101,8 +103,8 @@ public static partial class OpenFinanceEndpoints
         {
             id = connection.Id,
             itemId = connection.ProviderItemId,
-            instituicao = connection.Institution,
-            estado = connection.Status,
+            institution = connection.Institution,
+            status = connection.Status,
         });
     }
 
@@ -142,10 +144,10 @@ public static partial class OpenFinanceEndpoints
             {
                 id = x.Id,
                 itemId = x.ProviderItemId,
-                instituicao = x.Institution,
-                estado = x.Status,
-                criadaEm = x.CreatedAt,
-                ultimaAtualizacao = x.ProviderUpdatedAt,
+                institution = x.Institution,
+                status = x.Status,
+                createdAt = x.CreatedAt,
+                updatedAt = x.ProviderUpdatedAt,
             }));
     }
 
@@ -182,10 +184,10 @@ public static partial class OpenFinanceEndpoints
             .Select(x => new
             {
                 id = x.Id,
-                instituicao = x.Institution,
-                estado = x.Status,
-                criadaEm = x.CreatedAt,
-                ultimaAtualizacao = x.ProviderUpdatedAt,
+                institution = x.Institution,
+                status = x.Status,
+                createdAt = x.CreatedAt,
+                updatedAt = x.ProviderUpdatedAt,
             })
             .ToListAsync(ct);
         return Results.Ok(connections);
@@ -193,20 +195,20 @@ public static partial class OpenFinanceEndpoints
 
     /// <summary>Removes the connection with its accounts and imported transactions, in a single database transaction.</summary>
     private static async Task<IResult> DeleteConnectionAsync(
-        Guid conexaoId, AssistantDbContext db, ICurrentPerson person, HttpContext context, CancellationToken ct)
+        Guid connectionId, AssistantDbContext db, ICurrentPerson person, HttpContext context, CancellationToken ct)
     {
-        var exists = await db.OpenFinanceConnections.AnyAsync(x => x.Id == conexaoId && x.PersonId == person.Id, ct);
+        var exists = await db.OpenFinanceConnections.AnyAsync(x => x.Id == connectionId && x.PersonId == person.Id, ct);
         if (!exists) return NotFound(context, "A conexão não foi encontrada.");
 
         await using var dbTransaction = await db.Database.BeginTransactionAsync(ct);
-        var accounts = db.OpenFinanceAccounts.Where(x => x.ConnectionId == conexaoId && x.PersonId == person.Id);
+        var accounts = db.OpenFinanceAccounts.Where(x => x.ConnectionId == connectionId && x.PersonId == person.Id);
         var accountIds = accounts.Select(x => x.Id);
         await db.OpenFinanceTransactions
             .Where(x => x.PersonId == person.Id && accountIds.Contains(x.AccountId))
             .ExecuteDeleteAsync(ct);
         await accounts.ExecuteDeleteAsync(ct);
         await db.OpenFinanceConnections
-            .Where(x => x.Id == conexaoId && x.PersonId == person.Id)
+            .Where(x => x.Id == connectionId && x.PersonId == person.Id)
             .ExecuteDeleteAsync(ct);
         await dbTransaction.CommitAsync(ct);
         return Results.NoContent();

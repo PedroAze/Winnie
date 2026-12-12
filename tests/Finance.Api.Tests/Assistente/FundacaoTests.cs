@@ -55,7 +55,7 @@ public class FundacaoTests
         var text = await response.Content.ReadAsStringAsync();
         Assert.DoesNotContain("SEGREDO_TESTE", text);
         using var doc = JsonDocument.Parse(text);
-        Assert.Equal("erro_interno", doc.RootElement.GetProperty("codigo").GetString());
+        Assert.Equal("internal_error", doc.RootElement.GetProperty("code").GetString());
         Assert.False(string.IsNullOrWhiteSpace(doc.RootElement.GetProperty("correlationId").GetString()));
         Assert.Contains("no-store", response.Headers.CacheControl!.ToString());
     }
