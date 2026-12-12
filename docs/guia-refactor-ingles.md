@@ -92,7 +92,7 @@ A migration `TraduzirValoresGravadosParaIngles` é escrita à mão (o EF só enx
 
 **Fila do celular**: envelopes gravados antes do 4b têm os campos em português. A API os recusa (400), e no app um 4xx pausa a captura, então a fila renomeia os campos ao ler (`NotificationEnvelope.WithCurrentNames`), sem mexer nos valores.
 
-**Specs antigas** (`specs/003` a `specs/019`) continuam com as rotas em português: são o registro do que foi decidido na época. O catálogo em `docs/catalogo` é gerado e será regravado.
+**Specs antigas** (`specs/003` a `specs/019`) continuam com as rotas em português: são o registro do que foi decidido na época. O catálogo em `docs/catalogo` foi regerado em 12/12/2026 com os nomes novos; migrations antigas continuam com o nome em português porque o nome delas fica gravado em `__EFMigrationsHistory`.
 
 ## O que continua em português de propósito
 

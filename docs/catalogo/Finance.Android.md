@@ -1,32 +1,32 @@
 # Catálogo: Finance.Android
 
-Revisão do código: 05/12/2026. [Índice](README.md) · [Guia explicado](../entenda-o-winnie.md).
+Revisão do código: 12/12/2026. [Índice](README.md) · [Guia explicado](../entenda-o-winnie.md).
 
 Cada entrada aponta ao arquivo original. Assinaturas, membros e chamadas foram extraídos da sintaxe C# (Roslyn); as explicações descrevem o papel dos componentes. Chamadas listadas não representam necessariamente ordem de execução: podem estar em ramos, lambdas ou condições. `public` é acesso externo; `private` restringe ao tipo; `protected` permite classes derivadas.
 
 - [AppServices.cs](#arquivo-1)
-- [Captura/EstadoCaptura.cs](#arquivo-2)
-- [Captura/FinanceNotificationListener.cs](#arquivo-3)
+- [Capture/CaptureState.cs](#arquivo-2)
+- [Capture/FinanceNotificationListener.cs](#arquivo-3)
 - [MainActivity.cs](#arquivo-4)
-- [Persistencia/FilaSqlite.cs](#arquivo-5)
-- [Preferencias/DisplayPreferencesStore.cs](#arquivo-6)
-- [Seguranca/CredenciaisProtegidas.cs](#arquivo-7)
-- [Sincronizacao/EnvioJobService.cs](#arquivo-8)
-- [Telas/AcessoActivity.cs](#arquivo-9)
-- [Telas/AnaliseCategoriasActivity.cs](#arquivo-10)
-- [Telas/CadastroActivity.cs](#arquivo-11)
-- [Telas/ConectarOpenFinanceActivity.cs](#arquivo-12)
-- [Telas/DashboardActivity.cs](#arquivo-13)
-- [Telas/DetalheMovimentacaoActivity.cs](#arquivo-14)
-- [Telas/HistoricoActivity.cs](#arquivo-15)
-- [Telas/OpenFinanceActivity.cs](#arquivo-16)
-- [Telas/OrigensActivity.cs](#arquivo-17)
-- [Telas/PerfilActivity.cs](#arquivo-18)
-- [Telas/PreferenciasActivity.cs](#arquivo-19)
-- [Telas/RecuperacaoActivity.cs](#arquivo-20)
-- [Telas/RegrasCategoriaActivity.cs](#arquivo-21)
-- [Telas/RevisaoActivity.cs](#arquivo-22)
-- [Telas/TelaBase.cs](#arquivo-23)
+- [Persistence/SqliteQueue.cs](#arquivo-5)
+- [Preferences/DisplayPreferencesStore.cs](#arquivo-6)
+- [Screens/CategoryAnalysisActivity.cs](#arquivo-7)
+- [Screens/CategoryRulesActivity.cs](#arquivo-8)
+- [Screens/ConnectOpenFinanceActivity.cs](#arquivo-9)
+- [Screens/DashboardActivity.cs](#arquivo-10)
+- [Screens/HistoryActivity.cs](#arquivo-11)
+- [Screens/LoginActivity.cs](#arquivo-12)
+- [Screens/OpenFinanceActivity.cs](#arquivo-13)
+- [Screens/PasswordRecoveryActivity.cs](#arquivo-14)
+- [Screens/PreferencesActivity.cs](#arquivo-15)
+- [Screens/ProfileActivity.cs](#arquivo-16)
+- [Screens/ReviewActivity.cs](#arquivo-17)
+- [Screens/ScreenBase.cs](#arquivo-18)
+- [Screens/SignUpActivity.cs](#arquivo-19)
+- [Screens/SourcesActivity.cs](#arquivo-20)
+- [Screens/TransactionDetailActivity.cs](#arquivo-21)
+- [Security/ProtectedCredentials.cs](#arquivo-22)
+- [Sync/UploadJobService.cs](#arquivo-23)
 
 <a id="arquivo-1"></a>
 ## AppServices.cs
@@ -41,8 +41,8 @@ Monta a sessão e o cliente HTTP compartilhados pelo app; a URL atual aponta par
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [Sessao](../../src/Finance.Android/AppServices.cs#L6) | `public static Sessao Sessao { get; } = new(new CredenciaisProtegidas(Application.Context));` |
-| [Api](../../src/Finance.Android/AppServices.cs#L7) | `public static ClienteAssistente Api { get; } = new(new HttpClient(new Xamarin.Android.Net.AndroidMessageHandler()) { BaseAddress = new Uri("https://localhost:5081/api/assistente/"), Timeout = TimeSpan.FromSeconds(30) }, Sessao);` |
+| [Session](../../src/Finance.Android/AppServices.cs#L6) | `public static Session Session { get; } = new(new ProtectedCredentials(Application.Context));` |
+| [Api](../../src/Finance.Android/AppServices.cs#L7) | `public static AssistantClient Api { get; } = new(new HttpClient(new Xamarin.Android.Net.AndroidMessageHandler()) { BaseAddress = new Uri("https://localhost:5081/api/assistant/"), Timeout = TimeSpan.FromSeconds(30) }, Session);` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
@@ -50,67 +50,67 @@ Não declara métodos próprios neste arquivo. Seu papel está nos dados, membro
 
 
 <a id="arquivo-2"></a>
-## EstadoCaptura.cs
+## CaptureState.cs
 
-Arquivo: [src/Finance.Android/Captura/EstadoCaptura.cs](../../src/Finance.Android/Captura/EstadoCaptura.cs)
+Arquivo: [src/Finance.Android/Capture/CaptureState.cs](../../src/Finance.Android/Capture/CaptureState.cs)
 
 Controla usuário, instalação, bancos escolhidos e permissão da captura legada em preferências Android.
 
-### `EstadoCaptura` — classe
+### `CaptureState` — classe
 
 **Propriedades:**
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [Prefs](../../src/Finance.Android/Captura/EstadoCaptura.cs#L7) | `private static ISharedPreferences Prefs => Application.Context.GetSharedPreferences("captura", FileCreationMode.Private)!;` |
-| [Pessoa](../../src/Finance.Android/Captura/EstadoCaptura.cs#L8) | `public static string Pessoa => Prefs.GetString("pessoa", "")!;` |
-| [Instalacao](../../src/Finance.Android/Captura/EstadoCaptura.cs#L9) | `public static string Instalacao => Prefs.GetString("instalacao_" + Pessoa, "")!;` |
-| [Origens](../../src/Finance.Android/Captura/EstadoCaptura.cs#L10) | `public static string Origens => Prefs.GetString("origens_" + Pessoa, "")!;` |
-| [Ativa](../../src/Finance.Android/Captura/EstadoCaptura.cs#L11) | `public static bool Ativa => Prefs.GetBoolean("ativa", false);` |
-| [Erro](../../src/Finance.Android/Captura/EstadoCaptura.cs#L12) | `public static string Erro { get => Prefs.GetString("erro", "")!; set => Prefs.Edit()!.PutString("erro", value)!.Commit(); }` |
-| [Permitida](../../src/Finance.Android/Captura/EstadoCaptura.cs#L13) | `public static bool Permitida { get { var component = new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(FinanceNotificationListener))); if (OperatingSystem.IsAndroidVersionAtLeast(27)) return ((Notificatio… (ver código)` |
+| [Prefs](../../src/Finance.Android/Capture/CaptureState.cs#L7) | `private static ISharedPreferences Prefs => Application.Context.GetSharedPreferences("captura", FileCreationMode.Private)!;` |
+| [Person](../../src/Finance.Android/Capture/CaptureState.cs#L8) | `public static string Person => Prefs.GetString("pessoa", "")!;` |
+| [Installation](../../src/Finance.Android/Capture/CaptureState.cs#L9) | `public static string Installation => Prefs.GetString("instalacao_" + Person, "")!;` |
+| [Sources](../../src/Finance.Android/Capture/CaptureState.cs#L10) | `public static string Sources => Prefs.GetString("origens_" + Person, "")!;` |
+| [IsActive](../../src/Finance.Android/Capture/CaptureState.cs#L11) | `public static bool IsActive => Prefs.GetBoolean("ativa", false);` |
+| [Error](../../src/Finance.Android/Capture/CaptureState.cs#L12) | `public static string Error { get => Prefs.GetString("erro", "")!; set => Prefs.Edit()!.PutString("erro", value)!.Commit(); }` |
+| [IsAllowed](../../src/Finance.Android/Capture/CaptureState.cs#L13) | `public static bool IsAllowed { get { var component = new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(FinanceNotificationListener))); if (OperatingSystem.IsAndroidVersionAtLeast(27)) return ((Notificatio… (ver código)` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
 **Estado interno / constantes:**
 
-- `public static readonly IReadOnlyDictionary<string, string> Pacotes = new Dictionary<string, string> { ["nubank"] = "com.nu.production", ["itau"] = "com.itau", ["bradesco"] = "com.bradesco" };`
+- `public static readonly IReadOnlyDictionary<string, string> Packages = new Dictionary<string, string> { ["nubank"] = "com.nu.production", ["itau"] = "com.itau", ["bradesco"] = "com.bradesco" };`
 
-#### [EstadoCaptura.Identificar](../../src/Finance.Android/Captura/EstadoCaptura.cs#L24)
+#### [CaptureState.Identify](../../src/Finance.Android/Capture/CaptureState.cs#L24)
 
 Associa a captura à pessoa e cria o identificador de instalação local quando necessário; troca de pessoa pausa a captura.
 
-Assinatura: `public static void Identificar(string pessoa)`.
+Assinatura: `public static void Identify(string person)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Pausar`, `Prefs.Edit()!.PutString`, `Prefs.Edit`, `string.IsNullOrEmpty`, `Prefs.GetString`, `editor.PutString`, `Guid.NewGuid().ToString`, `Guid.NewGuid`, `editor.Commit`.
+Operações/dependências chamadas: `Pause`, `Prefs.Edit()!.PutString`, `Prefs.Edit`, `string.IsNullOrEmpty`, `Prefs.GetString`, `editor.PutString`, `Guid.NewGuid().ToString`, `Guid.NewGuid`, `editor.Commit`.
 
-#### [EstadoCaptura.Autorizar](../../src/Finance.Android/Captura/EstadoCaptura.cs#L31)
+#### [CaptureState.Authorize](../../src/Finance.Android/Capture/CaptureState.cs#L31)
 
 Persiste as origens escolhidas e ativa a captura local.
 
-Assinatura: `public static void Autorizar(string[] origens)`.
+Assinatura: `public static void Authorize(string[] sources)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Prefs.Edit()!.PutString("origens_" + Pessoa, string.Join(",", origens))!.PutBoolean("ativa", true)!.Commit`, `Prefs.Edit()!.PutString("origens_" + Pessoa, string.Join(",", origens))!.PutBoolean`, `Prefs.Edit()!.PutString`, `Prefs.Edit`, `string.Join`.
+Operações/dependências chamadas: `Prefs.Edit()!.PutString("origens_" + Person, string.Join(",", sources))!.PutBoolean("ativa", true)!.Commit`, `Prefs.Edit()!.PutString("origens_" + Person, string.Join(",", sources))!.PutBoolean`, `Prefs.Edit()!.PutString`, `Prefs.Edit`, `string.Join`.
 
-#### [EstadoCaptura.Pausar](../../src/Finance.Android/Captura/EstadoCaptura.cs#L32)
+#### [CaptureState.Pause](../../src/Finance.Android/Capture/CaptureState.cs#L32)
 
 Desativa a captura em preferências sem apagar o histórico remoto.
 
-Assinatura: `public static void Pausar()`.
+Assinatura: `public static void Pause()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
 Operações/dependências chamadas: `Prefs.Edit()!.PutBoolean("ativa", false)!.Commit`, `Prefs.Edit()!.PutBoolean`, `Prefs.Edit`.
 
-#### [EstadoCaptura.PodeCapturar](../../src/Finance.Android/Captura/EstadoCaptura.cs#L33)
+#### [CaptureState.CanCapture](../../src/Finance.Android/Capture/CaptureState.cs#L33)
 
 Verifica se há autorização, pessoa, permissão Android e sessão para capturar.
 
-Assinatura: `public static bool PodeCapturar()`.
+Assinatura: `public static bool CanCapture()`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
@@ -120,7 +120,7 @@ Operações/dependências chamadas: `string.IsNullOrEmpty`.
 <a id="arquivo-3"></a>
 ## FinanceNotificationListener.cs
 
-Arquivo: [src/Finance.Android/Captura/FinanceNotificationListener.cs](../../src/Finance.Android/Captura/FinanceNotificationListener.cs)
+Arquivo: [src/Finance.Android/Capture/FinanceNotificationListener.cs](../../src/Finance.Android/Capture/FinanceNotificationListener.cs)
 
 Recebe callbacks do Android para notificações; filtra a captura autorizada e encaminha ocorrências à fila.
 
@@ -130,9 +130,9 @@ Herda/implementa: `: NotificationListenerService`.
 
 **Estado interno / constantes:**
 
-- `private bool conectado;`
+- `private bool connected;`
 
-#### [FinanceNotificationListener.OnListenerConnected](../../src/Finance.Android/Captura/FinanceNotificationListener.cs#L11)
+#### [FinanceNotificationListener.OnListenerConnected](../../src/Finance.Android/Capture/FinanceNotificationListener.cs#L11)
 
 Reage à conexão do listener nativo para atualizar o estado de captura.
 
@@ -142,7 +142,7 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 
 Operações/dependências chamadas: `base.OnListenerConnected`.
 
-#### [FinanceNotificationListener.OnListenerDisconnected](../../src/Finance.Android/Captura/FinanceNotificationListener.cs#L12)
+#### [FinanceNotificationListener.OnListenerDisconnected](../../src/Finance.Android/Capture/FinanceNotificationListener.cs#L12)
 
 Reage à desconexão do listener nativo.
 
@@ -150,9 +150,9 @@ Assinatura: `public override void OnListenerDisconnected()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `EstadoCaptura.Pausar`, `base.OnListenerDisconnected`.
+Operações/dependências chamadas: `CaptureState.Pause`, `base.OnListenerDisconnected`.
 
-#### [FinanceNotificationListener.OnNotificationPosted](../../src/Finance.Android/Captura/FinanceNotificationListener.cs#L13)
+#### [FinanceNotificationListener.OnNotificationPosted](../../src/Finance.Android/Capture/FinanceNotificationListener.cs#L13)
 
 Recebe a notificação publicada/atualizada e decide se deve colocá-la na fila.
 
@@ -160,9 +160,9 @@ Assinatura: `public override void OnNotificationPosted(StatusBarNotification? sb
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `EstadoCaptura.PodeCapturar`, `EstadoCaptura.Pacotes.FirstOrDefault`, `EstadoCaptura.Origens.Split(',').Contains`, `EstadoCaptura.Origens.Split`, `.GetCharSequence`, `.ToString`, `(titulo + " " + texto).ToLowerInvariant`, `normal.Contains`, `fila.Receber`, `Sincronizacao.EnvioJobService.Agendar`.
+Operações/dependências chamadas: `CaptureState.CanCapture`, `CaptureState.Packages.FirstOrDefault`, `CaptureState.Sources.Split(',').Contains`, `CaptureState.Sources.Split`, `.GetCharSequence`, `.ToString`, `(title + " " + text).ToLowerInvariant`, `normal.Contains`, `queue.Receive`, `Sync.UploadJobService.Schedule`.
 
-#### [FinanceNotificationListener.OnNotificationRemoved](../../src/Finance.Android/Captura/FinanceNotificationListener.cs#L29)
+#### [FinanceNotificationListener.OnNotificationRemoved](../../src/Finance.Android/Capture/FinanceNotificationListener.cs#L29)
 
 Trata a remoção da ocorrência da notificação no Android.
 
@@ -170,7 +170,7 @@ Assinatura: `public override void OnNotificationRemoved(StatusBarNotification? s
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `EstadoCaptura.PodeCapturar`, `EstadoCaptura.Pacotes.Values.Contains`, `fila.RemoverOcorrencia`.
+Operações/dependências chamadas: `CaptureState.CanCapture`, `CaptureState.Packages.Values.Contains`, `queue.RemoveOccurrence`.
 
 
 <a id="arquivo-4"></a>
@@ -182,39 +182,39 @@ Ponto de entrada Android; encaminha a pessoa para a tela apropriada.
 
 ### `MainActivity` — classe
 
-Herda/implementa: `: Telas.AcessoActivity`.
+Herda/implementa: `: Screens.LoginActivity`.
 
 #### [MainActivity.OnCreate](../../src/Finance.Android/MainActivity.cs#L5)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `Abrir<Telas.DashboardActivity>`, `Finish`.
+Operações/dependências chamadas: `base.OnCreate`, `Open<Screens.DashboardActivity>`, `Finish`.
 
 
 <a id="arquivo-5"></a>
-## FilaSqlite.cs
+## SqliteQueue.cs
 
-Arquivo: [src/Finance.Android/Persistencia/FilaSqlite.cs](../../src/Finance.Android/Persistencia/FilaSqlite.cs)
+Arquivo: [src/Finance.Android/Persistence/SqliteQueue.cs](../../src/Finance.Android/Persistence/SqliteQueue.cs)
 
 Banco SQLite no aparelho para guardar e reenviar observações; separa ocorrências, fila e reconhecimento de entrega.
 
-### `FilaSqlite` — classe
+### `SqliteQueue` — classe
 
 Herda/implementa: `: SQLiteOpenHelper`.
 
-#### [FilaSqlite.FilaSqlite](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L12)
+#### [SqliteQueue.SqliteQueue](../../src/Finance.Android/Persistence/SqliteQueue.cs#L12)
 
 Constrói o objeto e estabelece seu estado inicial. Verifique validações e dependências abaixo; construtor não retorna um valor separado do objeto criado.
 
-Assinatura: `public FilaSqlite()`.
+Assinatura: `public SqliteQueue()`.
 
-#### [FilaSqlite.OnCreate](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L13)
+#### [SqliteQueue.OnCreate](../../src/Finance.Android/Persistence/SqliteQueue.cs#L13)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `public override void OnCreate(SQLiteDatabase? db)`.
 
@@ -222,7 +222,7 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 
 Operações/dependências chamadas: `db!.ExecSQL`.
 
-#### [FilaSqlite.OnUpgrade](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L14)
+#### [SqliteQueue.OnUpgrade](../../src/Finance.Android/Persistence/SqliteQueue.cs#L14)
 
 Define o tratamento da mudança de versão do banco SQLite.
 
@@ -230,61 +230,61 @@ Assinatura: `public override void OnUpgrade(SQLiteDatabase? db, int oldVersion, 
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-#### [FilaSqlite.Receber](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L15)
+#### [SqliteQueue.Receive](../../src/Finance.Android/Persistence/SqliteQueue.cs#L15)
 
 Processa uma ocorrência recebida e sua identidade; no armazenamento, adiciona o envelope à fila protegida.
 
-Assinatura: `public void Receber(string banco, string pacote, string chave, long post, string titulo, string texto)`.
+Assinatura: `public void Receive(string bank, string package, string key, long post, string title, string text)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `EstadoCaptura.PodeCapturar`, `Convert.ToHexString`, `SHA256.HashData`, `Encoding.UTF8.GetBytes`, `db.BeginTransaction`, `db.RawQuery`, `c.MoveToFirst`, `Guid.Parse`, `c.GetString`, `c.GetLong`, `DateTimeOffset.Parse`, `c.GetInt`, `c.IsNull`, `IdentidadeObservacao.Receber` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `CaptureState.CanCapture`, `Convert.ToHexString`, `SHA256.HashData`, `Encoding.UTF8.GetBytes`, `db.BeginTransaction`, `db.RawQuery`, `c.MoveToFirst`, `Guid.Parse`, `c.GetString`, `c.GetLong`, `DateTimeOffset.Parse`, `c.GetInt`, `c.IsNull`, `NotificationIdentity.Receive` (lista parcial; o link mostra o corpo completo).
 
-#### [FilaSqlite.Contar](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L38)
+#### [SqliteQueue.CountPending](../../src/Finance.Android/Persistence/SqliteQueue.cs#L38)
 
 Conta itens pendentes da pessoa na fila local.
 
-Assinatura: `public int Contar(string pessoa)`.
+Assinatura: `public int CountPending(string person)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
 Operações/dependências chamadas: `ReadableDatabase!.RawQuery`, `c.MoveToFirst`, `c.GetInt`.
 
-#### [FilaSqlite.RemoverOcorrencia](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L42)
+#### [SqliteQueue.RemoveOccurrence](../../src/Finance.Android/Persistence/SqliteQueue.cs#L42)
 
 Remove o vínculo local da ocorrência para distinguir uma futura notificação nova.
 
-Assinatura: `public void RemoverOcorrencia(string chave)`.
+Assinatura: `public void RemoveOccurrence(string key)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
 Operações/dependências chamadas: `v.Put`, `WritableDatabase!.Update`.
 
-#### [FilaSqlite.Proximo](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L44)
+#### [SqliteQueue.Next](../../src/Finance.Android/Persistence/SqliteQueue.cs#L44)
 
 Obtém o próximo item da fila elegível para a pessoa informada.
 
-Assinatura: `public (string Id, JsonElement Payload)? Proximo(string pessoa)`.
+Assinatura: `public (string Id, JsonElement Payload)? Next(string person)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `ReadableDatabase!.RawQuery`, `c.MoveToFirst`, `Encoding.UTF8.GetString`, `Cofre.Abrir`, `Convert.FromBase64String`, `c.GetString`, `JsonSerializer.Deserialize<JsonElement>`.
+Operações/dependências chamadas: `ReadableDatabase!.RawQuery`, `c.MoveToFirst`, `Encoding.UTF8.GetString`, `Vault.Open`, `Convert.FromBase64String`, `c.GetString`, `NotificationEnvelope.WithCurrentNames`, `JsonSerializer.Deserialize<JsonElement>`.
 
-#### [FilaSqlite.Reconhecer](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L51)
+#### [SqliteQueue.Acknowledge](../../src/Finance.Android/Persistence/SqliteQueue.cs#L52)
 
 Registra/remove o item confirmado pelo servidor para não reenviá-lo como pendente.
 
-Assinatura: `public void Reconhecer(string pessoa, string id)`.
+Assinatura: `public void Acknowledge(string person, string id)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
 Operações/dependências chamadas: `v.PutNull`, `v.Put`, `WritableDatabase!.Update`.
 
-#### [FilaSqlite.Descartar](../../src/Finance.Android/Persistencia/FilaSqlite.cs#L56)
+#### [SqliteQueue.Discard](../../src/Finance.Android/Persistence/SqliteQueue.cs#L57)
 
 Descarta o item/observação solicitado segundo o escopo e validações do componente.
 
-Assinatura: `public void Descartar(string pessoa)`.
+Assinatura: `public void Discard(string person)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
@@ -294,7 +294,7 @@ Operações/dependências chamadas: `v.PutNull`, `v.Put`, `WritableDatabase!.Upd
 <a id="arquivo-6"></a>
 ## DisplayPreferencesStore.cs
 
-Arquivo: [src/Finance.Android/Preferencias/DisplayPreferencesStore.cs](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs)
+Arquivo: [src/Finance.Android/Preferences/DisplayPreferencesStore.cs](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs)
 
 Preferências visuais por pessoa: ocultação de valores, tema e última seção.
 
@@ -304,21 +304,21 @@ Preferências visuais por pessoa: ocultação de valores, tema e última seção
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [OcultarValores](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs#L20) | `public bool OcultarValores => _preferences.GetBoolean(ChaveOcultarValores, false);` |
-| [Tema](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs#L21) | `public string Tema => _preferences.GetString(ChaveTema, "escuro") ?? "escuro";` |
-| [UltimaSecao](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs#L22) | `public string UltimaSecao => _preferences.GetString(ChaveUltimaSecao, "overview") ?? "overview";` |
+| [HideValues](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs#L20) | `public bool HideValues => _preferences.GetBoolean(HideValuesKey, false);` |
+| [Theme](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs#L21) | `public string Theme => _preferences.GetString(ThemeKey, "escuro") ?? "escuro";` |
+| [LastSection](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs#L22) | `public string LastSection => _preferences.GetString(LastSectionKey, "overview") ?? "overview";` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
 **Estado interno / constantes:**
 
-- `private const string NomeArquivo = "winnie_display_preferences";`
-- `private const string ChaveOcultarValores = "ocultarValores";`
-- `private const string ChaveTema = "tema";`
-- `private const string ChaveUltimaSecao = "ultimaSecao";`
+- `private const string FileName = "winnie_display_preferences";`
+- `private const string HideValuesKey = "ocultarValores";`
+- `private const string ThemeKey = "tema";`
+- `private const string LastSectionKey = "ultimaSecao";`
 - `private readonly ISharedPreferences _preferences;`
 
-#### [DisplayPreferencesStore.DisplayPreferencesStore](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs#L14)
+#### [DisplayPreferencesStore.DisplayPreferencesStore](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs#L14)
 
 Constrói o objeto e estabelece seu estado inicial. Verifique validações e dependências abaixo; construtor não retorna um valor separado do objeto criado.
 
@@ -326,45 +326,45 @@ Assinatura: `public DisplayPreferencesStore(Context context)`.
 
 Operações/dependências chamadas: `context.GetSharedPreferences`.
 
-#### [DisplayPreferencesStore.SalvarOcultarValores](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs#L24)
+#### [DisplayPreferencesStore.SaveHideValues](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs#L24)
 
 Persiste a escolha de esconder valores monetários na interface.
 
-Assinatura: `public void SalvarOcultarValores(bool valor)`.
+Assinatura: `public void SaveHideValues(bool amount)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
 Operações/dependências chamadas: `_preferences.Edit`, `.PutBoolean`, `.Apply`.
 
-#### [DisplayPreferencesStore.SalvarTema](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs#L27)
+#### [DisplayPreferencesStore.SaveTheme](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs#L27)
 
 Persiste a preferência de tema.
 
-Assinatura: `public void SalvarTema(string tema)`.
+Assinatura: `public void SaveTheme(string theme)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
 Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `nameof`, `_preferences.Edit`, `.PutString`, `.Apply`.
 
-Rejeições explícitas no corpo: `throw new ArgumentException("O tema deve ser informado.", nameof(tema));`.
+Rejeições explícitas no corpo: `throw new ArgumentException("O tema deve ser informado.", nameof(theme));`.
 
-#### [DisplayPreferencesStore.SalvarUltimaSecao](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs#L34)
+#### [DisplayPreferencesStore.SaveLastSection](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs#L34)
 
 Persiste qual seção foi escolhida por último.
 
-Assinatura: `public void SalvarUltimaSecao(string secao)`.
+Assinatura: `public void SaveLastSection(string section)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
 Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `nameof`, `_preferences.Edit`, `.PutString`, `.Apply`.
 
-Rejeições explícitas no corpo: `throw new ArgumentException("A seção deve ser informada.", nameof(secao));`.
+Rejeições explícitas no corpo: `throw new ArgumentException("A seção deve ser informada.", nameof(section));`.
 
-#### [DisplayPreferencesStore.Limpar](../../src/Finance.Android/Preferencias/DisplayPreferencesStore.cs#L41)
+#### [DisplayPreferencesStore.Clear](../../src/Finance.Android/Preferences/DisplayPreferencesStore.cs#L41)
 
 Remove o estado armazenado sob responsabilidade deste componente, por exemplo tokens ou preferências da pessoa.
 
-Assinatura: `public void Limpar()`.
+Assinatura: `public void Clear()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
@@ -372,335 +372,179 @@ Operações/dependências chamadas: `_preferences.Edit`, `.Clear`, `.Apply`.
 
 
 <a id="arquivo-7"></a>
-## CredenciaisProtegidas.cs
+## CategoryAnalysisActivity.cs
 
-Arquivo: [src/Finance.Android/Seguranca/CredenciaisProtegidas.cs](../../src/Finance.Android/Seguranca/CredenciaisProtegidas.cs)
+Arquivo: [src/Finance.Android/Screens/CategoryAnalysisActivity.cs](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs)
 
-Armazena tokens protegidos no Android. Cofre usa Android Keystore e criptografia para proteger/abrir o conteúdo.
+Tela de análise de despesas por categoria: escolhe período, fonte (contas/cartões/conta específica) e moeda; consome /history/category-summary.
 
-### `CredenciaisProtegidas` — classe
+### `CategoryAnalysisActivity` — classe
 
-Herda/implementa: `: ICredenciais`.
-
-**Construtor primário / dados posicionais:** `CredenciaisProtegidas(Context context)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+Herda/implementa: `: ScreenBase`.
 
 **Estado interno / constantes:**
 
-- `private readonly string arquivo = Path.Combine(context.FilesDir!.AbsolutePath, "sessao.cifrada");`
-
-#### [CredenciaisProtegidas.Ler](../../src/Finance.Android/Seguranca/CredenciaisProtegidas.cs#L13)
-
-Lê e interpreta os dados do contrato/componente; parâmetros e chamadas abaixo mostram a fonte exata.
-
-Assinatura: `public Tokens? Ler()`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `File.Exists`, `JsonSerializer.Deserialize<Tokens>`, `Encoding.UTF8.GetString`, `Cofre.Abrir`, `File.ReadAllBytes`.
-
-Rejeições explícitas no corpo: `throw new InvalidOperationException("Credenciais locais indisponiveis. Encerre a sessao local e entre novamente.");`.
-
-#### [CredenciaisProtegidas.Salvar](../../src/Finance.Android/Seguranca/CredenciaisProtegidas.cs#L20)
-
-Persiste os dados sob responsabilidade deste componente; em RevisaoService também traduz conflitos de concorrência.
-
-Assinatura: `public void Salvar(Tokens tokens)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `Cofre.Cifrar`, `Encoding.UTF8.GetBytes`, `JsonSerializer.Serialize`, `File.WriteAllBytes`, `File.Move`.
-
-#### [CredenciaisProtegidas.Limpar](../../src/Finance.Android/Seguranca/CredenciaisProtegidas.cs#L25)
-
-Remove o estado armazenado sob responsabilidade deste componente, por exemplo tokens ou preferências da pessoa.
-
-Assinatura: `public void Limpar()`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `File.Exists`, `File.Delete`.
-
-### `Cofre` — classe
-
-**Estado interno / constantes:**
-
-- `private static readonly object gate = new();`
-
-#### [Cofre.Chave](../../src/Finance.Android/Seguranca/CredenciaisProtegidas.cs#L30)
-
-Obtém/cria a chave de proteção no Android Keystore.
-
-Assinatura: `private static IKey Chave(string alias, bool criar)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `KeyStore.GetInstance`, `store.Load`, `store.ContainsAlias`, `KeyGenerator.GetInstance`, `generator.Init`, `new KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt \| KeyStorePurpose.Decrypt) .SetBlockModes(KeyProperties.BlockModeGcm).SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone).Build`, `new KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt \| KeyStorePurpose.Decrypt) .SetBlockModes(KeyProperties.BlockModeGcm).SetEncryptionPaddings`, `new KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt \| KeyStorePurpose.Decrypt) .SetBlockModes`, `generator.GenerateKey`, `store.GetKey`.
-
-Rejeições explícitas no corpo: `throw new InvalidOperationException("Chave local perdida. Nao e possivel abrir os dados.");`.
-
-#### [Cofre.Cifrar](../../src/Finance.Android/Seguranca/CredenciaisProtegidas.cs#L43)
-
-Criptografa o texto antes de armazená-lo no aparelho.
-
-Assinatura: `public static byte[] Cifrar(byte[] texto, string alias)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Cipher.GetInstance`, `cipher.Init`, `Chave`, `cipher.GetIV()!.Concat(cipher.DoFinal(texto)!).ToArray`, `cipher.GetIV()!.Concat`, `cipher.GetIV`, `cipher.DoFinal`.
-
-#### [Cofre.Abrir](../../src/Finance.Android/Seguranca/CredenciaisProtegidas.cs#L52)
-
-Recupera o conteúdo protegido; em TelaBase é a navegação genérica para outra Activity.
-
-Assinatura: `public static byte[] Abrir(byte[] dados, string alias)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Cipher.GetInstance`, `cipher.Init`, `Chave`, `cipher.DoFinal`.
-
-Rejeições explícitas no corpo: `throw new ArgumentException("Conteudo cifrado invalido.");`.
-
-
-<a id="arquivo-8"></a>
-## EnvioJobService.cs
-
-Arquivo: [src/Finance.Android/Sincronizacao/EnvioJobService.cs](../../src/Finance.Android/Sincronizacao/EnvioJobService.cs)
-
-Trabalho Android que envia a fila de notificações, respeita sessão, retentativas e respostas HTTP.
-
-### `EnvioJobService` — classe
-
-Herda/implementa: `: JobService`.
-
-**Estado interno / constantes:**
-
-- `private static readonly SemaphoreSlim gate = new(1, 1);`
-
-#### [EnvioJobService.Agendar](../../src/Finance.Android/Sincronizacao/EnvioJobService.cs#L10)
-
-Solicita ao JobScheduler uma tentativa futura de envio com rede e atraso mínimo.
-
-Assinatura: `public static void Agendar(long atraso = 30000)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `Application.Context.GetSystemService`, `new JobInfo.Builder(6006, new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(EnvioJobService)))) .SetRequiredNetworkType(NetworkType.Any)!.SetMinimumLatency(atraso)!.SetPersisted(true)!.Build`, `new JobInfo.Builder(6006, new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(EnvioJobService)))) .SetRequiredNetworkType(NetworkType.Any)!.SetMinimumLatency(atraso)!.SetPersisted`, `new JobInfo.Builder(6006, new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(EnvioJobService)))) .SetRequiredNetworkType(NetworkType.Any)!.SetMinimumLatency`, `new JobInfo.Builder(6006, new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(EnvioJobService)))) .SetRequiredNetworkType`, `Java.Lang.Class.FromType`, `scheduler.Schedule`.
-
-#### [EnvioJobService.OnStartJob](../../src/Finance.Android/Sincronizacao/EnvioJobService.cs#L17)
-
-Inicia envio em segundo plano e informa ao Android a conclusão/reagendamento.
-
-Assinatura: `public override bool OnStartJob(JobParameters? args)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Task.Run`, `Enviar`, `JobFinished`, `EstadoCaptura.PodeCapturar`, `Agendar`, `ProximoAtraso`.
-
-#### [EnvioJobService.ProximoAtraso](../../src/Finance.Android/Sincronizacao/EnvioJobService.cs#L21)
-
-Calcula espera crescente entre retentativas com limite máximo.
-
-Assinatura: `private static long ProximoAtraso()`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Application.Context.GetSharedPreferences`, `Math.Min`, `p.GetInt`, `p.Edit()!.PutInt("tentativa", attempt)!.Commit`, `p.Edit()!.PutInt`, `p.Edit`.
-
-#### [EnvioJobService.OnStopJob](../../src/Finance.Android/Sincronizacao/EnvioJobService.cs#L28)
-
-Informa ao Android como tratar a interrupção do trabalho.
-
-Assinatura: `public override bool OnStopJob(JobParameters? args)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-#### [EnvioJobService.Enviar](../../src/Finance.Android/Sincronizacao/EnvioJobService.cs#L29)
-
-Envia os dados pelo transporte deste componente: HTTP no cliente móvel, SMTP no EmailSender ou fila no JobService.
-
-Assinatura: `public static async Task<bool> Enviar()`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `gate.WaitAsync`, `EstadoCaptura.PodeCapturar`, `AppServices.Api.Enviar`, `perfil.Dados.GetProperty("id").GetString`, `perfil.Dados.GetProperty`, `EstadoCaptura.Pausar`, `fila.Proximo`, `Application.Context.GetSharedPreferences("envio", FileCreationMode.Private)!.Edit()!.PutInt("tentativa", 0)!.Commit`, `Application.Context.GetSharedPreferences("envio", FileCreationMode.Private)!.Edit()!.PutInt`, `Application.Context.GetSharedPreferences("envio", FileCreationMode.Private)!.Edit`, `Application.Context.GetSharedPreferences`, `fila.Reconhecer`, `Agendar`, `Math.Max` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-9"></a>
-## AcessoActivity.cs
-
-Arquivo: [src/Finance.Android/Telas/AcessoActivity.cs](../../src/Finance.Android/Telas/AcessoActivity.cs)
-
-Tela de login, com navegação para cadastro e recuperação.
-
-### `AcessoActivity` — classe
-
-Herda/implementa: `: TelaBase`.
-
-#### [AcessoActivity.OnCreate](../../src/Finance.Android/Telas/AcessoActivity.cs#L6)
-
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+- `private readonly List<(string Id, string Name, string Type)> _allAccounts = [];`
+- `private string _source = "accounts";`
+- `private DateOnly? _startDate, _endDate;`
+- `private Spinner? _account;`
+- `private TextView? _period;`
+- `private int _resultsStart;`
+
+#### [CategoryAnalysisActivity.OnCreate](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs#L19)
+
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `Montar`, `CampoEmail`, `Campo`, `Botao`, `Obrigatorio`, `Captura.EstadoCaptura.Pausar`, `AppServices.Api.Entrar`, `email.Text!.Trim`, `Abrir<DashboardActivity>`, `Finish`, `Abrir<CadastroActivity>`, `Abrir<RecuperacaoActivity>`, `Texto`.
+Operações/dependências chamadas: `base.OnCreate`, `SetUpScreen`, `Start`.
 
+#### [CategoryAnalysisActivity.Start](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs#L26)
 
-<a id="arquivo-10"></a>
-## AnaliseCategoriasActivity.cs
+Carrega as opções da tela (filtros, contas) e a primeira consulta, mostrando falhas no status.
 
-Arquivo: [src/Finance.Android/Telas/AnaliseCategoriasActivity.cs](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs)
-
-Tela de análise de despesas por categoria: escolhe período, fonte (contas/cartões/conta específica) e moeda; consome /historico/resumo-categorias.
-
-### `AnaliseCategoriasActivity` — classe
-
-Herda/implementa: `: TelaBase`.
-
-**Estado interno / constantes:**
-
-- `private readonly List<(string Id, string Nome, string Tipo)> _todasAsContas = [];`
-- `private string _fonte = "contas";`
-- `private DateOnly? _dataInicial, _dataFinal;`
-- `private Spinner? _conta;`
-- `private TextView? _periodo;`
-- `private int _inicioResultados;`
-
-#### [AnaliseCategoriasActivity.OnCreate](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs#L18)
-
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
-
-Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `base.OnCreate`, `Montar`, `Iniciar`.
-
-#### [AnaliseCategoriasActivity.Iniciar](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs#L25)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private async Task Iniciar()`.
+Assinatura: `private async Task Start()`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `_todasAsContas.Clear`, `dados.GetProperty("contas").EnumerateArray`, `dados.GetProperty`, `_todasAsContas.Add`, `item.GetProperty("id").GetString`, `item.GetProperty`, `item.GetProperty("nome").GetString`, `item.GetProperty("tipo").GetString`, `MontarTela`, `Recarregar`, `Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para`.
+Operações/dependências chamadas: `AppServices.Api.Send`, `_allAccounts.Clear`, `data.GetProperty("accounts").EnumerateArray`, `data.GetProperty`, `_allAccounts.Add`, `item.GetProperty("id").GetString`, `item.GetProperty`, `item.GetProperty("name").GetString`, `item.GetProperty("type").GetString`, `BuildScreen`, `Reload`, `Finance.Mobile.Core.Presentation.FailureMessage.Of`.
 
-#### [AnaliseCategoriasActivity.MontarTela](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs#L43)
+#### [CategoryAnalysisActivity.BuildScreen](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs#L44)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Monta os controles da tela de análise (período, fonte, moeda).
 
-Assinatura: `private void MontarTela()`.
+Assinatura: `private void BuildScreen()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Montar`, `Botao`, `MontarTela`, `Recarregar`, `Secao`, `DateOnly.FromDateTime`, `_dataFinal.Value.AddDays`, `AtualizarPeriodo`, `Texto`, `DescreverPeriodo`, `EscolherData`, `ContasDaFonte().ToArray`, `ContasDaFonte`, `Selecao` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `SetUpScreen`, `AddButton`, `BuildScreen`, `Reload`, `AddSection`, `DateOnly.FromDateTime`, `_endDate.Value.AddDays`, `UpdatePeriod`, `AddText`, `DescribePeriod`, `PickDate`, `SourceAccounts().ToArray`, `SourceAccounts`, `AddSelect` (lista parcial; o link mostra o corpo completo).
 
-#### [AnaliseCategoriasActivity.ContasDaFonte](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs#L76)
+#### [CategoryAnalysisActivity.SourceAccounts](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs#L77)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Contas da fonte escolhida: cartões (CREDIT) ou contas bancárias (BANK).
 
-Assinatura: `private IEnumerable<(string Id, string Nome, string Tipo)> ContasDaFonte()`.
+Assinatura: `private IEnumerable<(string Id, string Name, string Type)> SourceAccounts()`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `_todasAsContas.Where`, `string.Equals`.
+Operações/dependências chamadas: `_allAccounts.Where`, `string.Equals`.
 
-#### [AnaliseCategoriasActivity.EscolherData](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs#L80)
+#### [CategoryAnalysisActivity.PickDate](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs#L81)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Abre o seletor de data do Android e guarda a data escolhida.
 
-Assinatura: `private Task EscolherData(bool inicial)`.
+Assinatura: `private Task PickDate(bool isStart)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `DateOnly.FromDateTime`, `new DatePickerDialog(this, async (_, args) => { var escolhida = new DateOnly(args.Year, args.Month + 1, args.DayOfMonth); if (inicial) _dataInicial = escolhida; else _dataFinal = escolhida; AtualizarPeriodo(); await Recarregar(); }, referencia.Year, referencia.Month - 1, referencia.Day).Show`, `AtualizarPeriodo`, `Recarregar`.
+Operações/dependências chamadas: `DateOnly.FromDateTime`, `new DatePickerDialog(this, async (_, args) => { var chosen = new DateOnly(args.Year, args.Month + 1, args.DayOfMonth); if (isStart) _startDate = chosen; else _endDate = chosen; UpdatePeriod(); await Reload(); }, reference.Year, reference.Month - 1, reference.Day).Show`, `UpdatePeriod`, `Reload`.
 
-#### [AnaliseCategoriasActivity.AtualizarPeriodo](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs#L94)
+#### [CategoryAnalysisActivity.UpdatePeriod](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs#L95)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Atualiza o texto do período escolhido na tela.
 
-Assinatura: `private void AtualizarPeriodo()`.
+Assinatura: `private void UpdatePeriod()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `DescreverPeriodo`.
+Operações/dependências chamadas: `DescribePeriod`.
 
-#### [AnaliseCategoriasActivity.DescreverPeriodo](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs#L99)
+#### [CategoryAnalysisActivity.DescribePeriod](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs#L100)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Texto do período ("últimos 30 dias" ou "início a hoje" com as datas escolhidas).
 
-Assinatura: `private string DescreverPeriodo()`.
+Assinatura: `private string DescribePeriod()`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
 Operações/dependências chamadas: `.ToString`.
 
-#### [AnaliseCategoriasActivity.Recarregar](../../src/Finance.Android/Telas/AnaliseCategoriasActivity.cs#L103)
+#### [CategoryAnalysisActivity.Reload](../../src/Finance.Android/Screens/CategoryAnalysisActivity.cs#L104)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Consulta de novo o resumo por categoria com os filtros atuais.
 
-Assinatura: `private async Task Recarregar()`.
+Assinatura: `private async Task Reload()`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `Conteudo.RemoveViewAt`, `parametros.Add`, `_dataInicial.Value.ToString`, `_dataFinal.Value.ToString`, `ContasDaFonte().ToArray`, `ContasDaFonte`, `AppServices.Api.Enviar`, `string.Join`, `dados.GetProperty("moeda").GetString`, `dados.GetProperty`, `dados.GetProperty("categorias").EnumerateArray`, `categoria.GetProperty("categoria").GetString`, `categoria.GetProperty`, `categoria.GetProperty("valor").GetDecimal` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `ContentLayout.RemoveViewAt`, `parameters.Add`, `_startDate.Value.ToString`, `_endDate.Value.ToString`, `SourceAccounts().ToArray`, `SourceAccounts`, `AppServices.Api.Send`, `string.Join`, `data.GetProperty("currency").GetString`, `data.GetProperty`, `data.GetProperty("categories").EnumerateArray`, `AssistantLabels.Category`, `category.GetProperty("category").GetString`, `category.GetProperty` (lista parcial; o link mostra o corpo completo).
 
 
-<a id="arquivo-11"></a>
-## CadastroActivity.cs
+<a id="arquivo-8"></a>
+## CategoryRulesActivity.cs
 
-Arquivo: [src/Finance.Android/Telas/CadastroActivity.cs](../../src/Finance.Android/Telas/CadastroActivity.cs)
+Arquivo: [src/Finance.Android/Screens/CategoryRulesActivity.cs](../../src/Finance.Android/Screens/CategoryRulesActivity.cs)
 
-Tela de criação do cadastro Winnie e reenvio de confirmação de email.
+Lista as regras de categoria aprendidas por estabelecimento; permite remover uma regra ou reaplicá-las às movimentações sem categoria.
 
-### `CadastroActivity` — classe
+### `CategoryRulesActivity` — classe
 
-Herda/implementa: `: TelaBase`.
+Herda/implementa: `: ScreenBase`.
 
-#### [CadastroActivity.OnCreate](../../src/Finance.Android/Telas/CadastroActivity.cs#L6)
+#### [CategoryRulesActivity.OnCreate](../../src/Finance.Android/Screens/CategoryRulesActivity.cs#L9)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `Montar`, `CampoEmail`, `Texto`, `Campo`, `Botao`, `Obrigatorio`, `AppServices.Api.Enviar`, `email.Text!.Trim`, `Finish`.
+Operações/dependências chamadas: `base.OnCreate`, `Load`.
+
+#### [CategoryRulesActivity.Load](../../src/Finance.Android/Screens/CategoryRulesActivity.cs#L10)
+
+Busca os dados usados pela tela e refaz sua apresentação; trata falhas conforme o corpo do método.
+
+Assinatura: `private async Task Load()`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `SetUpScreen`, `AddButton`, `AppServices.Api.Send`, `data.GetProperty("rules").EnumerateArray`, `data.GetProperty`, `rule.GetProperty("id").GetString`, `rule.GetProperty`, `rule.GetProperty("merchant").GetString`, `AssistantLabels.Category`, `rule.GetProperty("category").GetString`, `Load`.
+
+#### [CategoryRulesActivity.Reapply](../../src/Finance.Android/Screens/CategoryRulesActivity.cs#L21)
+
+Pede à API para reaplicar as regras às transações sem categoria e mostra quantas foram classificadas.
+
+Assinatura: `private async Task Reapply()`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `AppServices.Api.Send`, `r.GetProperty("applied").GetInt32`, `r.GetProperty`.
 
 
-<a id="arquivo-12"></a>
-## ConectarOpenFinanceActivity.cs
+<a id="arquivo-9"></a>
+## ConnectOpenFinanceActivity.cs
 
-Arquivo: [src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs)
+Arquivo: [src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs)
 
 Hospeda o widget Pluggy em WebView, recebe callbacks e envia o item conectado para validação na API.
 
-### `ConectarOpenFinanceActivity` — classe
+### `ConnectOpenFinanceActivity` — classe
 
 Herda/implementa: `: Activity`.
 
 **Estado interno / constantes:**
 
 - `private WebView? _webView;`
-- `private string? _itemIdEmProcessamento;`
+- `private string? _itemIdInProgress;`
 
-#### [ConectarOpenFinanceActivity.OnCreate](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L15)
+#### [ConnectOpenFinanceActivity.OnCreate](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L15)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override async void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `.SetFlags`, `SetContentView`, `Finance.Android.AppServices.Api.Enviar`, `response.Dados.GetProperty("accessToken").GetString`, `response.Dados.GetProperty`, `string.IsNullOrWhiteSpace`, `.SetAcceptCookie`, `.SetAcceptThirdPartyCookies`, `_webView.SetWebViewClient`, `_webView.SetWebChromeClient`, `_webView.AddJavascriptInterface`, `_webView.LoadDataWithBaseURL`, `CriarPagina`.
+Operações/dependências chamadas: `base.OnCreate`, `.SetFlags`, `SetContentView`, `Finance.Android.AppServices.Api.Send`, `response.Data.GetProperty("accessToken").GetString`, `response.Data.GetProperty`, `string.IsNullOrWhiteSpace`, `.SetAcceptCookie`, `.SetAcceptThirdPartyCookies`, `_webView.SetWebViewClient`, `_webView.SetWebChromeClient`, `_webView.AddJavascriptInterface`, `_webView.LoadDataWithBaseURL`, `CreatePage`.
 
 Rejeições explícitas no corpo: `throw new InvalidOperationException("A API não devolveu um Connect Token.");`.
 
 Estado atribuído diretamente: `Text`.
 
-#### [ConectarOpenFinanceActivity.OnDestroy](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L65)
+#### [ConnectOpenFinanceActivity.OnDestroy](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L65)
 
 Libera recursos da tela/WebView ao ser destruída pelo Android.
 
@@ -710,99 +554,99 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 
 Operações/dependências chamadas: `.Destroy`, `base.OnDestroy`.
 
-#### [ConectarOpenFinanceActivity.CriarPagina](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L72)
+#### [ConnectOpenFinanceActivity.CreatePage](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L72)
 
 Monta o HTML/JavaScript que hospeda o widget Pluggy dentro da WebView.
 
-Assinatura: `private string CriarPagina(string connectToken)`.
+Assinatura: `private string CreatePage(string connectToken)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
 Operações/dependências chamadas: `JsonSerializer.Serialize`.
 
-#### [ConectarOpenFinanceActivity.SalvarConexaoAsync](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L144)
+#### [ConnectOpenFinanceActivity.SaveConnectionAsync](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L144)
 
 Envia o item retornado pelo widget para o servidor verificar propriedade e registrar a conexão.
 
-Assinatura: `private async Task SalvarConexaoAsync(string itemId)`.
+Assinatura: `private async Task SaveConnectionAsync(string itemId)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `Log.Error`, `Log.Debug`, `Finance.Android.AppServices.Api.Enviar`, `RunOnUiThread`, `Toast.MakeText`, `.Show`, `Finish`, `exception.GetType`.
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `Log.Error`, `Log.Debug`, `Finance.Android.AppServices.Api.Send`, `RunOnUiThread`, `Toast.MakeText`, `.Show`, `Finish`, `exception.GetType`.
 
-#### [ConectarOpenFinanceActivity.InformarFalha](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L176)
+#### [ConnectOpenFinanceActivity.ReportFailure](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L176)
 
 Apresenta uma falha do fluxo de conexão ao usuário.
 
-Assinatura: `private void InformarFalha(string mensagem)`.
+Assinatura: `private void ReportFailure(string message)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
 Operações/dependências chamadas: `Log.Error`, `RunOnUiThread`, `Toast.MakeText`, `.Show`.
 
-#### [ConectarOpenFinanceActivity.TentarSalvarItem](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L182)
+#### [ConnectOpenFinanceActivity.TrySaveItem](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L182)
 
 Tenta recuperar e encaminhar o identificador de item produzido pelo widget.
 
-Assinatura: `private bool TentarSalvarItem(string itemId)`.
+Assinatura: `private bool TrySaveItem(string itemId)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `SalvarConexaoAsync`.
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `SaveConnectionAsync`.
 
-#### [ConectarOpenFinanceActivity.LerParametro](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L191)
+#### [ConnectOpenFinanceActivity.ReadParameter](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L191)
 
 Extrai um parâmetro de callback/URL usado no fluxo da WebView.
 
-Assinatura: `private static string? LerParametro(Uri uri, string nome)`.
+Assinatura: `private static string? ReadParameter(Uri uri, string name)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `uri.Query.TrimStart('?').Split`, `uri.Query.TrimStart`, `trecho.Split`, `string.Equals`, `Uri.UnescapeDataString`, `partes[1].Replace`.
+Operações/dependências chamadas: `uri.Query.TrimStart('?').Split`, `uri.Query.TrimStart`, `excerpt.Split`, `string.Equals`, `Uri.UnescapeDataString`, `parts[1].Replace`.
 
 ### `WidgetBridge` — classe
 
 Herda/implementa: `: Java.Lang.Object`.
 
-**Construtor primário / dados posicionais:** `WidgetBridge(ConectarOpenFinanceActivity activity)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `WidgetBridge(ConnectOpenFinanceActivity activity)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
-#### [WidgetBridge.ConexaoCriada](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L129)
+#### [WidgetBridge.ConnectionCreated](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L129)
 
 Callback JavaScript que informa o item conectado à Activity.
 
-Assinatura: `public async void ConexaoCriada(string itemId)`.
+Assinatura: `public async void ConnectionCreated(string itemId)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `activity.SalvarConexaoAsync`.
+Operações/dependências chamadas: `activity.SaveConnectionAsync`.
 
-#### [WidgetBridge.Fechado](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L134)
+#### [WidgetBridge.Closed](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L134)
 
 Callback de encerramento do widget.
 
-Assinatura: `public void Fechado()`.
+Assinatura: `public void Closed()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
 Operações/dependências chamadas: `activity.RunOnUiThread`.
 
-#### [WidgetBridge.Falha](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L139)
+#### [WidgetBridge.Failed](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L139)
 
 Callback que comunica erro do widget à tela.
 
-Assinatura: `public void Falha(string mensagem)`.
+Assinatura: `public void Failed(string message)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `activity.InformarFalha`.
+Operações/dependências chamadas: `activity.ReportFailure`.
 
 ### `WidgetWebViewClient` — classe
 
 Herda/implementa: `: WebViewClient`.
 
-**Construtor primário / dados posicionais:** `WidgetWebViewClient(ConectarOpenFinanceActivity activity)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `WidgetWebViewClient(ConnectOpenFinanceActivity activity)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
-#### [WidgetWebViewClient.OnPageStarted](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L204)
+#### [WidgetWebViewClient.OnPageStarted](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L204)
 
 Acompanha o início da navegação da WebView.
 
@@ -810,9 +654,9 @@ Assinatura: `public override void OnPageStarted(WebView? view, string? url, glob
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnPageStarted`, `Uri.TryCreate`, `callbackUri.AbsolutePath.Equals`, `LerParametro`, `string.IsNullOrWhiteSpace`, `Log.Debug`, `activity.TentarSalvarItem`.
+Operações/dependências chamadas: `base.OnPageStarted`, `Uri.TryCreate`, `callbackUri.AbsolutePath.Equals`, `ReadParameter`, `string.IsNullOrWhiteSpace`, `Log.Debug`, `activity.TrySaveItem`.
 
-#### [WidgetWebViewClient.ShouldOverrideUrlLoading](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L219)
+#### [WidgetWebViewClient.ShouldOverrideUrlLoading](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L219)
 
 Decide como tratar uma URL solicitada pela WebView, incluindo callbacks do fluxo.
 
@@ -820,19 +664,19 @@ Assinatura: `public override bool ShouldOverrideUrlLoading(WebView? view, IWebRe
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `.ToString`, `DetectarCallback`, `base.ShouldOverrideUrlLoading`.
+Operações/dependências chamadas: `.ToString`, `DetectCallback`, `base.ShouldOverrideUrlLoading`.
 
-#### [WidgetWebViewClient.DetectarCallback](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L227)
+#### [WidgetWebViewClient.DetectCallback](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L227)
 
 Reconhece informações de retorno na URL da navegação.
 
-Assinatura: `private void DetectarCallback(string url)`.
+Assinatura: `private void DetectCallback(string url)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Uri.TryCreate`, `callbackUri.AbsolutePath.Equals`, `LerParametro`, `string.IsNullOrWhiteSpace`, `activity.TentarSalvarItem`.
+Operações/dependências chamadas: `Uri.TryCreate`, `callbackUri.AbsolutePath.Equals`, `ReadParameter`, `string.IsNullOrWhiteSpace`, `activity.TrySaveItem`.
 
-#### [WidgetWebViewClient.OnReceivedError](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L237)
+#### [WidgetWebViewClient.OnReceivedError](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L237)
 
 Apresenta falha de carregamento da WebView.
 
@@ -842,7 +686,7 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 
 Operações/dependências chamadas: `base.OnReceivedError`, `Log.Error`, `activity.RunOnUiThread`, `Toast.MakeText`, `.Show`.
 
-#### [WidgetWebViewClient.OnPageFinished](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L252)
+#### [WidgetWebViewClient.OnPageFinished](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L252)
 
 Executa o acompanhamento necessário depois de carregar a página.
 
@@ -856,7 +700,7 @@ Operações/dependências chamadas: `base.OnPageFinished`, `Log.Debug`, `.Evalua
 
 Herda/implementa: `: WebChromeClient`.
 
-#### [WidgetChromeClient.OnConsoleMessage](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L264)
+#### [WidgetChromeClient.OnConsoleMessage](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L264)
 
 Trata mensagens de console do conteúdo web no componente Android.
 
@@ -870,7 +714,7 @@ Operações/dependências chamadas: `Log.Error`, `consoleMessage.Message`, `cons
 
 Herda/implementa: `: Java.Lang.Object, IValueCallback`.
 
-#### [JavascriptValueCallback.OnReceiveValue](../../src/Finance.Android/Telas/ConectarOpenFinanceActivity.cs#L275)
+#### [JavascriptValueCallback.OnReceiveValue](../../src/Finance.Android/Screens/ConnectOpenFinanceActivity.cs#L275)
 
 Recebe o resultado de execução JavaScript na WebView.
 
@@ -881,40 +725,40 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 Operações/dependências chamadas: `Log.Debug`.
 
 
-<a id="arquivo-13"></a>
+<a id="arquivo-10"></a>
 ## DashboardActivity.cs
 
-Arquivo: [src/Finance.Android/Telas/DashboardActivity.cs](../../src/Finance.Android/Telas/DashboardActivity.cs)
+Arquivo: [src/Finance.Android/Screens/DashboardActivity.cs](../../src/Finance.Android/Screens/DashboardActivity.cs)
 
 Tela principal: carrega/sincroniza dados, monta um snapshot, desenha saldos/cartões e oferece navegação.
 
 ### `DashboardActivity` — classe
 
-Herda/implementa: `: TelaBase`.
+Herda/implementa: `: ScreenBase`.
 
 **Estado interno / constantes:**
 
 - `private DashboardSnapshot? _snapshot;`
 - `private DisplayPreferencesStore? _preferences;`
 - `private readonly DashboardSyncService _syncService = new(AppServices.Api);`
-- `private readonly List<FonteFluxo> _fontesFluxo = [];`
-- `private Guid? _fonteFluxoSelecionada;`
-- `private string _modoFluxo = "contas";`
-- `private bool _sincronizando;`
-- `private int _indiceDados;`
-- `private bool _dashboardMontado;`
+- `private readonly List<FlowSource> _flowSources = [];`
+- `private Guid? _selectedFlowSource;`
+- `private string _flowMode = "accounts";`
+- `private bool _syncing;`
+- `private int _dataIndex;`
+- `private bool _dashboardBuilt;`
 
-#### [DashboardActivity.OnCreate](../../src/Finance.Android/Telas/DashboardActivity.cs#L24)
+#### [DashboardActivity.OnCreate](../../src/Finance.Android/Screens/DashboardActivity.cs#L24)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `Carregar`.
+Operações/dependências chamadas: `base.OnCreate`, `Load`.
 
-#### [DashboardActivity.OnResume](../../src/Finance.Android/Telas/DashboardActivity.cs#L31)
+#### [DashboardActivity.OnResume](../../src/Finance.Android/Screens/DashboardActivity.cs#L31)
 
 Atualiza o estado quando a tela volta ao primeiro plano; pode disparar uma nova carga.
 
@@ -922,274 +766,234 @@ Assinatura: `protected override void OnResume()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnResume`, `Carregar`.
+Operações/dependências chamadas: `base.OnResume`, `Load`.
 
-#### [DashboardActivity.Carregar](../../src/Finance.Android/Telas/DashboardActivity.cs#L38)
+#### [DashboardActivity.Load](../../src/Finance.Android/Screens/DashboardActivity.cs#L38)
 
 Busca os dados usados pela tela e refaz sua apresentação; trata falhas conforme o corpo do método.
 
-Assinatura: `private async Task Carregar(bool sincronizar = false)`.
+Assinatura: `private async Task Load(bool shouldSync = false)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `MontarDashboard`, `BotaoDashboard`, `Carregar`, `Abrir<ConectarOpenFinanceActivity>`, `Abrir<OpenFinanceActivity>`, `Abrir<RevisaoActivity>`, `Abrir<PerfilActivity>`, `acoesRapidas.AddView`, `Dp`, `Conteudo.AddView`, `acoes.AddView`, `_syncService.SynchronizeAsync`, `AppServices.Api.Enviar`, `_fontesFluxo.Clear` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `SetUpDashboard`, `DashboardButton`, `Load`, `Open<ConnectOpenFinanceActivity>`, `Open<OpenFinanceActivity>`, `Open<ReviewActivity>`, `Open<ProfileActivity>`, `quickActions.AddView`, `Dp`, `ContentLayout.AddView`, `actions.AddView`, `_syncService.SynchronizeAsync`, `AppServices.Api.Send`, `_flowSources.Clear` (lista parcial; o link mostra o corpo completo).
 
-#### [DashboardActivity.Renderizar](../../src/Finance.Android/Telas/DashboardActivity.cs#L166)
+#### [DashboardActivity.Render](../../src/Finance.Android/Screens/DashboardActivity.cs#L166)
 
 Transforma o snapshot em controles e mensagens visíveis; não consulta diretamente o SQL Server.
 
-Assinatura: `private void Renderizar(DashboardSnapshot snapshot, IReadOnlyList<FluxoMensal>? fluxoMensal = null)`.
+Assinatura: `private void Render(DashboardSnapshot snapshot, IReadOnlyList<MonthlyFlow>? monthlyFlow = null)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Conteudo.RemoveViewAt`, `CartaoDashboard`, `Color.Rgb`, `resumo.SetPadding`, `Dp`, `ValorDashboard`, `FormatarValor`, `resumo.AddView`, `TextoDashboard`, `AdicionarIndicador`, `snapshot.Accounts.Count.ToString`, `snapshot.Cards.Count.ToString`, `snapshot.Pending.Total.ToString`, `resumoItens.AddView` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `ContentLayout.RemoveViewAt`, `DashboardCard`, `Color.Rgb`, `summary.SetPadding`, `Dp`, `DashboardValue`, `FormatAmount`, `summary.AddView`, `DashboardText`, `AddIndicator`, `snapshot.Accounts.Count.ToString`, `snapshot.Cards.Count.ToString`, `snapshot.Pending.Total.ToString`, `itemsSummary.AddView` (lista parcial; o link mostra o corpo completo).
 
-#### [DashboardActivity.CarregarFluxoMensal](../../src/Finance.Android/Telas/DashboardActivity.cs#L208)
+#### [DashboardActivity.LoadMonthlyFlow](../../src/Finance.Android/Screens/DashboardActivity.cs#L208)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Busca o resumo mensal de entradas e saídas para o card do dashboard.
 
-Assinatura: `private async Task<IReadOnlyList<FluxoMensal>> CarregarFluxoMensal(Guid? contaId, string modo)`.
+Assinatura: `private async Task<IReadOnlyList<MonthlyFlow>> LoadMonthlyFlow(Guid? accountId, string mode)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `dados.GetProperty("moeda").GetString`, `dados.GetProperty`, `dados.GetProperty("resumo").EnumerateArray().Select(item => new FluxoMensal( item.GetProperty("mes").GetString() ?? "", item.GetProperty("entradas").GetDecimal(), item.GetProperty("saidas").GetDecimal(), moeda)).ToArray`, `dados.GetProperty("resumo").EnumerateArray().Select`, `dados.GetProperty("resumo").EnumerateArray`, `item.GetProperty("mes").GetString`, `item.GetProperty`, `item.GetProperty("entradas").GetDecimal`, `item.GetProperty("saidas").GetDecimal`.
+Operações/dependências chamadas: `AppServices.Api.Send`, `data.GetProperty("currency").GetString`, `data.GetProperty`, `data.GetProperty("summary").EnumerateArray().Select(item => new MonthlyFlow( item.GetProperty("month").GetString() ?? "", item.GetProperty("inflows").GetDecimal(), item.GetProperty("outflows").GetDecimal(), currency)).ToArray`, `data.GetProperty("summary").EnumerateArray().Select`, `data.GetProperty("summary").EnumerateArray`, `item.GetProperty("month").GetString`, `item.GetProperty`, `item.GetProperty("inflows").GetDecimal`, `item.GetProperty("outflows").GetDecimal`.
 
-#### [DashboardActivity.RenderizarFluxoMensal](../../src/Finance.Android/Telas/DashboardActivity.cs#L229)
+#### [DashboardActivity.RenderMonthlyFlow](../../src/Finance.Android/Screens/DashboardActivity.cs#L229)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Desenha o card de fluxo mensal da fonte escolhida (contas, cartões ou uma conta).
 
-Assinatura: `private void RenderizarFluxoMensal(IReadOnlyList<FluxoMensal> fluxo)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `_fontesFluxo.FirstOrDefault`, `CartaoDashboard`, `Color.Rgb`, `selecionarFonte.SetAllCaps`, `selecionarFonte.SetTextColor`, `Fundo`, `AbrirSeletorDeFonte`, `card.AddView`, `Dp`, `fluxo.Max`, `Math.Max`, `DateTime.ParseExact(item.Mes + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture) .ToString`, `DateTime.ParseExact`, `CultureInfo.GetCultureInfo` (lista parcial; o link mostra o corpo completo).
-
-#### [DashboardActivity.AbrirSeletorDeFonte](../../src/Finance.Android/Telas/DashboardActivity.cs#L264)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private void AbrirSeletorDeFonte()`.
+Assinatura: `private void RenderMonthlyFlow(IReadOnlyList<MonthlyFlow> flow)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `_fontesFluxo.OrderByDescending(x => x.EhContaBancaria).ThenBy(x => x.NomeExibicao).ToArray`, `_fontesFluxo.OrderByDescending(x => x.EhContaBancaria).ThenBy`, `_fontesFluxo.OrderByDescending`, `new[] { "Fluxo de caixa (todas as contas bancárias)", "Gastos no cartão (todos os cartões)" } .Concat(fontes.Select(x => x.NomeExibicao)).ToArray`, `new[] { "Fluxo de caixa (todas as contas bancárias)", "Gastos no cartão (todos os cartões)" } .Concat`, `fontes.Select`, `Array.FindIndex`, `builder.SetTitle("Fonte do fluxo mensal")! .SetSingleChoiceItems(opcoes, Math.Max(0, selecionado), (_, args) => { _fonteFluxoSelecionada = args.Which < 2 ? null : fontes[args.Which - 2].Id; _modoFluxo = args.Which == 1 ? "cartoes" : "contas"; dialog?.Dismiss(); _ = AtualizarFluxoMensal(); })! .SetNegativeButton`, `builder.SetTitle("Fonte do fluxo mensal")! .SetSingleChoiceItems`, `builder.SetTitle`, `Math.Max`, `.Dismiss`, `AtualizarFluxoMensal`, `builder.Create` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `_flowSources.FirstOrDefault`, `DashboardCard`, `Color.Rgb`, `selectSource.SetAllCaps`, `selectSource.SetTextColor`, `Background`, `OpenSourcePicker`, `card.AddView`, `Dp`, `flow.Max`, `Math.Max`, `DateTime.ParseExact(item.Month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture) .ToString`, `DateTime.ParseExact`, `CultureInfo.GetCultureInfo` (lista parcial; o link mostra o corpo completo).
 
-#### [DashboardActivity.AtualizarFluxoMensal](../../src/Finance.Android/Telas/DashboardActivity.cs#L288)
+#### [DashboardActivity.OpenSourcePicker](../../src/Finance.Android/Screens/DashboardActivity.cs#L264)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Abre a escolha da fonte do fluxo mensal: todas as contas bancárias, todos os cartões ou uma conta específica.
 
-Assinatura: `private async Task AtualizarFluxoMensal()`.
+Assinatura: `private void OpenSourcePicker()`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `_flowSources.OrderByDescending(x => x.IsBankAccount).ThenBy(x => x.DisplayName).ToArray`, `_flowSources.OrderByDescending(x => x.IsBankAccount).ThenBy`, `_flowSources.OrderByDescending`, `new[] { "Fluxo de caixa (todas as contas bancárias)", "Gastos no cartão (todos os cartões)" } .Concat(sources.Select(x => x.DisplayName)).ToArray`, `new[] { "Fluxo de caixa (todas as contas bancárias)", "Gastos no cartão (todos os cartões)" } .Concat`, `sources.Select`, `Array.FindIndex`, `builder.SetTitle("Fonte do fluxo mensal")! .SetSingleChoiceItems(options, Math.Max(0, selected), (_, args) => { _selectedFlowSource = args.Which < 2 ? null : sources[args.Which - 2].Id; _flowMode = args.Which == 1 ? "cards" : "accounts"; dialog?.Dismiss(); _ = RefreshMonthlyFlow(); })! .SetNegativeButton`, `builder.SetTitle("Fonte do fluxo mensal")! .SetSingleChoiceItems`, `builder.SetTitle`, `Math.Max`, `.Dismiss`, `RefreshMonthlyFlow`, `builder.Create` (lista parcial; o link mostra o corpo completo).
+
+#### [DashboardActivity.RefreshMonthlyFlow](../../src/Finance.Android/Screens/DashboardActivity.cs#L288)
+
+Recarrega só o card de fluxo mensal depois de trocar a fonte.
+
+Assinatura: `private async Task RefreshMonthlyFlow()`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `CarregarFluxoMensal`, `Renderizar`.
+Operações/dependências chamadas: `LoadMonthlyFlow`, `Render`.
 
-#### [DashboardActivity.AdicionarFluxo](../../src/Finance.Android/Telas/DashboardActivity.cs#L296)
+#### [DashboardActivity.AddFlow](../../src/Finance.Android/Screens/DashboardActivity.cs#L296)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Acrescenta uma linha de entrada/saída com valor e barra proporcional ao card.
 
-Assinatura: `private void AdicionarFluxo(LinearLayout card, string rotulo, decimal valor, decimal maiorValor, Color cor, string moeda)`.
+Assinatura: `private void AddFlow(LinearLayout card, string label, decimal amount, decimal largestAmount, Color color, string currency)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `cabecalho.AddView`, `TextoDashboard`, `Color.Rgb`, `FormatarValor`, `card.AddView`, `linha.SetPadding`, `Dp`, `Math.Max`, `Fundo`, `linha.AddView`.
+Operações/dependências chamadas: `header.AddView`, `DashboardText`, `Color.Rgb`, `FormatAmount`, `card.AddView`, `row.SetPadding`, `Dp`, `Math.Max`, `Background`, `row.AddView`.
 
-#### [DashboardActivity.AdicionarIndicador](../../src/Finance.Android/Telas/DashboardActivity.cs#L312)
+#### [DashboardActivity.AddIndicator](../../src/Finance.Android/Screens/DashboardActivity.cs#L312)
 
 Acrescenta um indicador visual de estado/quantidade ao dashboard.
 
-Assinatura: `private void AdicionarIndicador(LinearLayout container, string rotulo, string valor, Color cor)`.
+Assinatura: `private void AddIndicator(LinearLayout container, string label, string amount, Color color)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `bloco.SetPadding`, `Dp`, `bloco.AddView`, `TextoDashboard`, `Color.Rgb`, `ValorDashboard`, `container.AddView`.
+Operações/dependências chamadas: `block.SetPadding`, `Dp`, `block.AddView`, `DashboardText`, `Color.Rgb`, `DashboardValue`, `container.AddView`.
 
-#### [DashboardActivity.AdicionarLinha](../../src/Finance.Android/Telas/DashboardActivity.cs#L321)
+#### [DashboardActivity.AddRow](../../src/Finance.Android/Screens/DashboardActivity.cs#L321)
 
 Acrescenta uma linha de informação à apresentação.
 
-Assinatura: `private void AdicionarLinha(LinearLayout card, string titulo, string valor, Color cor)`.
+Assinatura: `private void AddRow(LinearLayout card, string title, string amount, Color color)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `linha.SetGravity`, `linha.SetPadding`, `Dp`, `linha.AddView`, `TextoDashboard`, `Color.Rgb`, `valorView.SetTypeface`, `card.AddView`.
+Operações/dependências chamadas: `row.SetGravity`, `row.SetPadding`, `Dp`, `row.AddView`, `DashboardText`, `Color.Rgb`, `amountView.SetTypeface`, `card.AddView`.
 
-#### [DashboardActivity.FormatarValor](../../src/Finance.Android/Telas/DashboardActivity.cs#L334)
+#### [DashboardActivity.FormatAmount](../../src/Finance.Android/Screens/DashboardActivity.cs#L334)
 
 Produz o texto monetário apresentado pela tela, considerando preferências locais.
 
-Assinatura: `private string FormatarValor(decimal valor, string moeda)`.
+Assinatura: `private string FormatAmount(decimal amount, string currency)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `valor.ToString`, `CultureInfo.GetCultureInfo`.
+Operações/dependências chamadas: `amount.ToString`, `CultureInfo.GetCultureInfo`.
 
-#### [DashboardActivity.NomeInstituicao](../../src/Finance.Android/Telas/DashboardActivity.cs#L339)
+#### [DashboardActivity.InstitutionName](../../src/Finance.Android/Screens/DashboardActivity.cs#L339)
 
 Normaliza o nome para exibição e substitui rótulos ausentes/genéricos do provedor.
 
-Assinatura: `private static string NomeInstituicao(string? nome)`.
+Assinatura: `private static string InstitutionName(string? name)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `nome.Contains`, `nome.Trim`.
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `name.Contains`, `name.Trim`.
 
-#### [DashboardActivity.RenderizarValores](../../src/Finance.Android/Telas/DashboardActivity.cs#L344)
+#### [DashboardActivity.RenderAmounts](../../src/Finance.Android/Screens/DashboardActivity.cs#L344)
 
 Mostra os valores agrupados usados pelo dashboard.
 
-Assinatura: `private void RenderizarValores(string titulo, IReadOnlyList<AccountSummary> contas, Color cor)`.
+Assinatura: `private void RenderAmounts(string title, IReadOnlyList<AccountSummary> accounts, Color color)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `CartaoDashboard`, `contas.Take`, `DashboardAggregator.Mask`, `AdicionarLinha`, `FormatarValor`, `card.AddView`, `TextoDashboard`, `Color.Rgb`.
+Operações/dependências chamadas: `DashboardCard`, `accounts.Take`, `DashboardAggregator.Mask`, `AddRow`, `FormatAmount`, `card.AddView`, `DashboardText`, `Color.Rgb`.
 
-#### [DashboardActivity.BotaoDashboard](../../src/Finance.Android/Telas/DashboardActivity.cs#L357)
+#### [DashboardActivity.DashboardButton](../../src/Finance.Android/Screens/DashboardActivity.cs#L357)
 
 Cria um botão do dashboard e associa a ação assíncrona.
 
-Assinatura: `private Button BotaoDashboard(string texto, Func<Task> acao)`.
+Assinatura: `private Button DashboardButton(string text, Func<Task> act)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `botao.SetAllCaps`, `botao.SetTextColor`, `Color.Rgb`, `botao.SetMinHeight`, `Dp`, `global::Android.Content.Res.ColorStateList.ValueOf`, `Color.Argb`, `Fundo`, `botao.PerformHapticFeedback`, `acao`.
+Operações/dependências chamadas: `button.SetAllCaps`, `button.SetTextColor`, `Color.Rgb`, `button.SetMinHeight`, `Dp`, `global::Android.Content.Res.ColorStateList.ValueOf`, `Color.Argb`, `Background`, `button.PerformHapticFeedback`, `act`.
 
-#### [DashboardActivity.AbrirMenu](../../src/Finance.Android/Telas/DashboardActivity.cs#L370)
+#### [DashboardActivity.OpenMenu](../../src/Finance.Android/Screens/DashboardActivity.cs#L370)
 
 Abre as opções de navegação disponíveis no dashboard.
 
-Assinatura: `private void AbrirMenu()`.
+Assinatura: `private void OpenMenu()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `builder.SetTitle`, `builder.SetItems`, `AbrirSubmenu`, `Abrir<ConectarOpenFinanceActivity>`, `Abrir<OpenFinanceActivity>`, `Abrir<HistoricoActivity>`, `Abrir<AnaliseCategoriasActivity>`, `Abrir<RevisaoActivity>`, `Abrir<RegrasCategoriaActivity>`, `Abrir<OrigensActivity>`, `Abrir<PerfilActivity>`, `Abrir<PreferenciasActivity>`, `Sair`, `builder.SetNegativeButton` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `builder.SetTitle`, `builder.SetItems`, `OpenSubmenu`, `Open<ConnectOpenFinanceActivity>`, `Open<OpenFinanceActivity>`, `Open<HistoricoActivity>`, `Open<CategoryAnalysisActivity>`, `Open<ReviewActivity>`, `Open<CategoryRulesActivity>`, `Open<SourcesActivity>`, `Open<ProfileActivity>`, `Open<PreferencesActivity>`, `SignOut`, `builder.SetNegativeButton` (lista parcial; o link mostra o corpo completo).
 
-#### [DashboardActivity.AbrirSubmenu](../../src/Finance.Android/Telas/DashboardActivity.cs#L393)
+#### [DashboardActivity.OpenSubmenu](../../src/Finance.Android/Screens/DashboardActivity.cs#L393)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Abre um diálogo com opções e executa a ação escolhida.
 
-Assinatura: `private void AbrirSubmenu(string titulo, string[] opcoes, Action[] acoes)`.
+Assinatura: `private void OpenSubmenu(string title, string[] options, Action[] actions)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `builder.SetTitle`, `builder.SetItems`, `acoes[indice]`, `builder.SetNegativeButton`, `AbrirMenu`, `builder.Show`.
+Operações/dependências chamadas: `builder.SetTitle`, `builder.SetItems`, `actions[index]`, `builder.SetNegativeButton`, `OpenMenu`, `builder.Show`.
 
-#### [DashboardActivity.Sair](../../src/Finance.Android/Telas/DashboardActivity.cs#L407)
+#### [DashboardActivity.SignOut](../../src/Finance.Android/Screens/DashboardActivity.cs#L407)
 
 Encerra sessão ou coordena a saída da tela; veja chamadas para limpeza local e revogação.
 
-Assinatura: `private void Sair()`.
+Assinatura: `private void SignOut()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Captura.EstadoCaptura.Pausar`, `.Limpar`, `AppServices.Api.Sair`, `Acesso`.
+Operações/dependências chamadas: `Capture.CaptureState.Pause`, `.Clear`, `AppServices.Api.SignOut`, `OpenLogin`.
 
-### `FluxoMensal` — record (contrato de dados)
+### `MonthlyFlow` — record (contrato de dados)
 
-**Construtor primário / dados posicionais:** `FluxoMensal(string Mes, decimal Entradas, decimal Saidas, string Moeda)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `MonthlyFlow(string Month, decimal Inflows, decimal Outflows, string Currency)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 **Propriedades:**
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [Resultado](../../src/Finance.Android/Telas/DashboardActivity.cs#L418) | `public decimal Resultado => Entradas - Saidas;` |
+| [Net](../../src/Finance.Android/Screens/DashboardActivity.cs#L418) | `public decimal Net => Inflows - Outflows;` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
-### `FonteFluxo` — record (contrato de dados)
+### `FlowSource` — record (contrato de dados)
 
-**Construtor primário / dados posicionais:** `FonteFluxo(Guid Id, string Instituicao, string Nome, string Tipo)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `FlowSource(Guid Id, string Institution, string Name, string Type)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 **Propriedades:**
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [EhContaBancaria](../../src/Finance.Android/Telas/DashboardActivity.cs#L423) | `public bool EhContaBancaria => string.Equals(Tipo, "BANK", StringComparison.OrdinalIgnoreCase);` |
-| [EhCartao](../../src/Finance.Android/Telas/DashboardActivity.cs#L424) | `public bool EhCartao => string.Equals(Tipo, "CREDIT", StringComparison.OrdinalIgnoreCase);` |
-| [NomeExibicao](../../src/Finance.Android/Telas/DashboardActivity.cs#L425) | `public string NomeExibicao => $"{Instituicao} · {Nome}";` |
+| [IsBankAccount](../../src/Finance.Android/Screens/DashboardActivity.cs#L423) | `public bool IsBankAccount => string.Equals(Type, "BANK", StringComparison.OrdinalIgnoreCase);` |
+| [IsCard](../../src/Finance.Android/Screens/DashboardActivity.cs#L424) | `public bool IsCard => string.Equals(Type, "CREDIT", StringComparison.OrdinalIgnoreCase);` |
+| [DisplayName](../../src/Finance.Android/Screens/DashboardActivity.cs#L425) | `public string DisplayName => $"{Institution} · {Name}";` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-14"></a>
-## DetalheMovimentacaoActivity.cs
+<a id="arquivo-11"></a>
+## HistoryActivity.cs
 
-Arquivo: [src/Finance.Android/Telas/DetalheMovimentacaoActivity.cs](../../src/Finance.Android/Telas/DetalheMovimentacaoActivity.cs)
-
-Detalhe de uma movimentação importada: permite escolher categoria, descrição pessoal e estado de revisão (PATCH /transacoes/{id}/revisao).
-
-### `DetalheMovimentacaoActivity` — classe
-
-Herda/implementa: `: TelaBase`.
-
-**Estado interno / constantes:**
-
-- `private static readonly string[] Categorias = ["Alimentação", "Moradia", "Transporte", "Saúde", "Educação", "Lazer", "Assinaturas", "Salário", "Transferência", "Investimentos", "Outros"];`
-- `private string _id = "";`
-- `private Spinner? _categoria;`
-- `private EditText? _descricaoPessoal;`
-- `private Spinner? _revisao, _conciliacao;`
-
-#### [DetalheMovimentacaoActivity.OnCreate](../../src/Finance.Android/Telas/DetalheMovimentacaoActivity.cs#L16)
-
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
-
-Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `base.OnCreate`, `.GetStringExtra`, `Montar`, `string.IsNullOrWhiteSpace`, `Texto`, `Array.FindIndex`, `string.Equals`, `Selecao`, `Campo`, `.GetBooleanExtra`, `Botao`.
-
-#### [DetalheMovimentacaoActivity.Salvar](../../src/Finance.Android/Telas/DetalheMovimentacaoActivity.cs#L41)
-
-Persiste os dados sob responsabilidade deste componente; em RevisaoService também traduz conflitos de concorrência.
-
-Assinatura: `private async Task Salvar()`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `_descricaoPessoal.Text.Trim`, `AppServices.Api.Enviar`.
-
-
-<a id="arquivo-15"></a>
-## HistoricoActivity.cs
-
-Arquivo: [src/Finance.Android/Telas/HistoricoActivity.cs](../../src/Finance.Android/Telas/HistoricoActivity.cs)
+Arquivo: [src/Finance.Android/Screens/HistoryActivity.cs](../../src/Finance.Android/Screens/HistoryActivity.cs)
 
 Histórico paginado de movimentações Open Finance com filtros (data, instituição, conta, sentido, categoria, busca) e ações de sugerir categorias e enriquecer CNPJ.
 
 ### `HistoricoActivity` — classe
 
-Herda/implementa: `: TelaBase`.
+Herda/implementa: `: ScreenBase`.
 
 **Estado interno / constantes:**
 
-- `private readonly List<(string Id, string Nome)> _instituicoes = [];`
-- `private readonly List<(string Id, string Nome)> _contas = [];`
-- `private readonly List<string> _categorias = [];`
-- `private EditText? _busca;`
-- `private DateOnly? _dataInicialSelecionada, _dataFinalSelecionada;`
-- `private TextView? _dataInicialExibida, _dataFinalExibida;`
-- `private Spinner? _instituicao, _conta, _sentido, _revisao, _categoria;`
-- `private int _pagina = 1;`
-- `private int _inicioResultados;`
-- `private bool _atualizarAoRetornar;`
+- `private readonly List<(string Id, string Name)> _institutions = [];`
+- `private readonly List<(string Id, string Name)> _accounts = [];`
+- `private readonly List<string> _categories = [];`
+- `private EditText? _search;`
+- `private DateOnly? _selectedStartDate, _selectedEndDate;`
+- `private TextView? _startDateLabel, _endDateLabel;`
+- `private Spinner? _institution, _account, _direction, _review, _category;`
+- `private int _page = 1;`
+- `private int _resultsStart;`
+- `private bool _refreshOnReturn;`
 
-#### [HistoricoActivity.OnCreate](../../src/Finance.Android/Telas/HistoricoActivity.cs#L21)
+#### [HistoricoActivity.OnCreate](../../src/Finance.Android/Screens/HistoryActivity.cs#L22)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `Iniciar`.
+Operações/dependências chamadas: `base.OnCreate`, `Start`.
 
-#### [HistoricoActivity.OnResume](../../src/Finance.Android/Telas/HistoricoActivity.cs#L27)
+#### [HistoricoActivity.OnResume](../../src/Finance.Android/Screens/HistoryActivity.cs#L28)
 
 Atualiza o estado quando a tela volta ao primeiro plano; pode disparar uma nova carga.
 
@@ -1197,268 +1001,664 @@ Assinatura: `protected override void OnResume()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnResume`, `Iniciar`.
+Operações/dependências chamadas: `base.OnResume`, `Start`.
 
-#### [HistoricoActivity.Iniciar](../../src/Finance.Android/Telas/HistoricoActivity.cs#L37)
+#### [HistoricoActivity.Start](../../src/Finance.Android/Screens/HistoryActivity.cs#L38)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Carrega as opções da tela (filtros, contas) e a primeira consulta, mostrando falhas no status.
 
-Assinatura: `private async Task Iniciar()`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `Montar`, `CarregarOpcoes`, `MontarFiltros`, `CarregarPagina`, `Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para`.
-
-#### [HistoricoActivity.CarregarOpcoes](../../src/Finance.Android/Telas/HistoricoActivity.cs#L46)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private async Task CarregarOpcoes()`.
+Assinatura: `private async Task Start()`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `_instituicoes.Clear`, `_contas.Clear`, `_categorias.Clear`, `AppServices.Api.Enviar`, `dados.GetProperty("instituicoes").EnumerateArray`, `dados.GetProperty`, `_instituicoes.Add`, `item.GetProperty("id").GetString`, `item.GetProperty`, `item.GetProperty("nome").GetString`, `dados.GetProperty("contas").EnumerateArray`, `_contas.Add`, `dados.GetProperty("categorias").EnumerateArray`, `_categorias.Add` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `SetUpScreen`, `LoadOptions`, `BuildFilters`, `LoadPage`, `Finance.Mobile.Core.Presentation.FailureMessage.Of`.
 
-#### [HistoricoActivity.MontarFiltros](../../src/Finance.Android/Telas/HistoricoActivity.cs#L55)
+#### [HistoricoActivity.LoadOptions](../../src/Finance.Android/Screens/HistoryActivity.cs#L47)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Busca as opções de filtro (instituições, contas, categorias) do histórico.
 
-Assinatura: `private void MontarFiltros()`.
+Assinatura: `private async Task LoadOptions()`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `_institutions.Clear`, `_accounts.Clear`, `_categories.Clear`, `AppServices.Api.Send`, `data.GetProperty("institutions").EnumerateArray`, `data.GetProperty`, `_institutions.Add`, `item.GetProperty("id").GetString`, `item.GetProperty`, `item.GetProperty("name").GetString`, `data.GetProperty("accounts").EnumerateArray`, `_accounts.Add`, `data.GetProperty("categories").EnumerateArray`, `_categories.Add` (lista parcial; o link mostra o corpo completo).
+
+#### [HistoricoActivity.BuildFilters](../../src/Finance.Android/Screens/HistoryActivity.cs#L56)
+
+Monta os campos de filtro do histórico e os botões de ação.
+
+Assinatura: `private void BuildFilters()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Botao`, `Abrir<AnaliseCategoriasActivity>`, `Campo`, `Texto`, `EscolherData`, `Selecao`, `_instituicoes.Select`, `_contas.Select`, `CarregarPagina`, `LimparFiltros`.
+Operações/dependências chamadas: `AddButton`, `Open<CategoryAnalysisActivity>`, `AddField`, `AddText`, `PickDate`, `AddSelect`, `_institutions.Select`, `_accounts.Select`, `AssistantLabels.Reviews.Select`, `_categories.Select`, `LoadPage`, `ClearFilters`.
 
-#### [HistoricoActivity.LimparFiltros](../../src/Finance.Android/Telas/HistoricoActivity.cs#L78)
+#### [HistoricoActivity.ClearFilters](../../src/Finance.Android/Screens/HistoryActivity.cs#L79)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Volta os filtros do histórico aos valores padrão.
 
-Assinatura: `private void LimparFiltros()`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `_instituicao!.SetSelection`, `_conta!.SetSelection`, `_sentido!.SetSelection`, `_revisao!.SetSelection`, `.SetSelection`.
-
-#### [HistoricoActivity.SugerirCategorias](../../src/Finance.Android/Telas/HistoricoActivity.cs#L86)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private async Task SugerirCategorias()`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `dados.GetProperty("classificadas").GetInt32`, `dados.GetProperty`, `Iniciar`, `Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para`.
-
-#### [HistoricoActivity.EnriquecerEstabelecimentos](../../src/Finance.Android/Telas/HistoricoActivity.cs#L99)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private async Task EnriquecerEstabelecimentos()`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `dados.GetProperty("enriquecidos").GetInt32`, `dados.GetProperty`, `dados.GetProperty("analisados").GetInt32`, `Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para`.
-
-#### [HistoricoActivity.CarregarPagina](../../src/Finance.Android/Telas/HistoricoActivity.cs#L111)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private async Task CarregarPagina()`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `RemoverResultados`, `AppServices.Api.Enviar`, `MontarUrl`, `dados.GetProperty`, `dados.GetProperty("total").GetInt32`, `dados.GetProperty("pagina").GetInt32`, `filtros.GetProperty("dataInicial").GetString`, `filtros.GetProperty`, `filtros.GetProperty("dataFinal").GetString`, `dados.GetProperty("transacoes").EnumerateArray().ToArray`, `dados.GetProperty("transacoes").EnumerateArray`, `Texto`, `t.GetProperty("data").GetDateTimeOffset().ToLocalTime`, `t.GetProperty("data").GetDateTimeOffset` (lista parcial; o link mostra o corpo completo).
-
-#### [HistoricoActivity.RemoverResultados](../../src/Finance.Android/Telas/HistoricoActivity.cs#L142)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private void RemoverResultados()`.
+Assinatura: `private void ClearFilters()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Conteudo.RemoveViewAt`.
+Operações/dependências chamadas: `_institution!.SetSelection`, `_account!.SetSelection`, `_direction!.SetSelection`, `_review!.SetSelection`, `.SetSelection`.
 
-#### [HistoricoActivity.AbrirDetalhe](../../src/Finance.Android/Telas/HistoricoActivity.cs#L144)
+#### [HistoricoActivity.SuggestCategories](../../src/Finance.Android/Screens/HistoryActivity.cs#L87)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Pede à API para sugerir categorias às transações sem categoria e recarrega a lista.
 
-Assinatura: `private void AbrirDetalhe(System.Text.Json.JsonElement transacao, DateTimeOffset data, string descricao, decimal valor, string moeda, string conta, string instituicao)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `new global::Android.Content.Intent().SetClassName`, `intent.PutExtra`, `transacao.GetProperty("id").GetString`, `transacao.GetProperty`, `data.ToString`, `transacao.GetProperty("descricao").GetString`, `transacao.GetProperty("descricaoPessoal").GetString`, `valor.ToString`, `CultureInfo.GetCultureInfo`, `transacao.GetProperty("categoria").GetString`, `transacao.GetProperty("revisao").GetString`, `transacao.GetProperty("requerConciliacao").GetBoolean`, `StartActivity`.
-
-#### [HistoricoActivity.EscolherData](../../src/Finance.Android/Telas/HistoricoActivity.cs#L159)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private Task EscolherData(bool inicial)`.
+Assinatura: `private async Task SuggestCategories()`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `DateOnly.FromDateTime`, `new DatePickerDialog(this, (_, args) => { var escolhida = new DateOnly(args.Year, args.Month + 1, args.DayOfMonth); if (inicial) { _dataInicialSelecionada = escolhida; _dataInicialExibida!.Text = "Data inicial: " + escolhida.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture); } else { _dataFinalSelecionada = escolhida; _dataFinalExibida!.Text = "Data final: " + escolhida.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture); } }, referencia.Year, referencia.Month - 1, referencia.Day).Show`, `escolhida.ToString`.
+Operações/dependências chamadas: `AppServices.Api.Send`, `data.GetProperty("classified").GetInt32`, `data.GetProperty`, `Start`, `Finance.Mobile.Core.Presentation.FailureMessage.Of`.
 
-#### [HistoricoActivity.MontarUrl](../../src/Finance.Android/Telas/HistoricoActivity.cs#L180)
+#### [HistoricoActivity.EnrichMerchants](../../src/Finance.Android/Screens/HistoryActivity.cs#L100)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Pede à API para enriquecer estabelecimentos por CNPJ e recarrega a lista.
 
-Assinatura: `private string MontarUrl()`.
+Assinatura: `private async Task EnrichMerchants()`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `AppServices.Api.Send`, `data.GetProperty("enriched").GetInt32`, `data.GetProperty`, `data.GetProperty("analyzed").GetInt32`, `Finance.Mobile.Core.Presentation.FailureMessage.Of`.
+
+#### [HistoricoActivity.LoadPage](../../src/Finance.Android/Screens/HistoryActivity.cs#L112)
+
+Consulta uma página do histórico com os filtros atuais e desenha os resultados.
+
+Assinatura: `private async Task LoadPage()`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `RemoveResults`, `AppServices.Api.Send`, `BuildUrl`, `data.GetProperty`, `data.GetProperty("total").GetInt32`, `data.GetProperty("page").GetInt32`, `filters.GetProperty("startDate").GetString`, `filters.GetProperty`, `filters.GetProperty("endDate").GetString`, `data.GetProperty("transactions").EnumerateArray().ToArray`, `data.GetProperty("transactions").EnumerateArray`, `AddText`, `t.GetProperty("date").GetDateTimeOffset().ToLocalTime`, `t.GetProperty("date").GetDateTimeOffset` (lista parcial; o link mostra o corpo completo).
+
+#### [HistoricoActivity.RemoveResults](../../src/Finance.Android/Screens/HistoryActivity.cs#L151)
+
+Remove da tela os resultados anteriores, mantendo os filtros.
+
+Assinatura: `private void RemoveResults()`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `ContentLayout.RemoveViewAt`.
+
+#### [HistoricoActivity.OpenDetail](../../src/Finance.Android/Screens/HistoryActivity.cs#L153)
+
+Abre o detalhe da transação escolhida.
+
+Assinatura: `private void OpenDetail(System.Text.Json.JsonElement transaction, DateTimeOffset date, string description, decimal amount, string currency, string account, string institution)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `new global::Android.Content.Intent().SetClassName`, `intent.PutExtra`, `transaction.GetProperty("id").GetString`, `transaction.GetProperty`, `date.ToString`, `transaction.GetProperty("description").GetString`, `transaction.GetProperty("personalDescription").GetString`, `amount.ToString`, `CultureInfo.GetCultureInfo`, `transaction.GetProperty("category").GetString`, `transaction.GetProperty("review").GetString`, `transaction.GetProperty("needsReconciliation").GetBoolean`, `transaction.GetProperty("internalMovementType").GetString`, `StartActivity`.
+
+#### [HistoricoActivity.PickDate](../../src/Finance.Android/Screens/HistoryActivity.cs#L169)
+
+Abre o seletor de data do Android e guarda a data escolhida.
+
+Assinatura: `private Task PickDate(bool isStart)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `DateOnly.FromDateTime`, `new DatePickerDialog(this, (_, args) => { var chosen = new DateOnly(args.Year, args.Month + 1, args.DayOfMonth); if (isStart) { _selectedStartDate = chosen; _startDateLabel!.Text = "Data inicial: " + chosen.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture); } else { _selectedEndDate = chosen; _endDateLabel!.Text = "Data final: " + chosen.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture); } }, reference.Year, reference.Month - 1, reference.Day).Show`, `chosen.ToString`.
+
+#### [HistoricoActivity.BuildUrl](../../src/Finance.Android/Screens/HistoryActivity.cs#L190)
+
+Monta a query string do histórico a partir dos filtros preenchidos.
+
+Assinatura: `private string BuildUrl()`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `Adicionar`, `_dataInicialSelecionada.Value.ToString`, `_dataFinalSelecionada.Value.ToString`, `string.Join`, `string.IsNullOrWhiteSpace`, `p.Add`, `Uri.EscapeDataString`, `valor.Trim`.
+Operações/dependências chamadas: `Add`, `_selectedStartDate.Value.ToString`, `_selectedEndDate.Value.ToString`, `string.Join`, `string.IsNullOrWhiteSpace`, `p.Add`, `Uri.EscapeDataString`, `amount.Trim`.
 
 ### Funções locais
 
 São auxiliares declarados dentro de outro método/fluxo, não endpoints independentes.
 
-- [Adicionar](../../src/Finance.Android/Telas/HistoricoActivity.cs#L191): `void Adicionar(string nome, string? valor)`. Auxilia o fluxo que a contém; consulte o corpo no link para a regra específica.
+- [Add](../../src/Finance.Android/Screens/HistoryActivity.cs#L201): `void Add(string name, string? amount)`. Auxilia o fluxo que a contém; consulte o corpo no link para a regra específica.
 
-<a id="arquivo-16"></a>
+<a id="arquivo-12"></a>
+## LoginActivity.cs
+
+Arquivo: [src/Finance.Android/Screens/LoginActivity.cs](../../src/Finance.Android/Screens/LoginActivity.cs)
+
+Tela de login, com navegação para cadastro e recuperação.
+
+### `LoginActivity` — classe
+
+Herda/implementa: `: ScreenBase`.
+
+#### [LoginActivity.OnCreate](../../src/Finance.Android/Screens/LoginActivity.cs#L6)
+
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
+
+Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `base.OnCreate`, `SetUpScreen`, `AddEmailField`, `AddField`, `AddButton`, `Required`, `Capture.CaptureState.Pause`, `AppServices.Api.SignIn`, `email.Text!.Trim`, `Open<DashboardActivity>`, `Finish`, `Open<SignUpActivity>`, `Open<PasswordRecoveryActivity>`, `AddText`.
+
+
+<a id="arquivo-13"></a>
 ## OpenFinanceActivity.cs
 
-Arquivo: [src/Finance.Android/Telas/OpenFinanceActivity.cs](../../src/Finance.Android/Telas/OpenFinanceActivity.cs)
+Arquivo: [src/Finance.Android/Screens/OpenFinanceActivity.cs](../../src/Finance.Android/Screens/OpenFinanceActivity.cs)
 
 Navega por conexões, contas e transações. A listagem visual de transações é limitada às 100 mais recentes.
 
 ### `OpenFinanceActivity` — classe
 
-Herda/implementa: `: TelaBase`.
+Herda/implementa: `: ScreenBase`.
 
-#### [OpenFinanceActivity.OnCreate](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L9)
+#### [OpenFinanceActivity.OnCreate](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L10)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `CarregarConexoes`.
+Operações/dependências chamadas: `base.OnCreate`, `LoadConnections`.
 
-#### [OpenFinanceActivity.CarregarConexoes](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L15)
+#### [OpenFinanceActivity.LoadConnections](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L16)
 
 Coordena a carga e apresentação das conexões na tela Open Finance.
 
-Assinatura: `private async Task CarregarConexoes()`.
+Assinatura: `private async Task LoadConnections()`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `Montar`, `Abrir<DashboardActivity>`, `Finish`, `Botao`, `CarregarConexoesDados`.
+Operações/dependências chamadas: `SetUpScreen`, `Open<DashboardActivity>`, `Finish`, `AddButton`, `LoadConnectionData`.
 
-#### [OpenFinanceActivity.CarregarConexoesDados](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L24)
+#### [OpenFinanceActivity.LoadConnectionData](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L25)
 
 Busca os dados das conexões para construir a navegação por instituição.
 
-Assinatura: `private async Task CarregarConexoesDados()`.
+Assinatura: `private async Task LoadConnectionData()`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `resposta.Dados.EnumerateArray().ToArray`, `resposta.Dados.EnumerateArray`, `Texto`, `conexao.GetProperty("id").GetString`, `conexao.GetProperty`, `string.IsNullOrWhiteSpace`, `ObterNomeInstituicao`, `NomeInstituicao`, `conexao.GetProperty("instituicao").GetString`, `conexao.GetProperty("estado").GetString`, `Botao`, `EstadoLegivel`, `MostrarContas`.
+Operações/dependências chamadas: `AppServices.Api.Send`, `response.Data.EnumerateArray().ToArray`, `response.Data.EnumerateArray`, `AddText`, `connection.GetProperty("id").GetString`, `connection.GetProperty`, `string.IsNullOrWhiteSpace`, `GetInstitutionName`, `InstitutionName`, `connection.GetProperty("institution").GetString`, `connection.GetProperty("status").GetString`, `AddButton`, `ReadableStatus`, `ShowAccounts`.
 
-#### [OpenFinanceActivity.MostrarContas](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L60)
+#### [OpenFinanceActivity.ShowAccounts](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L61)
 
 Monta a apresentação das contas de uma conexão selecionada.
 
-Assinatura: `private async Task MostrarContas(string conexaoId, string instituicao)`.
+Assinatura: `private async Task ShowAccounts(string connectionId, string institution)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `Montar`, `Botao`, `AppServices.Api.Enviar`, `MostrarContas`, `ConfirmarRemocao`, `resposta.Dados.GetProperty("contas").EnumerateArray().ToArray`, `resposta.Dados.GetProperty("contas").EnumerateArray`, `resposta.Dados.GetProperty`, `Texto`, `conta.GetProperty("id").GetString`, `conta.GetProperty`, `string.IsNullOrWhiteSpace`, `conta.GetProperty("nome").GetString`, `conta.GetProperty("saldo").GetDecimal` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `SetUpScreen`, `AddButton`, `AppServices.Api.Send`, `ShowAccounts`, `ConfirmRemoval`, `response.Data.GetProperty("accounts").EnumerateArray().ToArray`, `response.Data.GetProperty("accounts").EnumerateArray`, `response.Data.GetProperty`, `AddText`, `account.GetProperty("id").GetString`, `account.GetProperty`, `string.IsNullOrWhiteSpace`, `account.GetProperty("name").GetString`, `account.GetProperty("balance").GetDecimal` (lista parcial; o link mostra o corpo completo).
 
-#### [OpenFinanceActivity.ConfirmarRemocao](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L96)
+#### [OpenFinanceActivity.ConfirmRemoval](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L97)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Pede confirmação antes de remover a conexão (a autorização no banco não é revogada).
 
-Assinatura: `private Task ConfirmarRemocao(string conexaoId, string instituicao)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `builder.SetTitle("Remover conexão?")! .SetMessage($"A conexão com {instituicao}, suas contas e transações importadas serão removidas apenas do Winnie. A autorização no banco não será revogada automaticamente.")! .SetNegativeButton("Cancelar", (_, _) => { })! .SetPositiveButton`, `builder.SetTitle("Remover conexão?")! .SetMessage($"A conexão com {instituicao}, suas contas e transações importadas serão removidas apenas do Winnie. A autorização no banco não será revogada automaticamente.")! .SetNegativeButton`, `builder.SetTitle("Remover conexão?")! .SetMessage`, `builder.SetTitle`, `RemoverConexao`, `builder.Show`.
-
-#### [OpenFinanceActivity.RemoverConexao](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L107)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private async Task RemoverConexao(string conexaoId)`.
+Assinatura: `private Task ConfirmRemoval(string connectionId, string institution)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `CarregarConexoes`.
+Operações/dependências chamadas: `builder.SetTitle("Remover conexão?")! .SetMessage($"A conexão com {institution}, suas contas e transações importadas serão removidas apenas do Winnie. A autorização no banco não será revogada automaticamente.")! .SetNegativeButton("Cancelar", (_, _) => { })! .SetPositiveButton`, `builder.SetTitle("Remover conexão?")! .SetMessage($"A conexão com {institution}, suas contas e transações importadas serão removidas apenas do Winnie. A autorização no banco não será revogada automaticamente.")! .SetNegativeButton`, `builder.SetTitle("Remover conexão?")! .SetMessage`, `builder.SetTitle`, `RemoveConnection`, `builder.Show`.
 
-#### [OpenFinanceActivity.MostrarTransacoes](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L114)
+#### [OpenFinanceActivity.RemoveConnection](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L108)
+
+Apaga a conexão na API e recarrega a lista.
+
+Assinatura: `private async Task RemoveConnection(string connectionId)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `AppServices.Api.Send`, `LoadConnections`.
+
+#### [OpenFinanceActivity.ShowTransactions](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L116)
 
 Prepara a tela de transações de uma conta selecionada.
 
-Assinatura: `private async Task MostrarTransacoes(string contaId, string nomeConta)`.
+Assinatura: `private async Task ShowTransactions(string accountId, string accountName, int page = 1, string? notice = null)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `Montar`, `Botao`, `AppServices.Api.Enviar`, `resultado.Dados.GetProperty("importadas").GetInt32`, `resultado.Dados.GetProperty`, `CarregarTransacoes`.
+Operações/dependências chamadas: `SetUpScreen`, `AddButton`, `AppServices.Api.Send`, `result.Data.GetProperty("imported").GetInt32`, `result.Data.GetProperty`, `ShowTransactions`, `LoadTransactions`.
 
-#### [OpenFinanceActivity.CarregarTransacoes](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L129)
+#### [OpenFinanceActivity.LoadTransactions](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L131)
 
 Consulta transações no backend e exibe até 100 registros na tela atual.
 
-Assinatura: `private async Task CarregarTransacoes(string contaId)`.
+Assinatura: `private async Task LoadTransactions(string accountId, string accountName, int page, string? notice)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `resposta.Dados.GetProperty("transacoes").EnumerateArray().ToArray`, `resposta.Dados.GetProperty("transacoes").EnumerateArray`, `resposta.Dados.GetProperty`, `Texto`, `transacoes.Take`, `transacao.GetProperty("data").GetDateTimeOffset().ToLocalTime`, `transacao.GetProperty("data").GetDateTimeOffset`, `transacao.GetProperty`, `transacao.GetProperty("descricao").GetString`, `transacao.GetProperty("valor").GetDecimal`, `transacao.GetProperty("moeda").GetString`, `transacao.GetProperty("revisao").GetString`, `valor.ToString` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `AppServices.Api.Send`, `data.GetProperty("transactions").EnumerateArray().ToArray`, `data.GetProperty("transactions").EnumerateArray`, `data.GetProperty`, `AddText`, `data.GetProperty("total").GetInt32`, `transaction.GetProperty("date").GetDateTimeOffset().ToLocalTime`, `transaction.GetProperty("date").GetDateTimeOffset`, `transaction.GetProperty`, `transaction.GetProperty("description").GetString`, `transaction.GetProperty("amount").GetDecimal`, `transaction.GetProperty("currency").GetString`, `AssistantLabels.Review`, `transaction.GetProperty("review").GetString` (lista parcial; o link mostra o corpo completo).
 
-#### [OpenFinanceActivity.NomeInstituicao](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L154)
+#### [OpenFinanceActivity.InstitutionName](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L161)
 
 Normaliza o nome para exibição e substitui rótulos ausentes/genéricos do provedor.
 
-Assinatura: `private static string NomeInstituicao(string? nome)`.
+Assinatura: `private static string InstitutionName(string? name)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `nome.Contains`, `nome.Trim`.
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `name.Contains`, `name.Trim`.
 
-#### [OpenFinanceActivity.EstadoLegivel](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L162)
+#### [OpenFinanceActivity.ReadableStatus](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L169)
 
 Converte códigos externos conhecidos em rótulos compreensíveis.
 
-Assinatura: `private static string EstadoLegivel(string estado)`.
+Assinatura: `private static string ReadableStatus(string state)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `estado.Equals`.
+Operações/dependências chamadas: `state.Equals`, `AssistantLabels.Describe`.
 
-#### [OpenFinanceActivity.ObterNomeInstituicao](../../src/Finance.Android/Telas/OpenFinanceActivity.cs#L168)
+#### [OpenFinanceActivity.GetInstitutionName](../../src/Finance.Android/Screens/OpenFinanceActivity.cs#L175)
 
 Tenta melhorar o nome da instituição usando os dados de suas contas.
 
-Assinatura: `private async Task<string> ObterNomeInstituicao(string conexaoId, string fallback)`.
+Assinatura: `private async Task<string> GetInstitutionName(string connectionId, string fallback)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `resposta.Dados.GetProperty("contas").EnumerateArray().FirstOrDefault`, `resposta.Dados.GetProperty("contas").EnumerateArray`, `resposta.Dados.GetProperty`, `NomeInstituicao`, `conta.GetProperty("nomeComercial").GetString`, `conta.GetProperty`, `conta.GetProperty("nome").GetString`.
+Operações/dependências chamadas: `AppServices.Api.Send`, `response.Data.GetProperty("accounts").EnumerateArray().FirstOrDefault`, `response.Data.GetProperty("accounts").EnumerateArray`, `response.Data.GetProperty`, `InstitutionName`, `account.GetProperty("marketingName").GetString`, `account.GetProperty`, `account.GetProperty("name").GetString`.
 
 
-<a id="arquivo-17"></a>
-## OrigensActivity.cs
+<a id="arquivo-14"></a>
+## PasswordRecoveryActivity.cs
 
-Arquivo: [src/Finance.Android/Telas/OrigensActivity.cs](../../src/Finance.Android/Telas/OrigensActivity.cs)
+Arquivo: [src/Finance.Android/Screens/PasswordRecoveryActivity.cs](../../src/Finance.Android/Screens/PasswordRecoveryActivity.cs)
 
-Tela legada de autorização da captura, escolha de bancos, permissão do listener e estado da fila.
+Tela de recuperação do acesso e definição de nova senha.
 
-### `OrigensActivity` — classe
+### `PasswordRecoveryActivity` — classe
 
-Herda/implementa: `: TelaBase`.
+Herda/implementa: `: ScreenBase`.
 
-#### [OrigensActivity.OnCreate](../../src/Finance.Android/Telas/OrigensActivity.cs#L11)
+#### [PasswordRecoveryActivity.OnCreate](../../src/Finance.Android/Screens/PasswordRecoveryActivity.cs#L6)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `Montar`, `Texto`, `Secao`, `PackageManager!.GetApplicationInfo`, `EstadoCaptura.Origens.Split(',').Contains`, `EstadoCaptura.Origens.Split`, `checks.Add`, `Conteudo.AddView`, `Botao`, `StartActivity`, `AppServices.Api.Enviar`, `EstadoCaptura.Identificar`, `perfil.Dados.GetProperty("id").GetString` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `base.OnCreate`, `SetUpScreen`, `AddEmailField`, `AddButton`, `Required`, `AppServices.Api.Send`, `email.Text!.Trim`, `AddSection`, `AddField`, `AddText`, `code.Text!.Trim`, `Finish`, `new AlertDialog.Builder(this).SetTitle("Remover acesso local?")! .SetMessage("Isso não exclui seu cadastro nem revoga sessões no servidor.")! .SetNegativeButton("Cancelar", (_, _) => { })! .SetPositiveButton("Remover", (_, _) => { Capture.CaptureState.Pause(); new Security.ProtectedCredentials(Application.Context).Clear(); Status.Text = "Acesso local removido. Entre novamente."; })!.Show`, `new AlertDialog.Builder(this).SetTitle("Remover acesso local?")! .SetMessage("Isso não exclui seu cadastro nem revoga sessões no servidor.")! .SetNegativeButton("Cancelar", (_, _) => { })! .SetPositiveButton` (lista parcial; o link mostra o corpo completo).
 
-#### [OrigensActivity.OnResume](../../src/Finance.Android/Telas/OrigensActivity.cs#L50)
+
+<a id="arquivo-15"></a>
+## PreferencesActivity.cs
+
+Arquivo: [src/Finance.Android/Screens/PreferencesActivity.cs](../../src/Finance.Android/Screens/PreferencesActivity.cs)
+
+Tela de preferências de privacidade/aparência armazenadas localmente.
+
+### `PreferencesActivity` — classe
+
+Herda/implementa: `: ScreenBase`.
+
+#### [PreferencesActivity.OnCreate](../../src/Finance.Android/Screens/PreferencesActivity.cs#L8)
+
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
+
+Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `base.OnCreate`, `SetUpScreen`, `AddSection`, `hide.SetMinHeight`, `Dp`, `ContentLayout.AddView`, `store.SaveHideValues`, `AddText("O tema escuro será aplicado às telas principais.").SetTextColor`, `AddText`, `global::Android.Graphics.Color.Rgb`, `AddButton`, `store.SaveTheme`, `store.Clear`, `Capture.CaptureState.Pause` (lista parcial; o link mostra o corpo completo).
+
+Estado atribuído diretamente: `Text`, `Checked`, `TextSize`.
+
+
+<a id="arquivo-16"></a>
+## ProfileActivity.cs
+
+Arquivo: [src/Finance.Android/Screens/ProfileActivity.cs](../../src/Finance.Android/Screens/ProfileActivity.cs)
+
+Tela que carrega/altera o nome do perfil e oferece navegação para outras áreas.
+
+### `ProfileActivity` — classe
+
+Herda/implementa: `: ScreenBase`.
+
+#### [ProfileActivity.OnCreate](../../src/Finance.Android/Screens/ProfileActivity.cs#L7)
+
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
+
+Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `base.OnCreate`, `SetUpScreen`, `AddSection`, `AddField`, `LoadProfile`, `AddButton`, `AppServices.Api.Send`, `r.Data.GetProperty("displayName").GetString`, `r.Data.GetProperty`, `Open<ReviewActivity>`, `Open<CategoryRulesActivity>`, `Open<SourcesActivity>`, `Open<ConnectOpenFinanceActivity>`, `Open<OpenFinanceActivity>` (lista parcial; o link mostra o corpo completo).
+
+#### [ProfileActivity.LoadProfile](../../src/Finance.Android/Screens/ProfileActivity.cs#L35)
+
+Consulta o perfil autenticado para preencher o nome e identificar a pessoa nas preferências locais.
+
+Assinatura: `private async Task LoadProfile(EditText name)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `AppServices.Api.Send`, `response.Data.GetProperty("displayName").GetString`, `response.Data.GetProperty`.
+
+
+<a id="arquivo-17"></a>
+## ReviewActivity.cs
+
+Arquivo: [src/Finance.Android/Screens/ReviewActivity.cs](../../src/Finance.Android/Screens/ReviewActivity.cs)
+
+Tela de pendências de notificações e formulário de confirmação/correção; não é uma revisão unificada de Open Finance.
+
+### `ReviewActivity` — classe
+
+Herda/implementa: `: ScreenBase`.
+
+**Estado interno / constantes:**
+
+- `private int page = 1;`
+
+#### [ReviewActivity.OnCreate](../../src/Finance.Android/Screens/ReviewActivity.cs#L9)
+
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
+
+Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `base.OnCreate`, `ShowList`.
+
+#### [ReviewActivity.ShowList](../../src/Finance.Android/Screens/ReviewActivity.cs#L10)
+
+Prepara a tela/lista de pendências da captura.
+
+Assinatura: `private void ShowList()`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `SetUpScreen`, `AddButton`, `Finish`.
+
+#### [ReviewActivity.Load](../../src/Finance.Android/Screens/ReviewActivity.cs#L16)
+
+Busca os dados usados pela tela e refaz sua apresentação; trata falhas conforme o corpo do método.
+
+Assinatura: `private async Task Load()`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `AppServices.Api.Send`, `r.Data.GetProperty("items").EnumerateArray().ToArray`, `r.Data.GetProperty("items").EnumerateArray`, `r.Data.GetProperty`, `ShowList`, `item.GetProperty("id").GetString`, `item.GetProperty`, `AddButton`, `item.GetProperty("bank").GetString`, `item.GetProperty("localReceivedDate").GetString`, `ShowDetail`, `Load`.
+
+#### [ReviewActivity.ShowDetail](../../src/Finance.Android/Screens/ReviewActivity.cs#L30)
+
+Carrega e monta o formulário de uma pendência para revisão.
+
+Assinatura: `private async Task ShowDetail(string id, bool confirmed)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `AppServices.Api.Send`, `SetUpScreen`, `AddText`, `d.GetProperty("text").GetString`, `d.GetProperty`, `AssistantLabels.Describe`, `d.GetProperty("reason").GetString`, `d.GetProperty("confirmation").GetString`, `d.GetProperty("dateSource").GetString`, `AddSection`, `AddField`, `d.GetProperty("type").GetString`, `directions.ToList().FindIndex`, `directions.ToList` (lista parcial; o link mostra o corpo completo).
+
+
+<a id="arquivo-18"></a>
+## ScreenBase.cs
+
+Arquivo: [src/Finance.Android/Screens/ScreenBase.cs](../../src/Finance.Android/Screens/ScreenBase.cs)
+
+Base visual das Activities: layouts, textos, campos, seleção, botões, erros e navegação. As telas são construídas em C#.
+
+### `ScreenBase` — classe
+
+Herda/implementa: `: Activity`.
+
+**Estado interno / constantes:**
+
+- `protected LinearLayout ContentLayout = null!;`
+- `protected TextView Status = null!;`
+- `protected bool Busy;`
+- `private static readonly Color PageBackground = Color.Rgb(11, 16, 32);`
+- `private static readonly Color CardBackground = Color.Rgb(22, 29, 48);`
+- `private static readonly Color ElevatedBackground = Color.Rgb(31, 41, 67);`
+- `private static readonly Color Border = Color.Rgb(56, 69, 104);`
+- `private static readonly Color Ink = Color.Rgb(237, 240, 255);`
+- `private static readonly Color SecondaryText = Color.Rgb(174, 185, 214);`
+- `private static readonly Color Accent = Color.Rgb(124, 92, 255);`
+- `private static readonly Color Green = Color.Rgb(67, 213, 159);`
+
+#### [ScreenBase.Dp](../../src/Finance.Android/Screens/ScreenBase.cs#L24)
+
+Converte uma medida em dp para pixels de acordo com a densidade da tela.
+
+Assinatura: `protected int Dp(int amount)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+#### [ScreenBase.Background](../../src/Finance.Android/Screens/ScreenBase.cs#L26)
+
+Cria drawable com cor, borda e cantos usado nos controles.
+
+Assinatura: `protected GradientDrawable Background(Color color, Color border)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `background.SetColor`, `background.SetCornerRadius`, `Dp`, `background.SetStroke`.
+
+#### [ScreenBase.Spacing](../../src/Finance.Android/Screens/ScreenBase.cs#L35)
+
+Cria parâmetros de layout com margens verticais.
+
+Assinatura: `private LinearLayout.LayoutParams Spacing(int top, int background)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `Dp`.
+
+#### [ScreenBase.SetUpScreen](../../src/Finance.Android/Screens/ScreenBase.cs#L39)
+
+Cria a estrutura compartilhada da tela, título, descrição, rolagem e área de status.
+
+Assinatura: `protected void SetUpScreen(string title, string description, Action? back = null)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `.SetFlags`, `ContentLayout.SetPadding`, `Dp`, `ContentLayout.SetBackgroundColor`, `scroll.AddView`, `SetContentView`, `header.SetGravity`, `header.AddView`, `Brand`, `heading.SetTypeface`, `heading.SetTextColor`, `backButton.SetAllCaps`, `backButton.SetTextColor`, `Background` (lista parcial; o link mostra o corpo completo).
+
+Estado atribuído diretamente: `ContentLayout`, `Text`, `TextSize`, `ContentDescription`, `Status`.
+
+#### [ScreenBase.SetUpDashboard](../../src/Finance.Android/Screens/ScreenBase.cs#L80)
+
+Cria a estrutura visual específica do dashboard e seu cabeçalho/menu.
+
+Assinatura: `protected void SetUpDashboard(string title, string description, Action? menu = null)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `.SetFlags`, `ContentLayout.SetPadding`, `Dp`, `ContentLayout.SetBackgroundColor`, `scroll.AddView`, `SetContentView`, `header.SetGravity`, `header.AddView`, `Brand`, `heading.SetTypeface`, `heading.SetTextColor`, `menuButton.SetAllCaps`, `menuButton.SetTextColor`, `Background` (lista parcial; o link mostra o corpo completo).
+
+Estado atribuído diretamente: `ContentLayout`, `Status`.
+
+#### [ScreenBase.DashboardCard](../../src/Finance.Android/Screens/ScreenBase.cs#L119)
+
+Cria contêiner visual de um cartão do dashboard.
+
+Assinatura: `protected LinearLayout DashboardCard(string title, string? detail = null, Color? accent = null)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `card.SetPadding`, `Dp`, `Background`, `DashboardText`, `title.ToUpperInvariant`, `heading.SetTypeface`, `card.AddView`, `string.IsNullOrWhiteSpace`, `ContentLayout.AddView`, `Spacing`.
+
+#### [ScreenBase.DashboardText](../../src/Finance.Android/Screens/ScreenBase.cs#L133)
+
+Cria texto com estilo usado no dashboard.
+
+Assinatura: `protected TextView DashboardText(string text, float size, Color color)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `view.SetTextColor`, `view.SetPadding`, `Dp`.
+
+#### [ScreenBase.DashboardValue](../../src/Finance.Android/Screens/ScreenBase.cs#L141)
+
+Cria controle para destaque de valor no dashboard.
+
+Assinatura: `protected void DashboardValue(LinearLayout card, string amount, Color color = default)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `DashboardText`, `view.SetTypeface`, `card.AddView`.
+
+#### [ScreenBase.AddText](../../src/Finance.Android/Screens/ScreenBase.cs#L150)
+
+Acrescenta um rótulo de texto à tela.
+
+Assinatura: `protected TextView AddText(string text)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `view.SetTextColor`, `view.SetPadding`, `Dp`, `ContentLayout.AddView`, `Spacing`.
+
+#### [ScreenBase.AddSection](../../src/Finance.Android/Screens/ScreenBase.cs#L159)
+
+Acrescenta título/separação visual de seção.
+
+Assinatura: `protected void AddSection(string title, string? description = null)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `AddText`, `heading.SetTypeface`, `Spacing`, `AddText(description).SetTextColor`.
+
+#### [ScreenBase.AddField](../../src/Finance.Android/Screens/ScreenBase.cs#L168)
+
+Cria entrada de texto com rótulo e configuração de teclado.
+
+Assinatura: `protected EditText AddField(string hint, bool password = false)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `AddText`, `label.SetTypeface`, `View.GenerateViewId`, `field.SetTextColor`, `field.SetHintTextColor`, `field.SetMinHeight`, `Dp`, `field.SetPadding`, `Background`, `ContentLayout.AddView`, `Spacing`.
+
+Estado atribuído diretamente: `Id`, `InputType`.
+
+#### [ScreenBase.AddEmailField](../../src/Finance.Android/Screens/ScreenBase.cs#L189)
+
+Cria campo configurado para email.
+
+Assinatura: `protected EditText AddEmailField()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `AddField`.
+
+#### [ScreenBase.Required](../../src/Finance.Android/Screens/ScreenBase.cs#L196)
+
+Valida preenchimento antes de enviar a operação.
+
+Assinatura: `protected bool Required(EditText field, string message)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `field.RequestFocus`.
+
+#### [ScreenBase.AddSelect](../../src/Finance.Android/Screens/ScreenBase.cs#L206)
+
+Cria um seletor que associa opções visuais aos valores usados no contrato.
+
+Assinatura: `protected Spinner AddSelect(string title, string[] labels, int selected)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `AddText`, `View.GenerateViewId`, `adapter.SetDropDownViewResource`, `spinner.SetMinimumHeight`, `Dp`, `Background`, `spinner.SetSelection`, `ContentLayout.AddView`, `Spacing`.
+
+#### [ScreenBase.AddButton](../../src/Finance.Android/Screens/ScreenBase.cs#L221)
+
+Cria botão com tratamento de clique assíncrono, estado e falhas.
+
+Assinatura: `protected Button AddButton(string text, Func<Task> action, ButtonStyle style = ButtonStyle.Secondary)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `Color.Rgb`, `button.SetAllCaps`, `button.SetMinHeight`, `Dp`, `button.SetPadding`, `button.SetTextColor`, `states.AddState`, `Background`, `Array.Empty<int>`, `global::Android.Content.Res.ColorStateList.ValueOf`, `Color.Argb`, `ContentLayout.AddView`, `Spacing`, `button.PerformHapticFeedback` (lista parcial; o link mostra o corpo completo).
+
+Estado atribuído diretamente: `Busy`.
+
+#### [ScreenBase.Open](../../src/Finance.Android/Screens/ScreenBase.cs#L249)
+
+Recupera o conteúdo protegido; em ScreenBase é a navegação genérica para outra Activity.
+
+Assinatura: `protected void Open<T>()`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `StartActivity`, `new global::Android.Content.Intent().SetClassName`.
+
+#### [ScreenBase.OpenLogin](../../src/Finance.Android/Screens/ScreenBase.cs#L250)
+
+Redireciona para o fluxo de acesso/login.
+
+Assinatura: `protected void OpenLogin()`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `new global::Android.Content.Intent().SetClassName`, `intent.SetFlags`, `StartActivity`, `Finish`.
+
+#### [ScreenBase.Brand](../../src/Finance.Android/Screens/ScreenBase.cs#L257)
+
+Cria o selo "W" da marca usado no cabeçalho.
+
+Assinatura: `private TextView Brand()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `brand.SetTypeface`, `brand.SetTextColor`, `Background`.
+
+### `ButtonStyle` — enum (opções nomeadas)
+
+Valores: `Secondary`, `Primary`, `Destructive`.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+
+<a id="arquivo-19"></a>
+## SignUpActivity.cs
+
+Arquivo: [src/Finance.Android/Screens/SignUpActivity.cs](../../src/Finance.Android/Screens/SignUpActivity.cs)
+
+Tela de criação do cadastro Winnie e reenvio de confirmação de email.
+
+### `SignUpActivity` — classe
+
+Herda/implementa: `: ScreenBase`.
+
+#### [SignUpActivity.OnCreate](../../src/Finance.Android/Screens/SignUpActivity.cs#L6)
+
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
+
+Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `base.OnCreate`, `SetUpScreen`, `AddEmailField`, `AddText`, `AddField`, `AddButton`, `Required`, `AppServices.Api.Send`, `email.Text!.Trim`, `Finish`.
+
+
+<a id="arquivo-20"></a>
+## SourcesActivity.cs
+
+Arquivo: [src/Finance.Android/Screens/SourcesActivity.cs](../../src/Finance.Android/Screens/SourcesActivity.cs)
+
+Tela legada de autorização da captura, escolha de bancos, permissão do listener e estado da fila.
+
+### `SourcesActivity` — classe
+
+Herda/implementa: `: ScreenBase`.
+
+#### [SourcesActivity.OnCreate](../../src/Finance.Android/Screens/SourcesActivity.cs#L11)
+
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
+
+Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `base.OnCreate`, `SetUpScreen`, `AddText`, `AddSection`, `PackageManager!.GetApplicationInfo`, `CaptureState.Sources.Split(',').Contains`, `CaptureState.Sources.Split`, `checks.Add`, `ContentLayout.AddView`, `AddButton`, `StartActivity`, `AppServices.Api.Send`, `CaptureState.Identify`, `profile.Data.GetProperty("id").GetString` (lista parcial; o link mostra o corpo completo).
+
+#### [SourcesActivity.OnResume](../../src/Finance.Android/Screens/SourcesActivity.cs#L50)
 
 Atualiza o estado quando a tela volta ao primeiro plano; pode disparar uma nova carga.
 
@@ -1466,399 +1666,210 @@ Assinatura: `protected override void OnResume()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnResume`, `EstadoCaptura.Pausar`.
-
-
-<a id="arquivo-18"></a>
-## PerfilActivity.cs
-
-Arquivo: [src/Finance.Android/Telas/PerfilActivity.cs](../../src/Finance.Android/Telas/PerfilActivity.cs)
-
-Tela que carrega/altera o nome do perfil e oferece navegação para outras áreas.
-
-### `PerfilActivity` — classe
-
-Herda/implementa: `: TelaBase`.
-
-#### [PerfilActivity.OnCreate](../../src/Finance.Android/Telas/PerfilActivity.cs#L7)
-
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
-
-Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `base.OnCreate`, `Montar`, `Secao`, `Campo`, `CarregarPerfil`, `Botao`, `AppServices.Api.Enviar`, `r.Dados.GetProperty("nomeExibicao").GetString`, `r.Dados.GetProperty`, `Abrir<RevisaoActivity>`, `Abrir<RegrasCategoriaActivity>`, `Abrir<OrigensActivity>`, `Abrir<ConectarOpenFinanceActivity>`, `Abrir<OpenFinanceActivity>` (lista parcial; o link mostra o corpo completo).
-
-#### [PerfilActivity.CarregarPerfil](../../src/Finance.Android/Telas/PerfilActivity.cs#L35)
-
-Consulta o perfil autenticado para preencher o nome e identificar a pessoa nas preferências locais.
-
-Assinatura: `private async Task CarregarPerfil(EditText nome)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `response.Dados.GetProperty("nomeExibicao").GetString`, `response.Dados.GetProperty`.
-
-
-<a id="arquivo-19"></a>
-## PreferenciasActivity.cs
-
-Arquivo: [src/Finance.Android/Telas/PreferenciasActivity.cs](../../src/Finance.Android/Telas/PreferenciasActivity.cs)
-
-Tela de preferências de privacidade/aparência armazenadas localmente.
-
-### `PreferenciasActivity` — classe
-
-Herda/implementa: `: TelaBase`.
-
-#### [PreferenciasActivity.OnCreate](../../src/Finance.Android/Telas/PreferenciasActivity.cs#L8)
-
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
-
-Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `base.OnCreate`, `Montar`, `Secao`, `ocultar.SetMinHeight`, `Dp`, `Conteudo.AddView`, `store.SalvarOcultarValores`, `Texto("O tema escuro será aplicado às telas principais.").SetTextColor`, `Texto`, `global::Android.Graphics.Color.Rgb`, `Botao`, `store.SalvarTema`, `store.Limpar`, `Captura.EstadoCaptura.Pausar` (lista parcial; o link mostra o corpo completo).
-
-Estado atribuído diretamente: `Text`, `Checked`, `TextSize`.
-
-
-<a id="arquivo-20"></a>
-## RecuperacaoActivity.cs
-
-Arquivo: [src/Finance.Android/Telas/RecuperacaoActivity.cs](../../src/Finance.Android/Telas/RecuperacaoActivity.cs)
-
-Tela de recuperação do acesso e definição de nova senha.
-
-### `RecuperacaoActivity` — classe
-
-Herda/implementa: `: TelaBase`.
-
-#### [RecuperacaoActivity.OnCreate](../../src/Finance.Android/Telas/RecuperacaoActivity.cs#L6)
-
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
-
-Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `base.OnCreate`, `Montar`, `CampoEmail`, `Botao`, `Obrigatorio`, `AppServices.Api.Enviar`, `email.Text!.Trim`, `Secao`, `Campo`, `Texto`, `codigo.Text!.Trim`, `Finish`, `new AlertDialog.Builder(this).SetTitle("Remover acesso local?")! .SetMessage("Isso não exclui seu cadastro nem revoga sessões no servidor.")! .SetNegativeButton("Cancelar", (_, _) => { })! .SetPositiveButton("Remover", (_, _) => { Captura.EstadoCaptura.Pausar(); new Seguranca.CredenciaisProtegidas(Application.Context).Limpar(); Status.Text = "Acesso local removido. Entre novamente."; })!.Show`, `new AlertDialog.Builder(this).SetTitle("Remover acesso local?")! .SetMessage("Isso não exclui seu cadastro nem revoga sessões no servidor.")! .SetNegativeButton("Cancelar", (_, _) => { })! .SetPositiveButton` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `base.OnResume`, `CaptureState.Pause`.
 
 
 <a id="arquivo-21"></a>
-## RegrasCategoriaActivity.cs
+## TransactionDetailActivity.cs
 
-Arquivo: [src/Finance.Android/Telas/RegrasCategoriaActivity.cs](../../src/Finance.Android/Telas/RegrasCategoriaActivity.cs)
+Arquivo: [src/Finance.Android/Screens/TransactionDetailActivity.cs](../../src/Finance.Android/Screens/TransactionDetailActivity.cs)
 
-Lista as regras de categoria aprendidas por estabelecimento; permite remover uma regra ou reaplicá-las às movimentações sem categoria.
+Detalhe de uma movimentação importada: permite escolher categoria, descrição pessoal e estado de revisão (PATCH /transactions/{id}/review).
 
-### `RegrasCategoriaActivity` — classe
+### `TransactionDetailActivity` — classe
 
-Herda/implementa: `: TelaBase`.
+Herda/implementa: `: ScreenBase`.
 
-#### [RegrasCategoriaActivity.OnCreate](../../src/Finance.Android/Telas/RegrasCategoriaActivity.cs#L8)
+**Estado interno / constantes:**
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+- `private static readonly IReadOnlyList<LabeledOption> Categories = AssistantLabels.OpenFinanceCategories;`
+- `private static readonly IReadOnlyList<LabeledOption> Reviews = AssistantLabels.Reviews;`
+- `private string _id = "";`
+- `private Spinner? _category;`
+- `private EditText? _personalDescription;`
+- `private Spinner? _review, _reconciliation;`
+
+#### [TransactionDetailActivity.OnCreate](../../src/Finance.Android/Screens/TransactionDetailActivity.cs#L18)
+
+Inicializa o componente. Em Activity monta os controles e liga eventos; em SqliteQueue cria a estrutura inicial do banco local. Não é chamado a cada clique.
 
 Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `Carregar`.
+Operações/dependências chamadas: `base.OnCreate`, `.GetStringExtra`, `SetUpScreen`, `string.IsNullOrWhiteSpace`, `AddText`, `AddButton`, `Categories.ToList().FindIndex`, `Categories.ToList`, `AddSelect`, `Categories.Select`, `AddField`, `Reviews.Select(x => x.Label).ToArray`, `Reviews.Select`, `AssistantLabels.IndexOf` (lista parcial; o link mostra o corpo completo).
 
-#### [RegrasCategoriaActivity.Carregar](../../src/Finance.Android/Telas/RegrasCategoriaActivity.cs#L9)
+#### [TransactionDetailActivity.UndoInternalMovement](../../src/Finance.Android/Screens/TransactionDetailActivity.cs#L54)
 
-Busca os dados usados pela tela e refaz sua apresentação; trata falhas conforme o corpo do método.
+Pede à API para desfazer a marcação de movimentação interna; a transação volta aos totais.
 
-Assinatura: `private async Task Carregar()`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `Montar`, `Botao`, `AppServices.Api.Enviar`, `dados.GetProperty("regras").EnumerateArray`, `dados.GetProperty`, `regra.GetProperty("id").GetString`, `regra.GetProperty`, `regra.GetProperty("estabelecimento").GetString`, `regra.GetProperty("categoria").GetString`, `Carregar`.
-
-#### [RegrasCategoriaActivity.Reaplicar](../../src/Finance.Android/Telas/RegrasCategoriaActivity.cs#L20)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private async Task Reaplicar()`.
+Assinatura: `private async Task UndoInternalMovement()`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `r.GetProperty("aplicadas").GetInt32`, `r.GetProperty`.
+Operações/dependências chamadas: `AppServices.Api.Send`.
+
+#### [TransactionDetailActivity.Save](../../src/Finance.Android/Screens/TransactionDetailActivity.cs#L60)
+
+Persiste os dados sob responsabilidade deste componente; em ReviewService também traduz conflitos de concorrência.
+
+Assinatura: `private async Task Save()`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `_personalDescription.Text.Trim`, `AppServices.Api.Send`.
 
 
 <a id="arquivo-22"></a>
-## RevisaoActivity.cs
+## ProtectedCredentials.cs
 
-Arquivo: [src/Finance.Android/Telas/RevisaoActivity.cs](../../src/Finance.Android/Telas/RevisaoActivity.cs)
+Arquivo: [src/Finance.Android/Security/ProtectedCredentials.cs](../../src/Finance.Android/Security/ProtectedCredentials.cs)
 
-Tela de pendências de notificações e formulário de confirmação/correção; não é uma revisão unificada de Open Finance.
+Armazena tokens protegidos no Android. Cofre usa Android Keystore e criptografia para proteger/abrir o conteúdo.
 
-### `RevisaoActivity` — classe
+### `ProtectedCredentials` — classe
 
-Herda/implementa: `: TelaBase`.
+Herda/implementa: `: ITokenStore`.
+
+**Construtor primário / dados posicionais:** `ProtectedCredentials(Context context)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 **Estado interno / constantes:**
 
-- `private int pagina = 1;`
+- `private readonly string filePath = Path.Combine(context.FilesDir!.AbsolutePath, "sessao.cifrada");`
 
-#### [RevisaoActivity.OnCreate](../../src/Finance.Android/Telas/RevisaoActivity.cs#L9)
+#### [ProtectedCredentials.Read](../../src/Finance.Android/Security/ProtectedCredentials.cs#L13)
 
-Inicializa o componente. Em Activity monta os controles e liga eventos; em FilaSqlite cria a estrutura inicial do banco local. Não é chamado a cada clique.
+Lê e interpreta os dados do contrato/componente; parâmetros e chamadas abaixo mostram a fonte exata.
 
-Assinatura: `protected override void OnCreate(global::Android.OS.Bundle? state)`.
+Assinatura: `public Tokens? Read()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `File.Exists`, `JsonSerializer.Deserialize<Tokens>`, `Encoding.UTF8.GetString`, `Vault.Open`, `File.ReadAllBytes`.
+
+Rejeições explícitas no corpo: `throw new InvalidOperationException("Credenciais locais indisponiveis. Encerre a sessao local e entre novamente.");`.
+
+#### [ProtectedCredentials.Save](../../src/Finance.Android/Security/ProtectedCredentials.cs#L20)
+
+Persiste os dados sob responsabilidade deste componente; em ReviewService também traduz conflitos de concorrência.
+
+Assinatura: `public void Save(Tokens tokens)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnCreate`, `Lista`.
+Operações/dependências chamadas: `Vault.Encrypt`, `Encoding.UTF8.GetBytes`, `JsonSerializer.Serialize`, `File.WriteAllBytes`, `File.Move`.
 
-#### [RevisaoActivity.Lista](../../src/Finance.Android/Telas/RevisaoActivity.cs#L10)
+#### [ProtectedCredentials.Clear](../../src/Finance.Android/Security/ProtectedCredentials.cs#L25)
 
-Prepara a tela/lista de pendências da captura.
+Remove o estado armazenado sob responsabilidade deste componente, por exemplo tokens ou preferências da pessoa.
 
-Assinatura: `private void Lista()`.
+Assinatura: `public void Clear()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `Montar`, `Botao`, `Finish`.
+Operações/dependências chamadas: `File.Exists`, `File.Delete`.
 
-#### [RevisaoActivity.Carregar](../../src/Finance.Android/Telas/RevisaoActivity.cs#L16)
+### `Vault` — classe
 
-Busca os dados usados pela tela e refaz sua apresentação; trata falhas conforme o corpo do método.
+**Estado interno / constantes:**
 
-Assinatura: `private async Task Carregar()`.
+- `private static readonly object gate = new();`
 
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+#### [Vault.Key](../../src/Finance.Android/Security/ProtectedCredentials.cs#L30)
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `r.Dados.GetProperty("itens").EnumerateArray().ToArray`, `r.Dados.GetProperty("itens").EnumerateArray`, `r.Dados.GetProperty`, `Lista`, `item.GetProperty("id").GetString`, `item.GetProperty`, `Botao`, `item.GetProperty("banco").GetString`, `item.GetProperty("dataLocalRecebimento").GetString`, `Detalhe`, `Carregar`.
+Obtém/cria a chave de proteção no Android Keystore.
 
-#### [RevisaoActivity.Detalhe](../../src/Finance.Android/Telas/RevisaoActivity.cs#L30)
+Assinatura: `private static IKey Key(string alias, bool create)`.
 
-Carrega e monta o formulário de uma pendência para revisão.
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Assinatura: `private async Task Detalhe(string id, bool confirmado)`.
+Operações/dependências chamadas: `KeyStore.GetInstance`, `store.Load`, `store.ContainsAlias`, `KeyGenerator.GetInstance`, `generator.Init`, `new KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt \| KeyStorePurpose.Decrypt) .SetBlockModes(KeyProperties.BlockModeGcm).SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone).Build`, `new KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt \| KeyStorePurpose.Decrypt) .SetBlockModes(KeyProperties.BlockModeGcm).SetEncryptionPaddings`, `new KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt \| KeyStorePurpose.Decrypt) .SetBlockModes`, `generator.GenerateKey`, `store.GetKey`.
 
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+Rejeições explícitas no corpo: `throw new InvalidOperationException("Chave local perdida. Nao e possivel abrir os dados.");`.
 
-Operações/dependências chamadas: `AppServices.Api.Enviar`, `Montar`, `Texto`, `d.GetProperty("texto").GetString`, `d.GetProperty`, `d.GetProperty("motivo").GetString`, `d.GetProperty("modoConfirmacao").GetString`, `d.GetProperty("procedenciaData").GetString`, `Secao`, `Campo`, `d.GetProperty("tipo").GetString`, `Selecao`, `Math.Max`, `Array.IndexOf` (lista parcial; o link mostra o corpo completo).
+#### [Vault.Encrypt](../../src/Finance.Android/Security/ProtectedCredentials.cs#L43)
+
+Criptografa o texto antes de armazená-lo no aparelho.
+
+Assinatura: `public static byte[] Encrypt(byte[] text, string alias)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `Cipher.GetInstance`, `cipher.Init`, `Key`, `cipher.GetIV()!.Concat(cipher.DoFinal(text)!).ToArray`, `cipher.GetIV()!.Concat`, `cipher.GetIV`, `cipher.DoFinal`.
+
+#### [Vault.Open](../../src/Finance.Android/Security/ProtectedCredentials.cs#L52)
+
+Recupera o conteúdo protegido; em ScreenBase é a navegação genérica para outra Activity.
+
+Assinatura: `public static byte[] Open(byte[] data, string alias)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `Cipher.GetInstance`, `cipher.Init`, `Key`, `cipher.DoFinal`.
+
+Rejeições explícitas no corpo: `throw new ArgumentException("Conteudo cifrado invalido.");`.
 
 
 <a id="arquivo-23"></a>
-## TelaBase.cs
+## UploadJobService.cs
 
-Arquivo: [src/Finance.Android/Telas/TelaBase.cs](../../src/Finance.Android/Telas/TelaBase.cs)
+Arquivo: [src/Finance.Android/Sync/UploadJobService.cs](../../src/Finance.Android/Sync/UploadJobService.cs)
 
-Base visual das Activities: layouts, textos, campos, seleção, botões, erros e navegação. As telas são construídas em C#.
+Trabalho Android que envia a fila de notificações, respeita sessão, retentativas e respostas HTTP.
 
-### `TelaBase` — classe
+### `UploadJobService` — classe
 
-Herda/implementa: `: Activity`.
+Herda/implementa: `: JobService`.
 
 **Estado interno / constantes:**
 
-- `protected LinearLayout Conteudo = null!;`
-- `protected TextView Status = null!;`
-- `protected bool Ocupado;`
-- `private static readonly Color FundoPagina = Color.Rgb(11, 16, 32);`
-- `private static readonly Color FundoCartao = Color.Rgb(22, 29, 48);`
-- `private static readonly Color FundoElevado = Color.Rgb(31, 41, 67);`
-- `private static readonly Color Borda = Color.Rgb(56, 69, 104);`
-- `private static readonly Color Tinta = Color.Rgb(237, 240, 255);`
-- `private static readonly Color TextoSecundario = Color.Rgb(174, 185, 214);`
-- `private static readonly Color Destaque = Color.Rgb(124, 92, 255);`
-- `private static readonly Color Verde = Color.Rgb(67, 213, 159);`
+- `private static readonly SemaphoreSlim gate = new(1, 1);`
 
-#### [TelaBase.Dp](../../src/Finance.Android/Telas/TelaBase.cs#L24)
+#### [UploadJobService.Schedule](../../src/Finance.Android/Sync/UploadJobService.cs#L11)
 
-Converte uma medida em dp para pixels de acordo com a densidade da tela.
+Solicita ao JobScheduler uma tentativa futura de envio com rede e atraso mínimo.
 
-Assinatura: `protected int Dp(int valor)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-#### [TelaBase.Fundo](../../src/Finance.Android/Telas/TelaBase.cs#L26)
-
-Cria drawable com cor, borda e cantos usado nos controles.
-
-Assinatura: `protected GradientDrawable Fundo(Color cor, Color borda)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `fundo.SetColor`, `fundo.SetCornerRadius`, `Dp`, `fundo.SetStroke`.
-
-#### [TelaBase.Espaco](../../src/Finance.Android/Telas/TelaBase.cs#L35)
-
-Cria parâmetros de layout com margens verticais.
-
-Assinatura: `private LinearLayout.LayoutParams Espaco(int topo, int fundo)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Dp`.
-
-#### [TelaBase.Montar](../../src/Finance.Android/Telas/TelaBase.cs#L39)
-
-Cria a estrutura compartilhada da tela, título, descrição, rolagem e área de status.
-
-Assinatura: `protected void Montar(string titulo, string descricao, Action? voltar = null)`.
+Assinatura: `public static void Schedule(long delay = 30000)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `.SetFlags`, `Conteudo.SetPadding`, `Dp`, `Conteudo.SetBackgroundColor`, `scroll.AddView`, `SetContentView`, `header.SetGravity`, `header.AddView`, `Marca`, `heading.SetTypeface`, `heading.SetTextColor`, `voltarButton.SetAllCaps`, `voltarButton.SetTextColor`, `Fundo` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `Application.Context.GetSystemService`, `new JobInfo.Builder(6006, new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(UploadJobService)))) .SetRequiredNetworkType(NetworkType.Any)!.SetMinimumLatency(delay)!.SetPersisted(true)!.Build`, `new JobInfo.Builder(6006, new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(UploadJobService)))) .SetRequiredNetworkType(NetworkType.Any)!.SetMinimumLatency(delay)!.SetPersisted`, `new JobInfo.Builder(6006, new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(UploadJobService)))) .SetRequiredNetworkType(NetworkType.Any)!.SetMinimumLatency`, `new JobInfo.Builder(6006, new ComponentName(Application.Context, Java.Lang.Class.FromType(typeof(UploadJobService)))) .SetRequiredNetworkType`, `Java.Lang.Class.FromType`, `scheduler.Schedule`.
 
-Estado atribuído diretamente: `Conteudo`, `Text`, `TextSize`, `ContentDescription`, `Status`.
+#### [UploadJobService.OnStartJob](../../src/Finance.Android/Sync/UploadJobService.cs#L18)
 
-#### [TelaBase.MontarDashboard](../../src/Finance.Android/Telas/TelaBase.cs#L80)
+Inicia envio em segundo plano e informa ao Android a conclusão/reagendamento.
 
-Cria a estrutura visual específica do dashboard e seu cabeçalho/menu.
-
-Assinatura: `protected void MontarDashboard(string titulo, string descricao, Action? menu = null)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `.SetFlags`, `Conteudo.SetPadding`, `Dp`, `Conteudo.SetBackgroundColor`, `scroll.AddView`, `SetContentView`, `header.SetGravity`, `header.AddView`, `Marca`, `heading.SetTypeface`, `heading.SetTextColor`, `menuButton.SetAllCaps`, `menuButton.SetTextColor`, `Fundo` (lista parcial; o link mostra o corpo completo).
-
-Estado atribuído diretamente: `Conteudo`, `Status`.
-
-#### [TelaBase.CartaoDashboard](../../src/Finance.Android/Telas/TelaBase.cs#L119)
-
-Cria contêiner visual de um cartão do dashboard.
-
-Assinatura: `protected LinearLayout CartaoDashboard(string titulo, string? detalhe = null, Color? destaque = null)`.
+Assinatura: `public override bool OnStartJob(JobParameters? args)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `card.SetPadding`, `Dp`, `Fundo`, `TextoDashboard`, `titulo.ToUpperInvariant`, `title.SetTypeface`, `card.AddView`, `string.IsNullOrWhiteSpace`, `Conteudo.AddView`, `Espaco`.
+Operações/dependências chamadas: `Task.Run`, `Send`, `JobFinished`, `CaptureState.CanCapture`, `Schedule`, `NextDelay`.
 
-#### [TelaBase.TextoDashboard](../../src/Finance.Android/Telas/TelaBase.cs#L133)
+#### [UploadJobService.NextDelay](../../src/Finance.Android/Sync/UploadJobService.cs#L22)
 
-Cria texto com estilo usado no dashboard.
+Calcula espera crescente entre retentativas com limite máximo.
 
-Assinatura: `protected TextView TextoDashboard(string texto, float tamanho, Color cor)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `view.SetTextColor`, `view.SetPadding`, `Dp`.
-
-#### [TelaBase.ValorDashboard](../../src/Finance.Android/Telas/TelaBase.cs#L141)
-
-Cria controle para destaque de valor no dashboard.
-
-Assinatura: `protected void ValorDashboard(LinearLayout card, string valor, Color cor = default)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `TextoDashboard`, `view.SetTypeface`, `card.AddView`.
-
-#### [TelaBase.Texto](../../src/Finance.Android/Telas/TelaBase.cs#L150)
-
-Acrescenta um rótulo de texto à tela.
-
-Assinatura: `protected TextView Texto(string text)`.
+Assinatura: `private static long NextDelay()`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `view.SetTextColor`, `view.SetPadding`, `Dp`, `Conteudo.AddView`, `Espaco`.
+Operações/dependências chamadas: `Application.Context.GetSharedPreferences`, `Math.Min`, `p.GetInt`, `p.Edit()!.PutInt("tentativa", attempt)!.Commit`, `p.Edit()!.PutInt`, `p.Edit`.
 
-#### [TelaBase.Secao](../../src/Finance.Android/Telas/TelaBase.cs#L159)
+#### [UploadJobService.OnStopJob](../../src/Finance.Android/Sync/UploadJobService.cs#L29)
 
-Acrescenta título/separação visual de seção.
+Informa ao Android como tratar a interrupção do trabalho.
 
-Assinatura: `protected void Secao(string titulo, string? descricao = null)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `Texto`, `heading.SetTypeface`, `Espaco`, `Texto(descricao).SetTextColor`.
-
-#### [TelaBase.Campo](../../src/Finance.Android/Telas/TelaBase.cs#L168)
-
-Cria entrada de texto com rótulo e configuração de teclado.
-
-Assinatura: `protected EditText Campo(string dica, bool senha = false)`.
+Assinatura: `public override bool OnStopJob(JobParameters? args)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `Texto`, `label.SetTypeface`, `View.GenerateViewId`, `field.SetTextColor`, `field.SetHintTextColor`, `field.SetMinHeight`, `Dp`, `field.SetPadding`, `Fundo`, `Conteudo.AddView`, `Espaco`.
+#### [UploadJobService.Send](../../src/Finance.Android/Sync/UploadJobService.cs#L30)
 
-Estado atribuído diretamente: `Id`, `InputType`.
+Envia os dados pelo transporte deste componente: HTTP no cliente móvel, SMTP no EmailSender ou fila no JobService.
 
-#### [TelaBase.CampoEmail](../../src/Finance.Android/Telas/TelaBase.cs#L189)
+Assinatura: `public static async Task<bool> Send()`.
 
-Cria campo configurado para email.
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Assinatura: `protected EditText CampoEmail()`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Campo`.
-
-#### [TelaBase.Obrigatorio](../../src/Finance.Android/Telas/TelaBase.cs#L196)
-
-Valida preenchimento antes de enviar a operação.
-
-Assinatura: `protected bool Obrigatorio(EditText campo, string mensagem)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `campo.RequestFocus`.
-
-#### [TelaBase.Selecao](../../src/Finance.Android/Telas/TelaBase.cs#L206)
-
-Cria um seletor que associa opções visuais aos valores usados no contrato.
-
-Assinatura: `protected Spinner Selecao(string titulo, string[] rotulos, int selecionado)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Texto`, `View.GenerateViewId`, `adapter.SetDropDownViewResource`, `spinner.SetMinimumHeight`, `Dp`, `Fundo`, `spinner.SetSelection`, `Conteudo.AddView`, `Espaco`.
-
-#### [TelaBase.Botao](../../src/Finance.Android/Telas/TelaBase.cs#L221)
-
-Cria botão com tratamento de clique assíncrono, estado e falhas.
-
-Assinatura: `protected Button Botao(string text, Func<Task> action, EstiloBotao estilo = EstiloBotao.Secundario)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Color.Rgb`, `button.SetAllCaps`, `button.SetMinHeight`, `Dp`, `button.SetPadding`, `button.SetTextColor`, `estados.AddState`, `Fundo`, `Array.Empty<int>`, `global::Android.Content.Res.ColorStateList.ValueOf`, `Color.Argb`, `Conteudo.AddView`, `Espaco`, `button.PerformHapticFeedback` (lista parcial; o link mostra o corpo completo).
-
-Estado atribuído diretamente: `Ocupado`.
-
-#### [TelaBase.Abrir](../../src/Finance.Android/Telas/TelaBase.cs#L249)
-
-Recupera o conteúdo protegido; em TelaBase é a navegação genérica para outra Activity.
-
-Assinatura: `protected void Abrir<T>()`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `StartActivity`, `new global::Android.Content.Intent().SetClassName`.
-
-#### [TelaBase.Acesso](../../src/Finance.Android/Telas/TelaBase.cs#L250)
-
-Redireciona para o fluxo de acesso/login.
-
-Assinatura: `protected void Acesso()`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `new global::Android.Content.Intent().SetClassName`, `intent.SetFlags`, `StartActivity`, `Finish`.
-
-#### [TelaBase.Marca](../../src/Finance.Android/Telas/TelaBase.cs#L257)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `private TextView Marca()`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `marca.SetTypeface`, `marca.SetTextColor`, `Fundo`.
-
-### `EstiloBotao` — enum (opções nomeadas)
-
-Valores: `Secundario`, `Principal`, `Destrutivo`.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+Operações/dependências chamadas: `gate.WaitAsync`, `CaptureState.CanCapture`, `AppServices.Api.Send`, `profile.Data.GetProperty("id").GetString`, `profile.Data.GetProperty`, `CaptureState.Pause`, `queue.Next`, `Application.Context.GetSharedPreferences("envio", FileCreationMode.Private)!.Edit()!.PutInt("tentativa", 0)!.Commit`, `Application.Context.GetSharedPreferences("envio", FileCreationMode.Private)!.Edit()!.PutInt`, `Application.Context.GetSharedPreferences("envio", FileCreationMode.Private)!.Edit`, `Application.Context.GetSharedPreferences`, `queue.Acknowledge`, `Schedule`, `Math.Max` (lista parcial; o link mostra o corpo completo).
 
