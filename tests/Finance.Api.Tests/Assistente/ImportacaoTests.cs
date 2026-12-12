@@ -31,6 +31,23 @@ public class ImportacaoTests
         var retry = await client.PostAsJsonAsync("/api/assistente/observacoes", Envelope(instalacao, evento));
         Assert.Equal("descartada", (await retry.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("estado").GetString());
     }
+    // O app lê esses nomes; um rename de propriedade C# não pode mudá-los sem aviso.
+    [Fact]
+    public async Task Resposta_da_importacao_mantem_os_nomes_que_o_app_le()
+    {
+        using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
+        using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Pessoa A");
+        var instalacao = Guid.NewGuid(); var evento = Guid.NewGuid();
+        await client.PutAsJsonAsync($"/api/assistente/instalacoes/{instalacao}", new { origens = new[] { "nubank" }, capturaAtiva = true });
+
+        var resposta = await (await client.PostAsJsonAsync("/api/assistente/observacoes", Envelope(instalacao, evento)))
+            .Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(evento, resposta.GetProperty("eventoId").GetGuid());
+        Assert.NotEqual(Guid.Empty, resposta.GetProperty("observacaoId").GetGuid());
+        Assert.Equal(["eventoId", "observacaoId", "estado"], resposta.EnumerateObject().Select(x => x.Name));
+    }
+
     [Fact] public async Task InstalacaoNaoTransfereEntrePessoasENaoCapturaDesativada()
     {
         using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
