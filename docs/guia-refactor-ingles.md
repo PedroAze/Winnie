@@ -56,7 +56,7 @@ Decidido em 12/12/2026: o código do Winnie passa para inglês e Clean Code ante
 ## Ordem dos PRs
 
 1. ~~Piloto: conciliação no Domain~~
-2. **Domain inteiro**, com a migration que renomeia tabelas e colunas
+2. ~~Domain inteiro, com a migration que renomeia tabelas e colunas~~
 3. **Infrastructure**: `ConciliacaoService`, `PluggyClient`, DbContext
 4. **Api e Android juntos**: rotas e JSON mudam ao mesmo tempo nos dois lados
 5. **Testes de API** e README em inglês
@@ -65,4 +65,10 @@ Nenhuma feature nova até o fim. Cada PR passa no CI e é revisado antes do pró
 
 ## Estado durante a transição
 
-Depois do piloto, `TransacaoOpenFinance` ficou misturada: métodos de conciliação em inglês (`Pair`, `Unpair`, `RejectPair`, `IsInternalMovement`) e propriedades ainda em português, porque elas são colunas e mudam junto com a migration do PR 2.
+Depois do PR 2, o Domain e o banco estão em inglês (tabelas `OpenFinanceTransactions`, `People`, `CapturedNotifications` etc., migration `TraduzirEsquemaParaIngles`). O que continua em português até o PR 4:
+
+- **Valores gravados** (`pendente`, `confirmada`, `requer_conciliacao`, `saida`, as categorias...). Eles aparecem no JSON e no Android, então mudam junto com o contrato. No Domain eles já têm nome em inglês (`ReviewStates.Pending`, `CapturedNotification.States.Confirmed`).
+- **Nomes do JSON e das rotas**. Renomear uma propriedade C# mudava o JSON sem ninguém perceber quando ela era usada num objeto anônimo (`new { perfil.DisplayName }` virava `displayName`). Nesses casos o nome do JSON ficou explícito (`nomeExibicao = perfil.DisplayName`).
+- **Infrastructure e Api** (`ConciliacaoService`, `AssistenteDbContext`, endpoints): PRs 3 e 4.
+
+O teste `EsquemaMigradoTests` compara um banco migrado com um criado direto do modelo (colunas, restrições e índices), para provar que as migrations escritas à mão chegam no mesmo esquema.
