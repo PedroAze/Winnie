@@ -18,23 +18,23 @@ public sealed class PropriedadeOpenFinanceFilter : IEndpointFilter
         {
             temId = true;
             var id = Guid.Parse(conexao!.ToString()!);
-            itemId = await db.ConexoesOpenFinance.Where(x => x.Id == id).Select(x => x.ItemId).SingleOrDefaultAsync(ct);
+            itemId = await db.OpenFinanceConnections.Where(x => x.Id == id).Select(x => x.ProviderItemId).SingleOrDefaultAsync(ct);
         }
         else if (context.Request.RouteValues.TryGetValue("contaId", out var conta))
         {
             temId = true;
             var id = Guid.Parse(conta!.ToString()!);
-            itemId = await (from a in db.ContasOpenFinance join c in db.ConexoesOpenFinance on a.ConexaoId equals c.Id
-                where a.Id == id select c.ItemId).SingleOrDefaultAsync(ct);
+            itemId = await (from a in db.OpenFinanceAccounts join c in db.OpenFinanceConnections on a.ConnectionId equals c.Id
+                where a.Id == id select c.ProviderItemId).SingleOrDefaultAsync(ct);
         }
         else if (context.Request.RouteValues.TryGetValue("transacaoId", out var transacao))
         {
             temId = true;
             var id = Guid.Parse(transacao!.ToString()!);
-            itemId = await (from t in db.TransacoesOpenFinance
-                join a in db.ContasOpenFinance on t.ContaId equals a.Id
-                join c in db.ConexoesOpenFinance on a.ConexaoId equals c.Id
-                where t.Id == id select c.ItemId).SingleOrDefaultAsync(ct);
+            itemId = await (from t in db.OpenFinanceTransactions
+                join a in db.OpenFinanceAccounts on t.AccountId equals a.Id
+                join c in db.OpenFinanceConnections on a.ConnectionId equals c.Id
+                where t.Id == id select c.ProviderItemId).SingleOrDefaultAsync(ct);
         }
         if (temId && itemId is null)
             return ProblemasAssistente.Erro(context, 404, "nao_encontrado", "Registro não encontrado.");

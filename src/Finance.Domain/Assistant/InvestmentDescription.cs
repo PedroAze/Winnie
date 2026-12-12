@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Finance.Domain.Assistente;
+namespace Finance.Domain.Assistant;
 
 /// <summary>
 /// Recognizes, from a bank description, the person moving money into or out of their own

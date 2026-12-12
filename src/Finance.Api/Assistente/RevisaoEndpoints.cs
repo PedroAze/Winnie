@@ -1,7 +1,7 @@
 using System.Globalization;
 using Finance.Api.Errors;
 using Finance.Api.Serialization;
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistente;
 
 namespace Finance.Api.Assistente;
@@ -11,7 +11,7 @@ public static class RevisaoEndpoints
     public sealed record EntradaMovimento(string Valor, string Moeda, string Tipo, string Data,
         string Categoria = "nao_identificada", string? Fonte = null, string? Descricao = null)
     {
-        public DadosMovimentacao Converter()
+        public PersonalTransactionData Converter()
         {
             ArgumentNullException.ThrowIfNull(Valor);
             ValorMonetarioTexto.ValidarFormato(Valor);
@@ -65,6 +65,22 @@ public static class RevisaoEndpoints
             return ProblemasAssistente.Erro(context, status, codigo, "Recarregue o registro e confira os dados antes de tentar novamente.");
         }
         catch (RequisicaoInvalidaException) { return ProblemasAssistente.Erro(context, 422, "valor_invalido", "Informe valor decimal exato como texto."); }
-        catch (ArgumentException ex) { return ProblemasAssistente.Erro(context, 422, ex.ParamName == "Valor" ? "valor_invalido" : "entrada_invalida", "Campo invalido: " + (ex.ParamName ?? "dados") + "."); }
+        catch (ArgumentException ex) { return ProblemasAssistente.Erro(context, 422, CampoDaRequisicao(ex.ParamName) == "valor" ? "valor_invalido" : "entrada_invalida", "Campo invalido: " + CampoDaRequisicao(ex.ParamName) + "."); }
     }
+
+    // A exceção aponta a propriedade do domínio (em inglês) ou da requisição; a resposta aponta
+    // o campo do JSON que a pessoa enviou.
+    private static string CampoDaRequisicao(string? propriedade) => propriedade switch
+    {
+        nameof(EntradaMovimento.Valor) => "valor",
+        nameof(EntradaMovimento.Data) => "data",
+        nameof(PersonalTransactionData.Amount) => "valor",
+        nameof(PersonalTransactionData.Currency) => "moeda",
+        nameof(PersonalTransactionData.Type) => "tipo",
+        nameof(PersonalTransactionData.Date) => "data",
+        nameof(PersonalTransactionData.Category) => "categoria",
+        nameof(PersonalTransactionData.Source) => "fonte",
+        nameof(PersonalTransactionData.Description) => "descricao",
+        _ => "dados"
+    };
 }

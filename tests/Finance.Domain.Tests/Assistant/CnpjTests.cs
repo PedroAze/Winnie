@@ -1,6 +1,6 @@
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 
-namespace Finance.Domain.Tests.Assistente;
+namespace Finance.Domain.Tests.Assistant;
 
 public sealed class CnpjTests
 {
@@ -9,6 +9,6 @@ public sealed class CnpjTests
     [InlineData("sem identificador", null)]
     [InlineData("00.000.000/0000-00", null)]
     [InlineData("19.131.243/0001-98", null)]
-    public void ExtrairValido_ValidaDigitos(string texto, string? esperado)
-        => Assert.Equal(esperado, Cnpj.ExtrairValido(texto));
+    public void Extracts_only_a_cnpj_with_valid_check_digits(string text, string? expected)
+        => Assert.Equal(expected, Cnpj.ExtractValid(text));
 }

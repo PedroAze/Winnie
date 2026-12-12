@@ -1,6 +1,6 @@
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 
-namespace Finance.Domain.Tests.Assistente;
+namespace Finance.Domain.Tests.Assistant;
 
 public sealed class InvestmentDescriptionTests
 {

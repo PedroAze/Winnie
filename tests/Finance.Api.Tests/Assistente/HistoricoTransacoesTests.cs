@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Api.Tests.Assistente;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,10 +23,10 @@ public sealed class HistoricoTransacoesTests
         var contaB = AdicionarConta(db, pessoaB, "Banco B", "Conta B");
         var inicio = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
         for (var i = 0; i < 30; i++)
-            db.TransacoesOpenFinance.Add(new TransacaoOpenFinance(Guid.NewGuid(), pessoaA, contaA.Id, "a-" + i,
+            db.OpenFinanceTransactions.Add(new OpenFinanceTransaction(Guid.NewGuid(), pessoaA, contaA.Id, "a-" + i,
                 inicio.AddMinutes(i), i % 2 == 0 ? "Mercado" : "Salário", i % 2 == 0 ? -10m : 100m,
                 "BRL", "POSTED", "CARD", inicio));
-        db.TransacoesOpenFinance.Add(new TransacaoOpenFinance(Guid.NewGuid(), pessoaB, contaB.Id, "b-1",
+        db.OpenFinanceTransactions.Add(new OpenFinanceTransaction(Guid.NewGuid(), pessoaB, contaB.Id, "b-1",
             inicio, "Segredo da Bia", -100m, "BRL", "POSTED", "CARD", inicio));
         await db.SaveChangesAsync();
 
@@ -68,7 +68,7 @@ public sealed class HistoricoTransacoesTests
         var cartaoA = AdicionarConta(db, pessoaA, "Banco A", "Cartão A", "CREDIT");
         var contaB = AdicionarConta(db, pessoaB, "Banco B", "Conta B");
         var data = new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.Zero);
-        db.TransacoesOpenFinance.AddRange(
+        db.OpenFinanceTransactions.AddRange(
             NovaTransacao(pessoaA, contaA.Id, "mercado", -100m, data, "Alimentação"),
             NovaTransacao(pessoaA, contaA.Id, "transferencia", -80m, data, "Outros", "TRANSFER"),
             NovaTransacao(pessoaA, cartaoA.Id, "cinema", -50m, data, "Lazer"),
@@ -89,20 +89,20 @@ public sealed class HistoricoTransacoesTests
         Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistente/open-finance/historico/resumo-categorias?contaId={contaA.Id}")).StatusCode);
     }
 
-    private static TransacaoOpenFinance NovaTransacao(Guid pessoa, Guid conta, string identificador, decimal valor,
+    private static OpenFinanceTransaction NovaTransacao(Guid pessoa, Guid conta, string identificador, decimal valor,
         DateTimeOffset data, string categoria, string? tipo = "CARD")
     {
-        var transacao = new TransacaoOpenFinance(Guid.NewGuid(), pessoa, conta, identificador, data,
+        var transacao = new OpenFinanceTransaction(Guid.NewGuid(), pessoa, conta, identificador, data,
             identificador, valor, "BRL", "POSTED", tipo, data);
-        transacao.Revisar("confirmada", categoria, null, false);
+        transacao.ApplyReview("confirmada", categoria, null, false);
         return transacao;
     }
 
-    private static ContaOpenFinance AdicionarConta(Finance.Infrastructure.Assistente.AssistenteDbContext db, Guid pessoa, string banco, string nome, string tipo = "BANK")
+    private static OpenFinanceAccount AdicionarConta(Finance.Infrastructure.Assistente.AssistenteDbContext db, Guid pessoa, string banco, string nome, string tipo = "BANK")
     {
-        var conexao = new ConexaoOpenFinance(Guid.NewGuid(), pessoa, Guid.NewGuid().ToString("N"), banco, "UPDATED", DateTimeOffset.UtcNow);
-        var conta = new ContaOpenFinance(Guid.NewGuid(), pessoa, conexao.Id, Guid.NewGuid().ToString("N"), tipo, null, "1234", nome, null, 0m, "BRL", DateTimeOffset.UtcNow);
-        db.ConexoesOpenFinance.Add(conexao); db.ContasOpenFinance.Add(conta);
+        var conexao = new OpenFinanceConnection(Guid.NewGuid(), pessoa, Guid.NewGuid().ToString("N"), banco, "UPDATED", DateTimeOffset.UtcNow);
+        var conta = new OpenFinanceAccount(Guid.NewGuid(), pessoa, conexao.Id, Guid.NewGuid().ToString("N"), tipo, null, "1234", nome, null, 0m, "BRL", DateTimeOffset.UtcNow);
+        db.OpenFinanceConnections.Add(conexao); db.OpenFinanceAccounts.Add(conta);
         return conta;
     }
 }

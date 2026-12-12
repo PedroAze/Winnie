@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Finance.Api.Tests.Assistente;
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,9 +34,9 @@ public sealed class RegrasCategoriaTests
         await ContasOpenFinanceDeTeste.SincronizarAsync(ana, contaAna);
         await ContasOpenFinanceDeTeste.SincronizarAsync(bia, contaBia);
 
-        var primeiraDaAna = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
-            .SingleAsync(x => x.TransactionId == "account-ana-0001");
-        Assert.Null(primeiraDaAna.CategoriaPessoal);
+        var primeiraDaAna = await db.OpenFinanceTransactions.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(x => x.ProviderTransactionId == "account-ana-0001");
+        Assert.Null(primeiraDaAna.PersonalCategory);
 
         var revisao = await ana.PatchAsJsonAsync(
             $"/api/assistente/open-finance/transacoes/{primeiraDaAna.Id}/revisao",
@@ -48,8 +48,8 @@ public sealed class RegrasCategoriaTests
         await ContasOpenFinanceDeTeste.SincronizarAsync(ana, contaAna);
         await ContasOpenFinanceDeTeste.SincronizarAsync(bia, contaBia);
 
-        var categorias = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
-            .ToDictionaryAsync(x => x.TransactionId, x => x.CategoriaPessoal);
+        var categorias = await db.OpenFinanceTransactions.IgnoreQueryFilters().AsNoTracking()
+            .ToDictionaryAsync(x => x.ProviderTransactionId, x => x.PersonalCategory);
         Assert.Equal("Lazer", categorias["account-ana-0001"]);
         Assert.Equal("Lazer", categorias["account-ana-0002"]);
         Assert.Null(categorias["account-bia-0001"]);
@@ -79,8 +79,8 @@ public sealed class RegrasCategoriaTests
             [new($"{account}-{sufixo}", account, DateTimeOffset.UtcNow, $"{estabelecimento} {sufixo}", -50m, "BRL", "POSTED", "DEBIT")],
             null);
         await ContasOpenFinanceDeTeste.SincronizarAsync(ana, conta);
-        var primeira = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
-            .SingleAsync(x => x.TransactionId == "account-ana-0001");
+        var primeira = await db.OpenFinanceTransactions.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(x => x.ProviderTransactionId == "account-ana-0001");
 
         var revisao = await ana.PatchAsJsonAsync(
             $"/api/assistente/open-finance/transacoes/{primeira.Id}/revisao",
@@ -90,10 +90,10 @@ public sealed class RegrasCategoriaTests
         sufixo = "0002";
         await ContasOpenFinanceDeTeste.SincronizarAsync(ana, conta);
 
-        var segunda = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking()
-            .SingleAsync(x => x.TransactionId == "account-ana-0002");
-        Assert.Equal(aprende ? "Lazer" : null, segunda.CategoriaPessoal);
-        Assert.Equal(aprende ? 1 : 0, await db.RegrasCategoriaEstabelecimento.IgnoreQueryFilters().CountAsync());
+        var segunda = await db.OpenFinanceTransactions.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(x => x.ProviderTransactionId == "account-ana-0002");
+        Assert.Equal(aprende ? "Lazer" : null, segunda.PersonalCategory);
+        Assert.Equal(aprende ? 1 : 0, await db.MerchantCategoryRules.IgnoreQueryFilters().CountAsync());
     }
 
     [Fact]

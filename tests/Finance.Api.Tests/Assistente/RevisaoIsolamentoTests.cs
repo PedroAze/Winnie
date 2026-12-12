@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistente;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,13 +26,13 @@ public class RevisaoIsolamentoTests
     {
         await using var db = banco.Context();
         var idPessoa = (await db.Users.SingleAsync(x => x.Email == pessoa.Email)).Id;
-        var instalacao = new Instalacao(Guid.NewGuid(), idPessoa);
-        var obs = new Observacao(Guid.NewGuid(), idPessoa, instalacao.Id, Guid.NewGuid(), "bradesco", "fixture.sintetica", banco.Relogio.GetUtcNow(), banco.Relogio.GetUtcNow(), Guid.NewGuid().ToString("N"));
-        obs.AguardarRevisao("formato_nao_validado");
-        db.Instalacoes.Add(instalacao); db.Observacoes.Add(obs);
+        var instalacao = new Installation(Guid.NewGuid(), idPessoa);
+        var obs = new CapturedNotification(Guid.NewGuid(), idPessoa, instalacao.Id, Guid.NewGuid(), "bradesco", "fixture.sintetica", banco.Relogio.GetUtcNow(), banco.Relogio.GetUtcNow(), Guid.NewGuid().ToString("N"));
+        obs.AwaitReview("formato_nao_validado");
+        db.Installations.Add(instalacao); db.CapturedNotifications.Add(obs);
         using var scope = api.Factory.Services.CreateScope();
         var protecao = scope.ServiceProvider.GetRequiredService<ProtecaoObservacoes>();
-        db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue = protecao.Proteger(idPessoa, obs.Id, "EVIDENCIA_SINTETICA");
+        db.Entry(obs).Property<string?>("ProtectedText").CurrentValue = protecao.Proteger(idPessoa, obs.Id, "EVIDENCIA_SINTETICA");
         await db.SaveChangesAsync();
         return obs.Id;
     }
@@ -98,16 +98,16 @@ public class RevisaoIsolamentoTests
         Assert.Equal(HttpStatusCode.PreconditionFailed, (await Enviar(client, HttpMethod.Put, $"/api/assistente/movimentacoes/{mid}", Dados("999"), versaoInicial)).StatusCode);
         await using (var db = banco.Context())
         {
-            var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync(x => x.Id == id);
-            Assert.Null(db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue);
-            var salvo = await db.Movimentacoes.IgnoreQueryFilters().SingleAsync();
-            Assert.Equal(10m, salvo.Dominio().Valor);
-            Assert.Equal(new DateOnly(2026, 9, 30), salvo.Data);
+            var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync(x => x.Id == id);
+            Assert.Null(db.Entry(obs).Property<string?>("ProtectedText").CurrentValue);
+            var salvo = await db.PersonalTransactions.IgnoreQueryFilters().SingleAsync();
+            Assert.Equal(10m, salvo.ToDomain().Amount);
+            Assert.Equal(new DateOnly(2026, 9, 30), salvo.Date);
         }
         Assert.Equal(HttpStatusCode.NoContent, (await Enviar(client, HttpMethod.Delete, $"/api/assistente/movimentacoes/{mid}", etag: corrigido.Headers.ETag!.ToString())).StatusCode);
         await using var depois = banco.Context();
-        Assert.Empty(await depois.Movimentacoes.IgnoreQueryFilters().ToListAsync());
-        Assert.Equal("excluida", (await depois.Observacoes.IgnoreQueryFilters().SingleAsync()).Estado);
+        Assert.Empty(await depois.PersonalTransactions.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal("excluida", (await depois.CapturedNotifications.IgnoreQueryFilters().SingleAsync()).Status);
     }
 
     [Fact]
@@ -120,10 +120,10 @@ public class RevisaoIsolamentoTests
         using var renovado = await api.Entrar(banco.PessoaA);
         Assert.Equal(HttpStatusCode.Gone, (await renovado.GetAsync($"/api/assistente/pendencias/{id}")).StatusCode);
         await using var db = banco.Context();
-        var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync();
-        Assert.Equal("expirada", obs.Estado);
-        Assert.Null(db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue);
-        Assert.Empty(await db.Movimentacoes.IgnoreQueryFilters().ToListAsync());
+        var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal("expirada", obs.Status);
+        Assert.Null(db.Entry(obs).Property<string?>("ProtectedText").CurrentValue);
+        Assert.Empty(await db.PersonalTransactions.IgnoreQueryFilters().ToListAsync());
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class RevisaoIsolamentoTests
         Assert.Single(respostas, x => x.StatusCode == HttpStatusCode.OK);
         Assert.All(respostas.Where(x => x.StatusCode != HttpStatusCode.OK), x => Assert.Contains(x.StatusCode, new[] { HttpStatusCode.PreconditionFailed, HttpStatusCode.NotFound }));
         await using var db = banco.Context();
-        Assert.Single(await db.Movimentacoes.IgnoreQueryFilters().ToListAsync());
+        Assert.Single(await db.PersonalTransactions.IgnoreQueryFilters().ToListAsync());
     }
 
     [Fact]
@@ -152,10 +152,10 @@ public class RevisaoIsolamentoTests
         var consulta = await client.GetAsync($"/api/assistente/pendencias/{id}");
         Assert.Equal(HttpStatusCode.NoContent, (await Enviar(client, HttpMethod.Delete, $"/api/assistente/pendencias/{id}", etag: consulta.Headers.ETag!.ToString())).StatusCode);
         await using var db = banco.Context();
-        var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync();
-        Assert.Equal("descartada", obs.Estado);
-        Assert.Null(db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue);
-        Assert.Empty(await db.Movimentacoes.IgnoreQueryFilters().ToListAsync());
+        var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal("descartada", obs.Status);
+        Assert.Null(db.Entry(obs).Property<string?>("ProtectedText").CurrentValue);
+        Assert.Empty(await db.PersonalTransactions.IgnoreQueryFilters().ToListAsync());
     }
 
     [Fact]
@@ -168,9 +168,9 @@ public class RevisaoIsolamentoTests
         var service = api.Factory.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<ExpiracaoPendenciasService>().Single();
         Assert.Equal(1, await service.ExpirarLote(CancellationToken.None));
         await using var db = banco.Context();
-        var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync();
-        Assert.Equal("expirada", obs.Estado);
-        Assert.Null(db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue);
+        var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal("expirada", obs.Status);
+        Assert.Null(db.Entry(obs).Property<string?>("ProtectedText").CurrentValue);
     }
 
     [Fact]
@@ -184,8 +184,8 @@ public class RevisaoIsolamentoTests
             using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
             id = await Semear(api, banco, banco.PessoaA);
             await using var db = banco.Context();
-            var obs = await db.Observacoes.IgnoreQueryFilters().SingleAsync();
-            textoProtegido = db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue!;
+            var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
+            textoProtegido = db.Entry(obs).Property<string?>("ProtectedText").CurrentValue!;
             Assert.DoesNotContain("EVIDENCIA_SINTETICA", textoProtegido);
         } // A fixture remove o keyring temporario deste host.
         using var semChave = new ApiAssistenteCenario(banco);
@@ -194,8 +194,8 @@ public class RevisaoIsolamentoTests
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.DoesNotContain("EVIDENCIA_SINTETICA", await response.Content.ReadAsStringAsync());
         await using var intacto = banco.Context();
-        var registro = await intacto.Observacoes.IgnoreQueryFilters().SingleAsync();
-        Assert.Equal("pendente", registro.Estado);
-        Assert.Equal(textoProtegido, intacto.Entry(registro).Property<string?>("TextoProtegido").CurrentValue);
+        var registro = await intacto.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal("pendente", registro.Status);
+        Assert.Equal(textoProtegido, intacto.Entry(registro).Property<string?>("ProtectedText").CurrentValue);
     }
 }

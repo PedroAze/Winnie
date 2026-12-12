@@ -14,7 +14,7 @@ public sealed class OpenFinanceService(IPluggyClient pluggy, IPessoaAtual pessoa
         var permitidos = items.Results.Where(propriedade.PertenceAPessoa).ToArray();
         return new(
             permitidos.Length,
-            permitidos.Select(item => new OpenFinanceConnection(
+            permitidos.Select(item => new PluggyItemSummary(
                 item.Id,
                 item.Connector?.Name,
                 item.Status,
@@ -25,9 +25,9 @@ public sealed class OpenFinanceService(IPluggyClient pluggy, IPessoaAtual pessoa
 
 public sealed record OpenFinanceConnectionsResult(
     int Total,
-    IReadOnlyList<OpenFinanceConnection> Connections);
+    IReadOnlyList<PluggyItemSummary> Connections);
 
-public sealed record OpenFinanceConnection(
+public sealed record PluggyItemSummary(
     string Id,
     string? Institution,
     string? Status,

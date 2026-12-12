@@ -13,12 +13,12 @@ public sealed class ExpiracaoPendenciasService(IServiceScopeFactory scopes, Time
         var agora = clock.GetUtcNow();
         var limite = agora.AddDays(-30);
         // Manutencao interna sobre todas as pessoas, sem expor conteudo a uma requisicao.
-        var expiradas = await db.Observacoes.IgnoreQueryFilters().Where(x => x.Estado == "pendente" && x.CriadaEm <= limite)
-            .OrderBy(x => x.CriadaEm).Take(100).ToListAsync(ct);
+        var expiradas = await db.CapturedNotifications.IgnoreQueryFilters().Where(x => x.Status == "pendente" && x.CreatedAt <= limite)
+            .OrderBy(x => x.CreatedAt).Take(100).ToListAsync(ct);
         foreach (var obs in expiradas)
         {
-            obs.Expirar(agora);
-            db.Entry(obs).Property<string?>("TextoProtegido").CurrentValue = null;
+            obs.Expire(agora);
+            db.Entry(obs).Property<string?>("ProtectedText").CurrentValue = null;
         }
         await db.SaveChangesAsync(ct);
         return expiradas.Count;
