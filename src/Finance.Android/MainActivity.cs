@@ -1,13 +1,13 @@
 namespace Finance.Android;
 [Activity(Label = "@string/app_name", MainLauncher = true)]
-public sealed class MainActivity : Telas.AcessoActivity
+public sealed class MainActivity : Screens.LoginActivity
 {
     protected override void OnCreate(global::Android.OS.Bundle? state)
     {
         base.OnCreate(state);
-        if (AppServices.Sessao.Atual is not null)
+        if (AppServices.Session.Current is not null)
         {
-            Abrir<Telas.DashboardActivity>();
+            Open<Screens.DashboardActivity>();
             Finish();
         }
     }

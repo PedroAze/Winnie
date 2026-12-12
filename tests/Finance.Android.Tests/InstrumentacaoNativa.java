@@ -60,8 +60,8 @@ public final class InstrumentacaoNativa extends android.app.Instrumentation {
             if (botao(tela.getWindow().getDecorView(), "Entrar") == null) throw new IllegalStateException("Tela de acesso ausente");
             if (campo(tela.getWindow().getDecorView(), "Codigo de recuperacao recebido por email") != null)
                 throw new IllegalStateException("Recuperacao misturada ao login");
-            verificarNavegacao(tela, "Criar cadastro", "br.com.finance.assistente.CadastroActivity", "Email");
-            verificarNavegacao(tela, "Esqueci minha senha", "br.com.finance.assistente.RecuperacaoActivity", "Codigo de recuperacao recebido por email");
+            verificarNavegacao(tela, "Criar cadastro", "br.com.finance.assistente.SignUpActivity", "Email");
+            verificarNavegacao(tela, "Esqueci minha senha", "br.com.finance.assistente.PasswordRecoveryActivity", "Codigo de recuperacao recebido por email");
             if (argumentos != null && "true".equals(argumentos.getString("somenteUi"))) {
                 result.putString("stream", "PASS: entrada, cadastro, recuperacao e retorno sem enviar credenciais.\n");
                 status = android.app.Activity.RESULT_OK;

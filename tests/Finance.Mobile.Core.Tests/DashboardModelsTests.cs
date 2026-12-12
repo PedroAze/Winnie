@@ -1,4 +1,4 @@
-using Finance.Mobile.Core.Apresentacao;
+using Finance.Mobile.Core.Presentation;
 
 namespace Finance.Mobile.Core.Tests;
 
