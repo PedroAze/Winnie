@@ -62,7 +62,7 @@ Decidido em 12/12/2026: o código do Winnie passa para inglês e Clean Code ante
    - ~~4a. Código interno da Api em inglês, sem mudar o contrato. O teste `ApiContractTests` (antes `ContratoApiTests`) grava em `ApiContract.txt` os campos de todas as respostas, e esse arquivo não pode mudar.~~
    - ~~4b. O contrato de uma vez: rotas, JSON, parâmetros de query, valores gravados (com migration de dados), HMAC do envelope em forma canônica, cliente do Android e testes.~~
    - ~~4c. Nomes internos do Android e do Mobile.Core: tipos, pastas (`Telas` → `Screens`, `Captura` → `Capture`...), membros, variáveis e extras de `Intent`. Os nomes de métodos de teste ficam para o PR 5.~~
-5. **Testes de API** e README em inglês
+5. ~~Testes do assistente (Api, Domain, Mobile.Core) e README em inglês, com `README.pt-BR.md`~~. Os testes do laboratório SQL Server ficam para o PR do laboratório.
 
 Nenhuma feature nova até o fim. Cada PR passa no CI e é revisado antes do próximo.
 

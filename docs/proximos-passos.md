@@ -32,7 +32,7 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 | # | Item | Tam. | Pronto quando |
 | --- | --- | --- | --- |
 | 1.1 | ~~CI no GitHub Actions~~ ✅ 05/12/2026 | M | Feito: `.github/workflows/ci.yml` roda build + todos os testes em Linux com PostgreSQL e SQL Server como *service containers*; badge no README. Achou um bug real (503 virava 500 fora do Windows). Próximo degrau opcional: compilar o APK Android num job separado |
-| 1.2 | **README com decisões de design** | P | Seção "Decisões" com pelo menos: por que PostgreSQL em vez de SQL Server; por que Oracle e não Azure; por que endpoints em `partial` por assunto; por que regra de categoria por "chave de estabelecimento" (e sua limitação); por que o isolamento tem duas camadas |
+| 1.2 | ~~README com decisões de design~~ ✅ 12/12/2026 (README em inglês + `README.pt-BR.md`; falta explicar os endpoints em `partial`) | P | Seção "Decisões" com pelo menos: por que PostgreSQL em vez de SQL Server; por que Oracle e não Azure; por que endpoints em `partial` por assunto; por que regra de categoria por "chave de estabelecimento" (e sua limitação); por que o isolamento tem duas camadas |
 | 1.3 | Validação no celular das specs 018 e 019 (T009 de cada) | P | Com dados reais: análise por categoria de cartões mostrando as compras (até a spec 019 ela estava invertida), alguns pares de transferência/fatura conferidos e um "desfazer" testado; registro sintético nos `validation.md` |
 | 1.4 | Explicação de 90 segundos | P | Você consegue explicar, sem olhar a tela, o caminho "Atualizar dados → sincronização → regra de categoria" e o refactor do `OpenFinanceEndpoints` |
 
