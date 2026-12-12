@@ -1,0 +1,246 @@
+GET /perfil -> 200
+  id
+  nomeExibicao
+PUT /perfil -> 200
+  id
+  nomeExibicao
+GET /origens -> 200
+  [].banco
+  [].formatos
+  [].pacote
+  [].status
+PUT /instalacoes/{id} -> 200
+  capturaAtiva
+  id
+POST /observacoes -> 201
+  estado
+  eventoId
+  observacaoId
+GET /pendencias -> 200
+  itens
+  itens[].banco
+  itens[].dataLocalRecebimento
+  itens[].estado
+  itens[].id
+  itens[].motivo
+  itens[].primeiroRecebimento
+  itens[].texto
+  itens[].versao
+  proximaPagina
+GET /pendencias/{id} -> 200
+  banco
+  dataLocalRecebimento
+  estado
+  id
+  motivo
+  primeiroRecebimento
+  texto
+  versao
+POST /pendencias/{id}/confirmacao -> 200
+  banco
+  categoria
+  data
+  descricao
+  fonte
+  id
+  modoConfirmacao
+  moeda
+  procedenciaData
+  tipo
+  valor
+  versao
+GET /movimentacoes/{id} -> 200
+  banco
+  categoria
+  data
+  descricao
+  fonte
+  id
+  modoConfirmacao
+  moeda
+  procedenciaData
+  tipo
+  valor
+  versao
+PUT /movimentacoes/{id} -> 200
+  banco
+  categoria
+  data
+  descricao
+  fonte
+  id
+  modoConfirmacao
+  moeda
+  procedenciaData
+  tipo
+  valor
+  versao
+POST /open-finance/connect-token -> 200
+  accessToken
+POST /open-finance/conexoes -> 200
+  estado
+  id
+  instituicao
+  itemId
+GET /open-finance/conexoes -> 200
+  conexoes
+  conexoes[].estado
+  conexoes[].id
+  conexoes[].instituicao
+  conexoes[].origem
+  conexoes[].ultimaAtualizacao
+  total
+GET /open-finance/conexoes-salvas -> 200
+  [].criadaEm
+  [].estado
+  [].id
+  [].instituicao
+  [].itemId
+  [].ultimaAtualizacao
+GET /open-finance/conexoes-locais -> 200
+  [].criadaEm
+  [].estado
+  [].id
+  [].instituicao
+  [].ultimaAtualizacao
+POST /open-finance/conexoes/{id}/contas/sincronizar -> 200
+  total
+GET /open-finance/conexoes/{id}/contas -> 200
+  contas
+  contas[].accountId
+  contas[].atualizadaEm
+  contas[].id
+  contas[].moeda
+  contas[].nome
+  contas[].nomeComercial
+  contas[].numero
+  contas[].saldo
+  contas[].subtipo
+  contas[].tipo
+  total
+POST /open-finance/contas/{id}/transacoes/sincronizar -> 200
+  completa
+  conciliadas
+  importadas
+  paresDesfeitos
+  proximaPagina
+GET /open-finance/contas/{id}/transacoes -> 200
+  itensPorPagina
+  pagina
+  temPaginaAnterior
+  temProximaPagina
+  total
+  transacoes
+  transacoes[].atualizadaEm
+  transacoes[].categoria
+  transacoes[].data
+  transacoes[].descricao
+  transacoes[].descricaoPessoal
+  transacoes[].estado
+  transacoes[].id
+  transacoes[].moeda
+  transacoes[].requerConciliacao
+  transacoes[].revisao
+  transacoes[].tipo
+  transacoes[].transactionId
+  transacoes[].valor
+PATCH /open-finance/transacoes/{id}/revisao -> 200
+  categoria
+  descricaoPessoal
+  id
+  requerConciliacao
+  revisao
+GET /open-finance/historico/opcoes-filtro -> 200
+  categorias
+  contas
+  contas[].conexaoId
+  contas[].id
+  contas[].nome
+  contas[].tipo
+  instituicoes
+  instituicoes[].id
+  instituicoes[].nome
+GET /open-finance/historico/transacoes -> 200
+  filtrosAplicados
+  filtrosAplicados.busca
+  filtrosAplicados.categoria
+  filtrosAplicados.contaId
+  filtrosAplicados.dataFinal
+  filtrosAplicados.dataInicial
+  filtrosAplicados.instituicaoId
+  filtrosAplicados.revisao
+  filtrosAplicados.sentido
+  itensPorPagina
+  pagina
+  temPaginaAnterior
+  temProximaPagina
+  total
+  transacoes
+  transacoes[].categoria
+  transacoes[].conta
+  transacoes[].conta.id
+  transacoes[].conta.nome
+  transacoes[].conta.numeroMascarado
+  transacoes[].conta.tipo
+  transacoes[].data
+  transacoes[].descricao
+  transacoes[].descricaoPessoal
+  transacoes[].estado
+  transacoes[].id
+  transacoes[].instituicao
+  transacoes[].instituicao.id
+  transacoes[].instituicao.nome
+  transacoes[].moeda
+  transacoes[].movimentacaoInterna
+  transacoes[].requerConciliacao
+  transacoes[].revisao
+  transacoes[].sentido
+  transacoes[].tipo
+  transacoes[].tipoMovimentacaoInterna
+  transacoes[].valor
+  transacoes[].valorEfetivo
+GET /open-finance/historico/resumo-categorias -> 200
+  categorias
+  categorias[].categoria
+  categorias[].percentual
+  categorias[].valor
+  dataFinal
+  dataInicial
+  fonte
+  moeda
+  observacao
+  total
+GET /open-finance/historico/resumo-mensal -> 200
+  fonte
+  meses
+  moeda
+  moedas
+  resumo
+  resumo[].entradas
+  resumo[].mes
+  resumo[].resultado
+  resumo[].saidas
+POST /open-finance/historico/categorias/sugerir -> 200
+  classificadas
+  semSugestao
+POST /open-finance/historico/estabelecimentos/enriquecer -> 200
+  analisados
+  enriquecidos
+GET /open-finance/historico/regras-categoria -> 200
+  regras
+  regras[].categoria
+  regras[].estabelecimento
+  regras[].id
+POST /open-finance/historico/regras-categoria/reaplicar -> 200
+  aplicadas
+POST /open-finance/historico/conciliacao -> 200
+  desfeitos
+  pares
+DELETE /open-finance/conexoes/{id} -> 204
+problema (404) -> 404
+  codigo
+  correlationId
+  detail
+  status
+  title
+  type

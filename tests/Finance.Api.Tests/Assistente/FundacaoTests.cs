@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
-using Finance.Api.Assistente;
+using Finance.Api.Assistant;
 
 namespace Finance.Api.Tests.Assistente;
 
@@ -26,9 +26,9 @@ public class FundacaoTests
     public void ConfiguracaoLinuxSemCertificadoFalhaSemTentarIniciarAplicacao()
     {
         var exception = Assert.Throws<InvalidOperationException>(
-            () => ProtecaoAssistente.ValidarConfiguracaoLinux(null, null));
+            () => AssistantDataProtection.ValidateLinuxCertificate(null, null));
 
-        Assert.Contains("certificado", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("certificate", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

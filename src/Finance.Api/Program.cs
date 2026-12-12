@@ -1,43 +1,16 @@
-using Finance.Api.Assistente;
+using Finance.Api.Assistant;
 using Finance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
 using Finance.Api.Endpoints;
 using Finance.Api.Errors;
 using Finance.Api.Services;
-using Finance.Infrastructure.Pluggy;
 
 var builder = WebApplication.CreateBuilder(args);
-var modoAssistente = ConfiguracaoAssistente.SelecionarModo(builder.Configuration);
-if (modoAssistente)
+var isAssistant = AssistantConfiguration.IsAssistantMode(builder.Configuration);
+if (isAssistant)
 {
-    var persistenciaAssistente = ConfiguracaoAssistente.ValidarConexao(builder.Configuration);
-    IdentidadeEndpoints.Registrar(builder, persistenciaAssistente);
-    builder.Services.AddScoped<Finance.Infrastructure.Assistant.NotificationImportService>();
-    ProtecaoAssistente.Registrar(builder);
-    builder.Services.AddScoped<Finance.Infrastructure.Assistant.NotificationTextProtector>();
-    builder.Services.AddScoped<Finance.Infrastructure.Assistant.ReviewService>();
-    builder.Services.AddScoped<Finance.Infrastructure.Assistant.ReconciliationService>();
-    builder.Services.AddScoped<Finance.Infrastructure.Assistant.OpenFinanceService>();
-    builder.Services.AddScoped<Finance.Infrastructure.Assistant.OpenFinanceOwnership>();
-    builder.Services.AddScoped<EnriquecimentoCnpjService>();
-    builder.Services.AddHostedService<Finance.Infrastructure.Assistant.PendingReviewExpirationService>();
-    builder.Services.Configure<PluggyOptions>(
-        builder.Configuration.GetSection(PluggyOptions.SectionName));
-    builder.Services.AddHttpClient<IPluggyClient, PluggyClient>()
-        .ConfigureHttpClient((serviceProvider, client) =>
-    {
-        var options = serviceProvider.GetRequiredService<
-            Microsoft.Extensions.Options.IOptions<PluggyOptions>>().Value;
-        client.BaseAddress = new Uri(options.BaseUrl);
-        client.Timeout = TimeSpan.FromSeconds(30);
-    });
-    builder.Services.AddHttpClient<IConsultaCnpj, BrasilApiCnpjClient>(client =>
-    {
-        client.BaseAddress = new Uri("https://brasilapi.com.br/");
-        client.Timeout = TimeSpan.FromSeconds(5);
-    });
-    builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.None);
+    builder.AddAssistant();
 }
 else
 {
@@ -71,24 +44,13 @@ var app = builder.Build();
 // Ela não consulta dados pessoais, não exige autenticação e não expõe configuração.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
-if (modoAssistente)
-{
-    app.Use(async (context, next) =>
-    {
-        context.Response.OnStarting(() =>
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            return Task.CompletedTask;
-        });
-        await next(context);
-    });
-}
+if (isAssistant) app.UseNoStoreCache();
 app.UseExceptionHandler(error => error.Run(async context =>
 {
     var exception = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
-    var result = modoAssistente ? (exception is Finance.Infrastructure.Assistant.EmailUnavailableException
-        ? ProblemasAssistente.Erro(context, 503, "dependencia_indisponivel", "Email indisponivel. Configure o envio e tente novamente.")
-        : ProblemasAssistente.Interno(context)) : exception switch
+    var result = isAssistant ? (exception is Finance.Infrastructure.Assistant.EmailUnavailableException
+        ? AssistantProblems.Error(context, 503, "dependencia_indisponivel", "Email indisponivel. Configure o envio e tente novamente.")
+        : AssistantProblems.Internal(context)) : exception switch
     {
         Finance.Infrastructure.Exceptions.PersistenciaIndisponivelException => ProblemasHttp.PersistenciaIndisponivel(),
         Finance.Infrastructure.Exceptions.ConcorrenciaPersistenteException => ProblemasHttp.ConcorrenciaPersistente(),
@@ -98,18 +60,9 @@ app.UseExceptionHandler(error => error.Run(async context =>
         exception?.GetType().Name ?? "Desconhecida", context.TraceIdentifier);
     await result.ExecuteAsync(context);
 }));
-if (modoAssistente)
+if (isAssistant)
 {
-    app.UseAuthentication();
-    app.Use(AutorizacaoPessoal.ValidarStamp);
-    app.UseAuthorization();
-    app.UseRateLimiter();
-    app.MapearIdentidade();
-    app.MapearPerfil();
-    app.MapearOrigens();
-    app.MapearObservacoes();
-    app.MapearRevisao();
-    app.MapearPluggy();
+    app.MapAssistant();
 }
 else
 {

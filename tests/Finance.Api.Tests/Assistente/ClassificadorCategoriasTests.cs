@@ -1,4 +1,4 @@
-using Finance.Api.Assistente;
+using Finance.Api.Assistant;
 
 namespace Finance.Api.Tests.Assistente;
 
@@ -28,7 +28,7 @@ public sealed class ClassificadorCategoriasTests
     [InlineData("PAG*SUPERMERCADO BOM", "Alimentação")]
     [InlineData("MP *POSTO SHELL", "Transporte")]
     public void ReconhecePalavrasERadicais(string descricao, string esperada)
-        => Assert.Equal(esperada, ClassificadorCategorias.Sugerir(descricao, -10m, "DEBIT"));
+        => Assert.Equal(esperada, CategoryClassifier.Suggest(descricao, -10m, "DEBIT"));
 
     // Intermediários de pagamento: o nome é de quem processou, não de quem vendeu.
     [Theory]
@@ -38,7 +38,7 @@ public sealed class ClassificadorCategoriasTests
     [InlineData("PIX ENVIADO MERCADO PAGO")]
     [InlineData("PICPAY*JOAO")]
     public void NaoAdivinhaCategoriaPeloIntermediario(string descricao)
-        => Assert.Null(ClassificadorCategorias.Sugerir(descricao, -10m, "DEBIT"));
+        => Assert.Null(CategoryClassifier.Suggest(descricao, -10m, "DEBIT"));
 
     // Casos que a comparação por substring classificava errado.
     [Theory]
@@ -51,17 +51,17 @@ public sealed class ClassificadorCategoriasTests
     [InlineData("")]
     [InlineData("   ")]
     public void NaoClassificaPedacoDePalavra(string descricao)
-        => Assert.Null(ClassificadorCategorias.Sugerir(descricao, -10m, "DEBIT"));
+        => Assert.Null(CategoryClassifier.Suggest(descricao, -10m, "DEBIT"));
 
     [Fact]
     public void TransferenciaVemDoTipoMesmoComDescricaoDeOutraCategoria()
-        => Assert.Equal("Transferência", ClassificadorCategorias.Sugerir("PADARIA", -10m, "transfer"));
+        => Assert.Equal("Transferência", CategoryClassifier.Suggest("PADARIA", -10m, "transfer"));
 
     [Theory]
     [InlineData(5000, "Salário")]
     [InlineData(-5000, null)]
     public void SalarioSoParaEntradas(decimal valor, string? esperada)
-        => Assert.Equal(esperada, ClassificadorCategorias.Sugerir("SALARIO EMPRESA X", valor, "CREDIT"));
+        => Assert.Equal(esperada, CategoryClassifier.Suggest("SALARIO EMPRESA X", valor, "CREDIT"));
 
     // "Pagamento" numa entrada pode ser venda, reembolso ou PIX de alguém: não é salário.
     [Theory]
@@ -70,5 +70,5 @@ public sealed class ClassificadorCategoriasTests
     [InlineData("PAGAMENTO SALARIO EMPRESA X", "Salário")]
     [InlineData("PROVENTOS FOLHA", "Salário")]
     public void PagamentoSozinhoNaoViraSalario(string descricao, string? esperada)
-        => Assert.Equal(esperada, ClassificadorCategorias.Sugerir(descricao, 1500m, "CREDIT"));
+        => Assert.Equal(esperada, CategoryClassifier.Suggest(descricao, 1500m, "CREDIT"));
 }

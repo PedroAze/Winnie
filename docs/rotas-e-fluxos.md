@@ -8,9 +8,9 @@ Fora dos grupos abaixo existe GET `/health`, anônimo, que responde `{ "status":
 
 ## Open Finance
 
-Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro do grupo fica em [PluggyEndpoints.cs](../src/Finance.Api/Assistente/PluggyEndpoints.cs), e cada assunto tem seu arquivo parcial. Cada rota aponta para um método com nome (por exemplo `RegistrarConexaoAsync`), não para uma lambda anônima, então dá para colocar breakpoint direto no método.
+Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro do grupo fica em [OpenFinanceEndpoints.cs](../src/Finance.Api/Assistant/OpenFinanceEndpoints.cs), e cada assunto tem seu arquivo parcial. Cada rota aponta para um método com nome (por exemplo `RegistrarConexaoAsync`), não para uma lambda anônima, então dá para colocar breakpoint direto no método.
 
-### Conexões — [PluggyEndpoints.Conexoes.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Conexoes.cs)
+### Conexões — [OpenFinanceEndpoints.Connections.cs](../src/Finance.Api/Assistant/OpenFinanceEndpoints.Connections.cs)
 
 | Método e sufixo | Entrada | Ação e resultado |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro
 | GET `/conexoes-locais` | Pessoa autenticada | Lista conexões gravadas sem consultar o provedor (resposta rápida para o app) |
 | DELETE `/conexoes/{conexaoId}` | Guid local da conexão | Apaga conexão, contas e transações importadas numa única transação de banco |
 
-### Contas, transações e revisão — [PluggyEndpoints.Sincronizacao.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Sincronizacao.cs)
+### Contas, transações e revisão — [OpenFinanceEndpoints.Sync.cs](../src/Finance.Api/Assistant/OpenFinanceEndpoints.Sync.cs)
 
 | Método e sufixo | Entrada | Ação e resultado |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro
 | GET `/contas/{contaId}/transacoes` | Guid, `pagina` (padrão 1, até 10000), `estado`/`revisao` opcionais | Página de 50 transações, da mais recente para a mais antiga (o Id desempata datas iguais). Retorna `total`, `pagina`, `itensPorPagina`, `temPaginaAnterior` e `temProximaPagina`; página fora do intervalo responde 422 |
 | PATCH `/transacoes/{transacaoId}/revisao` | `revisao`, categoria/descrição e conciliação opcionais | Atualiza campos pessoais da transação. Se vier categoria, grava/atualiza a regra do estabelecimento para as próximas importações. Não altera nada no banco externo |
 
-### Histórico e resumos — [PluggyEndpoints.Historico.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Historico.cs)
+### Histórico e resumos — [OpenFinanceEndpoints.History.cs](../src/Finance.Api/Assistant/OpenFinanceEndpoints.History.cs)
 
 | Método e sufixo | Entrada | Ação e resultado |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Nos resumos, sem `moeda` a API escolhe BRL (ou a primeira disponível); uma moed
 
 **Sentido e valor (spec 019).** Entrada e saída vêm do `ValorEfetivo`, não do sinal do valor: o Pluggy manda `DEBIT` para dinheiro saindo e `CREDIT` para entrando, mas no cartão o sinal é invertido (compra positiva). O histórico devolve os dois: `valor` (como o banco enviou) e `valorEfetivo` (negativo = saiu da pessoa), além de `movimentacaoInterna`.
 
-### Conciliação — [PluggyEndpoints.Conciliacao.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Conciliacao.cs)
+### Conciliação — [OpenFinanceEndpoints.Reconciliation.cs](../src/Finance.Api/Assistant/OpenFinanceEndpoints.Reconciliation.cs)
 
 | Método e sufixo | Entrada | Ação e resultado |
 | --- | --- | --- |
@@ -53,11 +53,11 @@ Nos resumos, sem `moeda` a API escolhe BRL (ou a primeira disponível); uma moed
 
 Uma movimentação interna é dinheiro que saiu de uma conta da pessoa e entrou em outra dela: transferência entre contas (`BANK` → `BANK`) ou pagamento de fatura (`BANK` → `CREDIT`). O par exige mesmo valor, mesma moeda, sentidos opostos e até 3 dias de diferença; empate entre candidatos deixa sem par. Aplicação e resgate de investimento (caixinha, RDB, CDB, poupança...) numa conta bancária também são movimentação interna, reconhecidas pela descrição, sem par. O histórico informa `tipoMovimentacaoInterna`: `entre_contas`, `investimento` ou `null`. Regras, evidência dos dados e limitações em [specs/019](../specs/019-conciliacao-movimentacoes-internas/spec.md).
 
-### Categorias e regras — [PluggyEndpoints.Categorias.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Categorias.cs)
+### Categorias e regras — [OpenFinanceEndpoints.Categories.cs](../src/Finance.Api/Assistant/OpenFinanceEndpoints.Categories.cs)
 
 | Método e sufixo | Entrada | Ação e resultado |
 | --- | --- | --- |
-| POST `/historico/categorias/sugerir` | Pessoa autenticada | Aplica o [classificador](../src/Finance.Api/Assistente/ClassificadorCategorias.cs) às transações sem categoria; retorna `classificadas` e `semSugestao` |
+| POST `/historico/categorias/sugerir` | Pessoa autenticada | Aplica o [classificador](../src/Finance.Api/Assistant/CategoryClassifier.cs) às transações sem categoria; retorna `classificadas` e `semSugestao` |
 | POST `/historico/estabelecimentos/enriquecer` | Pessoa autenticada | Procura CNPJ válido nas descrições e consulta a BrasilAPI (com cache em `CnpjCompanies`); retorna `enriquecidos` e `analisados` |
 | GET `/historico/regras-categoria` | Pessoa autenticada | Lista as regras aprendidas (`estabelecimento` → `categoria`) |
 | POST `/historico/regras-categoria/reaplicar` | Pessoa autenticada | Aplica as regras às transações ainda sem categoria; retorna `aplicadas` |
@@ -69,7 +69,7 @@ Uma categoria escolhida pela pessoa nunca é sobrescrita por sugestão automáti
 
 O isolamento tem duas camadas. Primeiro, o [AssistantDbContext](../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs) tem filtro global (`HasQueryFilter`) por pessoa em todas as entidades pessoais: mesmo uma consulta sem `PessoaId` no `Where` só enxerga dados de quem está logado.
 
-Segundo, o filtro [PropriedadeOpenFinanceFilter](../src/Finance.Api/Assistente/PropriedadeOpenFinanceFilter.cs) verifica as rotas com IDs. Ele encontra a conexão pela cadeia de relacionamentos locais, busca o item externo e aplica [OpenFinanceOwnership](../src/Finance.Infrastructure/Assistant/OpenFinanceOwnership.cs). Um ID alheio não é suficiente para ler seus dados.
+Segundo, o filtro [OpenFinanceOwnershipFilter](../src/Finance.Api/Assistant/OpenFinanceOwnershipFilter.cs) verifica as rotas com IDs. Ele encontra a conexão pela cadeia de relacionamentos locais, busca o item externo e aplica [OpenFinanceOwnership](../src/Finance.Infrastructure/Assistant/OpenFinanceOwnership.cs). Um ID alheio não é suficiente para ler seus dados.
 
 Vínculo não comprovado resulta em `403`; recurso fora do escopo local resulta em `404`; indisponibilidade na verificação resulta em `503`. Nenhum desses casos deve cadastrar a conexão nem gravar parte da importação de transações daquela conta.
 
@@ -79,7 +79,7 @@ Vínculo não comprovado resulta em `403`; recurso fora do escopo local resulta 
 sequenceDiagram
     participant Tela as DashboardActivity
     participant Sync as DashboardSyncService
-    participant API as PluggyEndpoints
+    participant API as OpenFinanceEndpoints
     participant Regra as OpenFinanceOwnership
     participant Pluggy as PluggyClient
     participant SQL as AssistantDbContext (PostgreSQL)
@@ -115,13 +115,13 @@ Prefixo geral `/api/assistente`.
 
 | Rota | Arquivo e responsabilidade |
 | --- | --- |
-| GET/PUT `/perfil` | [PerfilEndpoints](../src/Finance.Api/Assistente/PerfilEndpoints.cs): ler/criar/alterar nome do próprio perfil |
-| `/auth/...` | [IdentidadeEndpoints](../src/Finance.Api/Assistente/IdentidadeEndpoints.cs): usa `MapIdentityApi`, do ASP.NET Core, para cadastro, login, refresh, confirmação e recuperação; os handlers do framework não ficam neste repositório |
+| GET/PUT `/perfil` | [ProfileEndpoints](../src/Finance.Api/Assistant/ProfileEndpoints.cs): ler/criar/alterar nome do próprio perfil |
+| `/auth/...` | [IdentityEndpoints](../src/Finance.Api/Assistant/IdentityEndpoints.cs): usa `MapIdentityApi`, do ASP.NET Core, para cadastro, login, refresh, confirmação e recuperação; os handlers do framework não ficam neste repositório |
 | POST `/auth/logout` | Handler próprio que altera o security stamp para invalidar sessões |
-| GET `/origens` | [OrigensEndpoints](../src/Finance.Api/Assistente/OrigensEndpoints.cs): catálogo de origens de captura |
+| GET `/origens` | [SourceEndpoints](../src/Finance.Api/Assistant/SourceEndpoints.cs): catálogo de origens de captura |
 | PUT `/instalacoes/{id}` | Configura autorização daquela instalação da pessoa |
-| POST `/observacoes` | [ObservacoesEndpoints](../src/Finance.Api/Assistente/ObservacoesEndpoints.cs): importa envelope capturado |
-| GET `/pendencias` | [RevisaoEndpoints](../src/Finance.Api/Assistente/RevisaoEndpoints.cs): lista observações que aguardam revisão |
+| POST `/observacoes` | [NotificationEndpoints](../src/Finance.Api/Assistant/NotificationEndpoints.cs): importa envelope capturado |
+| GET `/pendencias` | [ReviewEndpoints](../src/Finance.Api/Assistant/ReviewEndpoints.cs): lista observações que aguardam revisão |
 | GET `/pendencias/{id}` | Detalhe e versão da observação |
 | POST `/pendencias/{id}/confirmacao` | Confirma dados e cria movimentação pessoal, com controle de versão |
 | DELETE `/pendencias/{id}` | Descarta a pendência com controle de versão |

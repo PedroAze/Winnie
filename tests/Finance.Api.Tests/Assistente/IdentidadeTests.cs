@@ -114,6 +114,18 @@ public class IdentidadeTests
     }
 
     [Fact]
+    public async Task Nome_invalido_explica_o_limite_em_texto_legivel()
+    {
+        using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
+        using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+
+        var resposta = await client.PutAsJsonAsync("/api/assistente/perfil", new { nomeExibicao = " " });
+
+        var problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Informe um nome de 1 a 100 caracteres.", problema.GetProperty("detail").GetString());
+    }
+
+    [Fact]
     public async Task PerfilInvalidoPreservaNomeECookiesNaoSaoAceitos()
     {
         using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);

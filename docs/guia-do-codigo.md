@@ -274,7 +274,7 @@ Esses dois projetos não exigem banco nem celular. Os testes da API exigem as va
 Um APK que compila não prova captura de um banco. Um teste com texto inventado não homologa
 o formato real daquele banco. Uma tarefa marcada concluída precisa da evidência correspondente.
 
-Para depurar uma gravação: coloque um breakpoint em `RevisaoEndpoints`, confirme uma
+Para depurar uma gravação: coloque um breakpoint em `ReviewEndpoints`, confirme uma
 pendência no app e acompanhe `ReviewService` até o domínio. Evite copiar tokens ou textos
 financeiros para logs. Para depurar uma tela Android é necessário iniciar uma sessão de
 depuração do projeto Android; F5 na API para apenas no código do servidor.
@@ -283,12 +283,12 @@ depuração do projeto Android; F5 na API para apenas no código do servidor.
 
 1. `MovimentacaoPessoal.cs`: propriedades, construtor, validação e encapsulamento.
 2. Testes de domínio: entrada, ação e resultado esperado.
-3. `RevisaoEndpoints.cs`: transformar um pedido HTTP em uma operação.
+3. `ReviewEndpoints.cs`: transformar um pedido HTTP em uma operação.
 4. `ReviewService.cs` e `AssistantDbContext.cs`: coordenação e persistência.
 5. `ClienteAssistente.cs`: JSON, token, requisição e tratamento de retorno.
 6. `PerfilActivity.cs` e `TelaBase.cs`: eventos e controles nativos.
 7. Listener, fila e sincronizador: fluxo em segundo plano, depois de entender os anteriores.
-8. Open Finance: `PluggyEndpoints.cs` (registro do grupo) e um arquivo parcial por vez, começando por `PluggyEndpoints.Sincronizacao.cs`.
+8. Open Finance: `OpenFinanceEndpoints.cs` (registro do grupo) e um arquivo parcial por vez, começando por `OpenFinanceEndpoints.Sync.cs`.
 
 No Spec-Kit, `spec.md` descreve o comportamento; `plan.md`, as decisões técnicas;
 `tasks.md`, os passos verificáveis; `validation.md`, o que foi efetivamente testado;
