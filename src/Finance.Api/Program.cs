@@ -16,32 +16,32 @@ else
 {
     var connection = builder.Configuration.GetConnectionString("Finance");
     if (string.IsNullOrWhiteSpace(connection))
-        throw new InvalidOperationException("Configure ConnectionStrings:Finance para usar a persistência.");
+        throw new InvalidOperationException("Configure ConnectionStrings:Finance to use persistence.");
     try
     {
         var parsed = new SqlConnectionStringBuilder(connection);
         if (string.IsNullOrWhiteSpace(parsed.DataSource) || string.IsNullOrWhiteSpace(parsed.InitialCatalog))
-            throw new ArgumentException("Informe servidor e banco.", nameof(connection));
+            throw new ArgumentException("Provide server and database.", nameof(connection));
     }
     catch (ArgumentException)
     {
-        throw new InvalidOperationException("A configuração de persistência é inválida. Informe servidor e banco.");
+        throw new InvalidOperationException("The persistence configuration is invalid. Provide server and database.");
     }
     builder.Services.AddDbContextFactory<FinanceDbContext>(options => options.UseSqlServer(connection));
-    builder.Services.AddScoped<Finance.Infrastructure.Services.ContasSqlServer>();
-    builder.Services.AddScoped<ContasService>();
-    builder.Services.AddScoped<Finance.Infrastructure.Services.ExtratosSqlServer>();
-    builder.Services.AddScoped<Finance.Infrastructure.Services.ListagemContasSqlServer>();
+    builder.Services.AddScoped<Finance.Infrastructure.Services.AccountsSqlServer>();
+    builder.Services.AddScoped<AccountService>();
+    builder.Services.AddScoped<Finance.Infrastructure.Services.StatementsSqlServer>();
+    builder.Services.AddScoped<Finance.Infrastructure.Services.AccountListingSqlServer>();
 }
 builder.Services.AddSingleton(TimeProvider.System);
-// O diagnóstico da aplicação não registra SQL, parâmetros nem exceções do provedor.
+// Application diagnostics never log SQL, parameters or provider exceptions.
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);
 
 var app = builder.Build();
 
-// Esta rota existe para verificações de disponibilidade do proxy e da VM.
-// Ela não consulta dados pessoais, não exige autenticação e não expõe configuração.
+// Availability check for the proxy and the VM. It reads no personal data,
+// needs no authentication and exposes no configuration.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 if (isAssistant) app.UseNoStoreCache();
@@ -52,9 +52,9 @@ app.UseExceptionHandler(error => error.Run(async context =>
         ? AssistantProblems.Error(context, 503, "dependencia_indisponivel", "Email indisponivel. Configure o envio e tente novamente.")
         : AssistantProblems.Internal(context)) : exception switch
     {
-        Finance.Infrastructure.Exceptions.PersistenciaIndisponivelException => ProblemasHttp.PersistenciaIndisponivel(),
-        Finance.Infrastructure.Exceptions.ConcorrenciaPersistenteException => ProblemasHttp.ConcorrenciaPersistente(),
-        _ => ProblemasHttp.Interno()
+        Finance.Infrastructure.Exceptions.PersistenceUnavailableException => LabProblems.PersistenceUnavailable(),
+        Finance.Infrastructure.Exceptions.PersistentConcurrencyException => LabProblems.PersistentConcurrency(),
+        _ => LabProblems.Internal()
     };
     app.Logger.LogError("Falha de operação. Categoria: {Categoria}; Correlacao: {Correlacao}",
         exception?.GetType().Name ?? "Desconhecida", context.TraceIdentifier);
@@ -68,9 +68,9 @@ else
 {
     app.UseDefaultFiles();
     app.UseStaticFiles();
-    app.MapearContas();
-    app.MapearExtratos();
-    app.MapearListagemContas();
+    app.MapAccounts();
+    app.MapStatements();
+    app.MapAccountList();
 }
 app.Run();
 

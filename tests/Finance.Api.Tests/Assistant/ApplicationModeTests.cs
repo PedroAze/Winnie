@@ -19,7 +19,7 @@ public class ApplicationModeTests
         });
 
     [Theory]
-    [InlineData("/api/contas")]
+    [InlineData("/api/accounts")]
     [InlineData("/")]
     [InlineData("/index.html")]
     public async Task AssistantDoesNotExposeTheLab(string route)

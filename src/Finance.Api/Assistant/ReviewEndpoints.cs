@@ -22,8 +22,8 @@ public static class ReviewEndpoints
         public PersonalTransactionData ToDomain()
         {
             ArgumentNullException.ThrowIfNull(Amount);
-            ValorMonetarioTexto.ValidarFormato(Amount);
-            var amount = ValorMonetarioTexto.ConverterExatamente(Amount);
+            MoneyText.ValidateFormat(Amount);
+            var amount = MoneyText.ParseExactly(Amount);
             if (!DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
                 throw new ArgumentException("Invalid date.", nameof(Date));
             return new(amount, Currency, Type, date, Category, Source, Description);
@@ -98,7 +98,7 @@ public static class ReviewEndpoints
             };
             return AssistantProblems.Error(context, status, code, ReloadAndCheckMessage);
         }
-        catch (RequisicaoInvalidaException)
+        catch (InvalidRequestException)
         {
             return AssistantProblems.Error(context, 422, "invalid_amount", "Informe valor decimal exato como texto.");
         }

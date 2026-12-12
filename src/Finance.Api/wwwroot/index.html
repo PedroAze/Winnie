@@ -16,79 +16,79 @@
     </header>
     <aside class="notice"><strong>Ambiente de aprendizado</strong> · As contas são salvas no banco de dados
       e permanecem após reiniciar a API. Nenhum dinheiro real é movimentado.</aside>
-    <section class="panel" aria-labelledby="lista-titulo">
-      <h2 id="lista-titulo">Contas</h2>
+    <section class="panel" aria-labelledby="list-title">
+      <h2 id="list-title">Contas</h2>
       <p>Abra uma conta para consultar o saldo atual e o extrato. Os saldos da lista são os observados na consulta.</p>
-      <form id="lista-form">
-        <label for="lista-busca">Buscar por titular</label>
-        <input id="lista-busca" type="search" autocomplete="off" placeholder="Nome ou parte do nome">
+      <form id="list-form">
+        <label for="list-search">Buscar por titular</label>
+        <input id="list-search" type="search" autocomplete="off" placeholder="Nome ou parte do nome">
         <div class="actions">
-          <button id="lista-buscar" type="submit">Buscar</button>
-          <button id="lista-limpar" type="button" class="secondary">Limpar</button>
-          <button id="lista-atualizar" type="button" class="secondary">Atualizar</button>
+          <button id="list-search-submit" type="submit">Buscar</button>
+          <button id="list-clear" type="button" class="secondary">Limpar</button>
+          <button id="list-refresh" type="button" class="secondary">Atualizar</button>
         </div>
       </form>
-      <p id="lista-status" role="status" aria-live="polite">Carregando contas…</p>
-      <ul id="lista-contas" aria-label="Contas encontradas"></ul>
-      <button id="lista-proxima" type="button" class="secondary" disabled>Próxima página de contas</button>
+      <p id="list-status" role="status" aria-live="polite">Carregando contas…</p>
+      <ul id="list-accounts" aria-label="Contas encontradas"></ul>
+      <button id="list-next" type="button" class="secondary" disabled>Próxima página de contas</button>
     </section>
     <div class="layout">
       <div class="controls">
-        <section class="panel" aria-labelledby="criar-titulo">
+        <section class="panel" aria-labelledby="create-title">
           <span class="step">01 / COMEÇAR</span>
-          <h2 id="criar-titulo">Criar conta</h2>
-          <form id="criar-form" novalidate>
-            <label for="titular">Titular</label>
-            <input id="titular" name="titular" autocomplete="name" placeholder="Ex.: Ana Silva">
-            <button id="criar" type="submit">Criar conta <span aria-hidden="true">→</span></button>
+          <h2 id="create-title">Criar conta</h2>
+          <form id="create-form" novalidate>
+            <label for="holder">Titular</label>
+            <input id="holder" name="holder" autocomplete="name" placeholder="Ex.: Ana Silva">
+            <button id="create" type="submit">Criar conta <span aria-hidden="true">→</span></button>
           </form>
         </section>
-        <section class="panel" aria-labelledby="movimentar-titulo">
+        <section class="panel" aria-labelledby="move-title">
           <span class="step">02 / EXPERIMENTAR</span>
-          <h2 id="movimentar-titulo">Consultar e movimentar</h2>
-          <label for="conta-id">Identificador da conta (consulta manual opcional)</label>
-          <input id="conta-id" name="id" spellcheck="false" autocomplete="off" placeholder="Preenchido após criar a conta">
-          <button id="consultar" class="secondary" type="button">Consultar conta</button>
-          <label for="valor">Valor em reais (BRL)</label>
-          <input id="valor" name="valor" type="text" inputmode="decimal" aria-describedby="valor-ajuda" placeholder="100.00">
-          <small id="valor-ajuda">Use ponto para os centavos, sem separador de milhar. Exemplo: 100.00.</small>
+          <h2 id="move-title">Consultar e movimentar</h2>
+          <label for="account-id">Identificador da conta (consulta manual opcional)</label>
+          <input id="account-id" name="id" spellcheck="false" autocomplete="off" placeholder="Preenchido após criar a conta">
+          <button id="find" class="secondary" type="button">Consultar conta</button>
+          <label for="amount">Valor em reais (BRL)</label>
+          <input id="amount" name="amount" type="text" inputmode="decimal" aria-describedby="amount-help" placeholder="100.00">
+          <small id="amount-help">Use ponto para os centavos, sem separador de milhar. Exemplo: 100.00.</small>
           <div class="actions">
-            <button id="depositar" type="button">Depositar</button>
-            <button id="sacar" class="secondary" type="button">Sacar</button>
+            <button id="deposit" type="button">Depositar</button>
+            <button id="withdraw" class="secondary" type="button">Sacar</button>
           </div>
         </section>
       </div>
       <div class="results">
-        <section class="balance-card" aria-labelledby="saldo-titulo">
+        <section class="balance-card" aria-labelledby="balance-title">
           <span class="step">ESTADO RETORNADO PELA API</span>
-          <h2 id="saldo-titulo">Saldo da conta</h2>
-          <p class="balance"><span class="currency">BRL</span> <output id="saldo">—</output></p>
-          <p id="nome-conta">Crie ou consulte uma conta para começar.</p>
+          <h2 id="balance-title">Saldo da conta</h2>
+          <p class="balance"><span class="currency">BRL</span> <output id="balance">—</output></p>
+          <p id="account-name">Crie ou consulte uma conta para começar.</p>
         </section>
         <section class="panel response-panel">
           <div class="response-heading"><h2>Última resposta</h2><span id="status" class="badge">Aguardando</span></div>
-          <p id="mensagem" role="status" aria-live="polite">As respostas aparecem aqui após cada operação.</p>
-          <pre id="resposta" tabindex="0" aria-label="Resposta completa da API">Nenhuma solicitação enviada.</pre>
+          <p id="message" role="status" aria-live="polite">As respostas aparecem aqui após cada operação.</p>
+          <pre id="response" tabindex="0" aria-label="Resposta completa da API">Nenhuma solicitação enviada.</pre>
         </section>
-        <section class="panel extrato-panel" aria-labelledby="extrato-titulo">
+        <section class="panel statement-panel" aria-labelledby="statement-title">
           <span class="step">03 / ACOMPANHAR</span>
-          <h2 id="extrato-titulo">Extrato</h2>
+          <h2 id="statement-title">Extrato</h2>
           <div class="actions">
-            <button id="extrato-consultar" type="button">Consultar/Atualizar extrato</button>
-            <button id="extrato-proxima" class="secondary" type="button" disabled>Próxima página</button>
+            <button id="statement-refresh" type="button">Consultar/Atualizar extrato</button>
+            <button id="statement-next" class="secondary" type="button" disabled>Próxima página</button>
           </div>
-          <p id="extrato-status" role="status" aria-live="polite">Consulte o extrato da conta selecionada.</p>
-          <div id="extrato-resumo" hidden>
-            <p>Saldo da posição consultada: BRL <strong id="extrato-posicao"></strong></p>
-            <p>Saldo de referência: BRL <span id="extrato-referencia"></span></p>
-            <p>Início do acompanhamento (UTC): <span id="extrato-inicio"></span></p>
-            <p id="extrato-parcial" class="notice" hidden>Histórico parcial: movimentos anteriores ao início do acompanhamento não estão disponíveis.</p>
+          <p id="statement-status" role="status" aria-live="polite">Consulte o extrato da conta selecionada.</p>
+          <div id="statement-summary" hidden>
+            <p>Saldo da posição consultada: BRL <strong id="statement-position"></strong></p>
+            <p>Saldo de referência: BRL <span id="statement-reference"></span></p>
+            <p>Início do acompanhamento (UTC): <span id="statement-start"></span></p>
+            <p id="statement-partial" class="notice" hidden>Histórico parcial: movimentos anteriores ao início do acompanhamento não estão disponíveis.</p>
             <small>Esta posição permanece fixa durante a navegação. Atualize para incluir novos movimentos.</small>
           </div>
-          <div class="extrato-scroll">
+          <div class="statement-scroll">
             <table><caption>Movimentações da página consultada</caption>
               <thead><tr><th>Tipo</th><th>Valor (BRL)</th><th>Data/hora (UTC)</th><th>Saldo resultante (BRL)</th></tr></thead>
-              <tbody id="extrato-itens"></tbody>
+              <tbody id="statement-items"></tbody>
             </table>
           </div>
         </section>

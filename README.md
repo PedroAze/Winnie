@@ -77,7 +77,7 @@ On every push and pull request, GitHub Actions ([ci.yml](.github/workflows/ci.ym
 Running on Linux matters because it is the deployment OS. The first run surfaced two differences the Windows PC was hiding:
 
 - **Keyring:** on Windows, `AssistantDataProtection` protects keys with DPAPI; on Linux it requires a certificate. CI generates a throwaway certificate on every run.
-- **Database down:** `ContasSqlServer` recognized "server unavailable" by Windows socket error codes (10061 and others). On Linux those errors carry other codes, and the API answered 500 instead of 503. Fixed, and covered by the existing tests, which now also run on Linux.
+- **Database down:** `AccountsSqlServer` (then `ContasSqlServer`) recognized "server unavailable" by Windows socket error codes (10061 and others). On Linux those errors carry other codes, and the API answered 500 instead of 503. Fixed, and covered by the existing tests, which now also run on Linux.
 
 ## Layout
 
