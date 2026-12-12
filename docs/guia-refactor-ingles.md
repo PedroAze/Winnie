@@ -58,7 +58,10 @@ Decidido em 12/12/2026: o código do Winnie passa para inglês e Clean Code ante
 1. ~~Piloto: conciliação no Domain~~
 2. ~~Domain inteiro, com a migration que renomeia tabelas e colunas~~
 3. ~~Infrastructure do assistente: `ReconciliationService`, `ReviewService`, `AssistantDbContext`, Pluggy~~ (o laboratório em SQL Server fica num PR próprio)
-4. **Api e Android juntos**: rotas e JSON mudam ao mesmo tempo nos dois lados
+4. Api e Android, dividido em três porque é o passo mais arriscado:
+   - ~~4a. Código interno da Api em inglês, sem mudar o contrato. O teste `ContratoApiTests` grava em `ContratoApi.txt` os campos de todas as respostas, e esse arquivo não pode mudar.~~
+   - **4b. O contrato de uma vez**: rotas, JSON, parâmetros de query, valores gravados (com migration de dados), HMAC do envelope em forma canônica, cliente do Android e testes. `ContratoApi.txt` é regravado de propósito, e o diff dele é a revisão do contrato novo.
+   - **4c. Nomes internos do Android** (telas, captura, fila).
 5. **Testes de API** e README em inglês
 
 Nenhuma feature nova até o fim. Cada PR passa no CI e é revisado antes do próximo.
@@ -72,6 +75,7 @@ Depois do PR 3, o Domain, o banco e a Infrastructure do assistente estão em ing
 - **Tipos que são contrato com o app**: `EnvelopeObservacao` (corpo da importação), `MovimentoDto` e `PendenciaDto` (respostas da revisão) ficaram com as propriedades em português. Atenção no PR 4: o HMAC da importação é calculado sobre o `EnvelopeObservacao` serializado com os nomes C#, então renomear as propriedades muda o HMAC de envelopes já gravados (uma reentrega antiga passaria a dar 409). O PR 4 precisa trocar isso por uma forma canônica explícita.
 - **Chaves de configuração** (`Assistente:*`, `Pluggy:ProprietariosLegados`): continuam como estão para não quebrar os segredos já configurados. `PluggyOptions.LegacyItemOwners` lê a chave antiga com `[ConfigurationKeyName]`.
 - **Propósito do DataProtection** (`"Finance.Observacao.v1"`): nunca muda, porque faz parte da derivação da chave. Trocar deixaria ilegíveis os textos já protegidos.
-- **Api** (endpoints, `ProblemasAssistente`, filtros): PR 4.
+- **Nomes que ligam a URL ao código**: no minimal API, o nome do parâmetro do handler é a chave da rota ou da query (`Guid transacaoId` lê `{transacaoId}`; `int? pagina` lê `?pagina=`), e as propriedades de `HistoricoTransacoesQuery` são as chaves da query. Por isso esses nomes continuam em português até o 4b.
+- **Identidade do DataProtection na Api**: `SetApplicationName("Finance.Assistente")` e a pasta padrão `FinanceAssistente` do keyring nunca mudam, pelo mesmo motivo do propósito `Finance.Observacao.v1`.
 
 O teste `EsquemaMigradoTests` compara um banco migrado com um criado direto do modelo (colunas, restrições e índices), para provar que as migrations escritas à mão chegam no mesmo esquema.

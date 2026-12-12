@@ -12,7 +12,7 @@ Uma ordem prática de estudo:
 
 1. Entender as cinco partes da aplicação e o caminho de uma atualização.
 2. Abrir `Pessoa.cs`: uma classe pequena com regra de negócio.
-3. Abrir `PerfilEndpoints.cs`: como uma requisição chega à API.
+3. Abrir `ProfileEndpoints.cs`: como uma requisição chega à API.
 4. Abrir `ClienteAssistente.cs`: como o celular envia a requisição.
 5. Abrir `PerfilActivity.cs`: como a tela usa esse cliente.
 6. Estudar Open Finance e só depois os arquivos históricos de captura e laboratório.
@@ -126,7 +126,7 @@ O ponto de entrada é [Program.cs](../src/Finance.Api/Program.cs). Ele usa instr
 1. `WebApplication.CreateBuilder` prepara configuração, logging e registro de serviços.
 2. `SelecionarModo` decide entre `Assistente` e `Laboratorio`.
 3. No modo pessoal, `ValidarConexao` exige `ConnectionStrings:Assistente`, sempre PostgreSQL (ver `AssistantDatabase.cs`). `Assistente:Banco:Provedor` é opcional e só aceita `PostgreSql`; uma configuração antiga com `SqlServer` faz a API falhar na subida explicando a mudança, em vez de ser ignorada.
-4. `IdentidadeEndpoints.Registrar` configura Identity e o contexto de dados pessoal.
+4. `IdentityEndpoints.Registrar` configura Identity e o contexto de dados pessoal.
 5. Os serviços são registrados: revisão, importação, proteção, propriedade Open Finance e cliente Pluggy.
 6. `builder.Build` monta a aplicação.
 7. Os middlewares de erro, autenticação e autorização são instalados.
@@ -168,7 +168,7 @@ Uma conexão (`item`) não é a mesma coisa que uma conta. Um item pode ter vár
 
 Itens criados fora do fluxo do Winnie podem não ter `clientUserId`. Nessa situação, o administrador precisa declarar o dono de cada item em `Pluggy:ProprietariosLegados:<itemId>`, usando o Guid do perfil Winnie. Não adotamos automaticamente o primeiro usuário, o primeiro login ou qualquer ID informado pelo celular.
 
-O fallback só vale quando o provedor não tem `clientUserId`. Se existe um dono diferente no provedor, a configuração local não o sobrescreve. Registros antigos já gravados também passam pela verificação, por meio de `PropriedadeOpenFinanceFilter`.
+O fallback só vale quando o provedor não tem `clientUserId`. Se existe um dono diferente no provedor, a configuração local não o sobrescreve. Registros antigos já gravados também passam pela verificação, por meio de `OpenFinanceOwnershipFilter`.
 
 O passo operacional está no [quickstart Open Finance](../specs/007-open-finance-pluggy/quickstart.md). Uma conexão antiga que deixa de aparecer após esta correção não foi apagada: pode estar aguardando vínculo administrativo.
 
@@ -276,7 +276,7 @@ Para acompanhar uma atualização, coloque breakpoints nesta ordem:
 
 1. `DashboardActivity.Carregar` — exige depuração Android.
 2. `DashboardSyncService.SynchronizeAsync` — veja qual conta está sendo atualizada.
-3. `PluggyEndpoints.SincronizarTransacoesAsync`, em `PluggyEndpoints.Sincronizacao.cs` — depuração da API.
+3. `OpenFinanceEndpoints.SincronizarTransacoesAsync`, em `OpenFinanceEndpoints.Sync.cs` — depuração da API.
 4. `PluggyTransactionReader.LerTodasAsync` — confira a paginação.
 5. `TransacaoOpenFinance.Atualizar` — confira campos externos versus pessoais.
 6. `SaveChangesAsync` no endpoint — ponto da gravação.
@@ -314,12 +314,12 @@ Antes de IA, precisamos de dados cuja origem, período, completude e conciliaç�
 | Conteúdo da visão geral | `DashboardActivity.cs` e `DashboardAggregator.cs` |
 | Ordem e tratamento da sincronização no celular | `DashboardSyncService.cs` |
 | Endereço da API usado pelo APK | `AppServices.cs` |
-| Cadastro/login | `IdentidadeEndpoints.cs`, `AcessoActivity.cs`, `CadastroActivity.cs` |
-| Quem pode acessar um item Pluggy | `OpenFinanceOwnership.cs` e `PropriedadeOpenFinanceFilter.cs` |
+| Cadastro/login | `IdentityEndpoints.cs`, `AcessoActivity.cs`, `CadastroActivity.cs` |
+| Quem pode acessar um item Pluggy | `OpenFinanceOwnership.cs` e `OpenFinanceOwnershipFilter.cs` |
 | Chamadas ao provedor | `PluggyClient.cs` e seus contratos |
 | Regras de uma transação importada | `TransacaoOpenFinance.cs` |
 | Colunas/tabelas | `AssistantDbContext.cs`, depois migrations (ver "dois históricos de migrations" na seção 9) |
-| Categorias e sugestão automática | `CategoriasPessoais.cs` e `ClassificadorCategorias.cs` |
+| Categorias e sugestão automática | `PersonalCategories.cs` e `CategoryClassifier.cs` |
 | Banco usado pela API | `AssistantDatabase.cs` e `ConnectionStrings:Assistente` (PostgreSQL) |
 | Publicação | `Dockerfile`, `deploy/oracle/` e `specs/015-publicacao-oracle/quickstart.md` |
 | Tratamento HTTP de uma operação | Arquivo `...Endpoints.cs` correspondente |
