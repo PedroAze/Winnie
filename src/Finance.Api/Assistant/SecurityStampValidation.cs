@@ -1,17 +1,14 @@
-using System.Security.Claims;
 using Finance.Infrastructure.Assistant;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
-namespace Finance.Api.Assistente;
 
-public sealed class PessoaAtual(IHttpContextAccessor accessor) : ICurrentPerson
-{
-    public Guid Id => Guid.TryParse(accessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : Guid.Empty;
-}
+namespace Finance.Api.Assistant;
 
-public static class AutorizacaoPessoal
+public static class SecurityStampValidation
 {
-    public static async Task ValidarStamp(HttpContext context, RequestDelegate next)
+    // A bearer token stays valid until it expires; checking the stamp on every request makes
+    // logout (which rotates the stamp) take effect immediately.
+    public static async Task ValidateSecurityStampAsync(HttpContext context, RequestDelegate next)
     {
         if (context.User.Identity?.IsAuthenticated == true)
         {

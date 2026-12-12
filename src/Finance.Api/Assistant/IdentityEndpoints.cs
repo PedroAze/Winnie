@@ -7,15 +7,17 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
-namespace Finance.Api.Assistente;
+namespace Finance.Api.Assistant;
 
-public static class IdentidadeEndpoints
+public static class IdentityEndpoints
 {
-    public static void Registrar(WebApplicationBuilder builder, AssistantDatabase persistencia)
+    private const string IdentityRateLimitPolicy = "identidade";
+
+    public static void AddAssistantIdentity(WebApplicationBuilder builder, AssistantDatabase database)
     {
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddScoped<ICurrentPerson, PessoaAtual>();
-        builder.Services.AddDbContext<AssistantDbContext>(persistencia.Configure);
+        builder.Services.AddScoped<ICurrentPerson, HttpCurrentPerson>();
+        builder.Services.AddDbContext<AssistantDbContext>(database.Configure);
         builder.Services.AddIdentityApiEndpoints<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;
@@ -38,20 +40,23 @@ public static class IdentidadeEndpoints
         builder.Services.AddTransient<IEmailSender<ApplicationUser>, EmailSender>();
         builder.Services.AddRateLimiter(options =>
         {
-            options.AddPolicy("identidade", context => RateLimitPartition.GetFixedWindowLimiter(
+            options.AddPolicy(IdentityRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
                 (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText + ":" + (context.Connection.RemoteIpAddress?.ToString() ?? "local"),
+                // Five attempts per minute per route and client address: slows down password guessing.
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.OnRejected = async (context, cancellation) =>
             {
                 context.HttpContext.Response.Headers.RetryAfter = "60";
-                await ProblemasAssistente.Erro(context.HttpContext, 429, "limite_solicitacoes", "Aguarde antes de tentar novamente.").ExecuteAsync(context.HttpContext);
+                await AssistantProblems.Error(context.HttpContext, 429, "limite_solicitacoes", "Aguarde antes de tentar novamente.").ExecuteAsync(context.HttpContext);
             };
         });
     }
 
-    public static void MapearIdentidade(this WebApplication app)
+    public static void MapIdentity(this WebApplication app)
     {
-        var auth = app.MapGroup("/api/assistente/auth").RequireRateLimiting("identidade");
+        var auth = app.MapGroup("/api/assistente/auth").RequireRateLimiting(IdentityRateLimitPolicy);
+        // Only bearer tokens: cookie login is refused, and a failed login gets a generic 401
+        // that does not tell whether the email exists.
         auth.AddEndpointFilter(async (context, next) =>
         {
             var request = context.HttpContext.Request;
@@ -72,7 +77,7 @@ public static class IdentidadeEndpoints
             var user = await users.GetUserAsync(context.User);
             if (user is null) return Results.Unauthorized();
             var result = await users.UpdateSecurityStampAsync(user);
-            return result.Succeeded ? Results.NoContent() : ProblemasAssistente.Interno(context);
+            return result.Succeeded ? Results.NoContent() : AssistantProblems.Internal(context);
         }).RequireAuthorization();
     }
 }

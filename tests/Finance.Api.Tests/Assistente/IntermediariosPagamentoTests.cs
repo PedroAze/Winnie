@@ -1,4 +1,4 @@
-using Finance.Api.Assistente;
+using Finance.Api.Assistant;
 
 namespace Finance.Api.Tests.Assistente;
 
@@ -11,7 +11,7 @@ public sealed class IntermediariosPagamentoTests
     [InlineData("Mercado Livre")]
     [InlineData("PAG*")]
     public void SoOIntermediarioEscondeOVendedor(string descricao)
-        => Assert.True(IntermediariosPagamento.EscondeOVendedor(descricao));
+        => Assert.True(PaymentIntermediaries.HidesTheSeller(descricao));
 
     [Theory]
     [InlineData("MERCADOPAGO*PADARIAZE")]  // o vendedor aparece depois do intermediário
@@ -20,13 +20,13 @@ public sealed class IntermediariosPagamentoTests
     [InlineData("SUPERMERCADO EXTRA")]     // "mercado" sozinho não é intermediário
     [InlineData("PIX ENVIADO")]            // genérico, mas sem intermediário: fica com a regra de tamanho
     public void VendedorVisivelNaoEscondeNada(string descricao)
-        => Assert.False(IntermediariosPagamento.EscondeOVendedor(descricao));
+        => Assert.False(PaymentIntermediaries.HidesTheSeller(descricao));
 
     [Fact]
     public void ChaveDeRegraEhNulaParaIntermediarioEDescricaoSemLetras()
     {
-        Assert.Null(CategoriasPessoais.ChaveDeRegra("MERCADO PAGO 0001"));
-        Assert.Null(CategoriasPessoais.ChaveDeRegra("99 1234"));
-        Assert.Equal("MERCADOPAGOPADARIAZE", CategoriasPessoais.ChaveDeRegra("MERCADOPAGO*PADARIAZE 0001"));
+        Assert.Null(PersonalCategories.RuleKey("MERCADO PAGO 0001"));
+        Assert.Null(PersonalCategories.RuleKey("99 1234"));
+        Assert.Equal("MERCADOPAGOPADARIAZE", PersonalCategories.RuleKey("MERCADOPAGO*PADARIAZE 0001"));
     }
 }
