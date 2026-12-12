@@ -24,7 +24,7 @@ public static class PerfilEndpoints
                 await db.SaveChangesAsync();
                 return Results.Ok(new { perfil.Id, nomeExibicao = perfil.DisplayName });
             }
-            catch (ArgumentException) { return ProblemasAssistente.Erro(context, 400, "entrada_invalida", "Informe um nome de1 a100 caracteres."); }
+            catch (ArgumentException) { return ProblemasAssistente.Erro(context, 400, "entrada_invalida", "Informe um nome de 1 a 100 caracteres."); }
         });
     }
 }
