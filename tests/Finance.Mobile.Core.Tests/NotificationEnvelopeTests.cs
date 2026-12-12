@@ -6,7 +6,7 @@ namespace Finance.Mobile.Core.Tests;
 public class NotificationEnvelopeTests
 {
     [Fact]
-    public void Envelope_antigo_da_fila_ganha_os_nomes_atuais_sem_mudar_valores()
+    public void OldQueuedEnvelopeGetsCurrentNamesWithoutChangingValues()
     {
         var old = JsonSerializer.SerializeToElement(new
         {
@@ -27,7 +27,7 @@ public class NotificationEnvelopeTests
     }
 
     [Fact]
-    public void Envelope_ja_atual_fica_igual()
+    public void CurrentEnvelopeStaysTheSame()
     {
         var current = JsonSerializer.SerializeToElement(new { eventId = "e1", bank = "itau", text = "x" });
 

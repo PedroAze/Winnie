@@ -55,5 +55,5 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & dotnet test (Join-Path $raiz 'tests/Finance.Mobile.Core.Tests/Finance.Mobile.Core.Tests.csproj') --no-restore --artifacts-path $artefatos --logger 'console;verbosity=minimal'
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& dotnet test (Join-Path $raiz 'tests/Finance.Api.Tests/Finance.Api.Tests.csproj') --no-restore --artifacts-path $artefatos --filter 'FullyQualifiedName~Finance.Api.Tests.Assistente' --logger 'console;verbosity=minimal'
+& dotnet test (Join-Path $raiz 'tests/Finance.Api.Tests/Finance.Api.Tests.csproj') --no-restore --artifacts-path $artefatos --filter 'FullyQualifiedName~Finance.Api.Tests.Assistant' --logger 'console;verbosity=minimal'
 exit $LASTEXITCODE

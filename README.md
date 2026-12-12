@@ -1,72 +1,99 @@
-# Finance API — Winnie, assistente financeiro pessoal
+# Winnie — personal finance assistant
 
 [![CI](https://github.com/PedroAze/Winnie/actions/workflows/ci.yml/badge.svg)](https://github.com/PedroAze/Winnie/actions/workflows/ci.yml)
 
-O Winnie é um projeto de estudo em C# e orientação a objetos. Ele reúne uma API ASP.NET Core, um aplicativo Android e um banco PostgreSQL local para ajudar uma pessoa a visualizar dados financeiros importados com autorização.
+*Versão em português: [README.pt-BR.md](README.pt-BR.md).*
 
-Ele **não é um banco**: não faz pagamentos, não movimenta dinheiro e não apresenta os números importados como saldo oficial da instituição.
+Winnie is a C# study project: an ASP.NET Core API, an Android app and a local PostgreSQL database that help one person see their own finances, imported with their consent through Open Finance (Brazil).
 
-## O que já funciona
+It is **not a bank**: it makes no payments, moves no money, and does not present imported numbers as the institution's official balance.
 
-- cadastro, confirmação de email, login e perfil pessoal;
-- conexão Open Finance via Pluggy e sincronização autorizada;
-- contas e cartões importados, mantendo cada conexão vinculada à própria pessoa;
-- histórico de transações com busca, período, instituição, conta/cartão, sentido e categoria;
-- visão mensal de entradas, saídas e resultado, sem contar duas vezes o dinheiro que só mudou de conta (transferências entre contas próprias e pagamento de fatura são conciliados e ficam fora dos totais);
-- revisão manual, categorias pessoais e conciliação de lançamentos;
-- enriquecimento opcional de estabelecimento por CNPJ, com cache local;
-- regras de categoria aprendidas por estabelecimento e análise de despesas por categoria;
-- aplicativo Android que consome a API do PC pela ponte ADB;
-- PostgreSQL local em Docker Desktop;
-- publicação na Oracle Cloud preparada (`Dockerfile` + `deploy/oracle`), ainda não executada.
+## What works today
 
-As categorias e o enriquecimento são auxiliares: alguns lançamentos podem continuar sem categoria ou com descrição incompleta e devem ser revisados pela pessoa.
+- sign-up, email confirmation, login and profile;
+- Open Finance connection through Pluggy, with authorized sync;
+- imported bank accounts and cards, each connection bound to its own person;
+- transaction history with search, period, institution, account/card, direction and category filters;
+- monthly income, spending and result without counting the same money twice (transfers between one's own accounts and card bill payments are reconciled into pairs and left out of the totals);
+- manual review, personal categories and reconciliation;
+- optional merchant enrichment by CNPJ (Brazilian company ID), cached locally;
+- category rules learned per merchant and spending analysis by category;
+- Android app that reaches the API on the PC through the ADB bridge;
+- local PostgreSQL in Docker Desktop;
+- Oracle Cloud deployment prepared (`Dockerfile` + `deploy/oracle`), not run yet.
 
-## Comece por aqui
+Categories and enrichment are aids: some transactions may stay uncategorized or with an incomplete description, and the person is expected to review them.
 
-- [Guia de uso do aplicativo](docs/guia-de-uso.md)
-- [Guia do código, C# e Android](docs/guia-do-codigo.md)
-- [Catálogo de arquivos, classes e métodos](docs/catalogo/README.md)
-- [Próximos passos do projeto](docs/proximos-passos.md)
-- [Validação local do assistente](specs/016-validacao-local/quickstart.md)
+## Design decisions
 
-## Executar localmente
+**Two layers of isolation between people.** The `AssistantDbContext` has a global query filter per person on every personal entity, so even a query that forgets the person in its `Where` only sees the logged-in person's data. On top of that, `OpenFinanceOwnershipFilter` checks every route that carries an ID: it walks the local relationships up to the connection and asks Pluggy who owns the item. Knowing someone else's ID is not enough to read their data. The first layer protects against a forgotten filter in code; the second, against a link saved wrongly by an old version.
 
-O PostgreSQL local roda no Docker. Na raiz do repositório:
+**Internal movements are pairs, and a tie pairs nothing.** A transfer between one's own accounts shows up twice (money out of one, money in to the other), and a card bill payment shows up on the account and on the card. Winnie pairs them by amount and a date gap of up to three days and leaves the pair out of the totals. When two candidates are equally likely, neither is paired: picking one would be a guess, and a wrong pair hides real spending. The person can unpair or reject a pair, and a rejected pair is never recreated by a later sync.
+
+**Category rules are keyed by merchant, not by description.** A rule learned in review applies to the same merchant later, even when the description carries a different number. When the description only shows a payment intermediary (Mercado Pago, PicPay...), no rule is learned: the intermediary is shared by thousands of sellers, so a rule would lump them together. The limitation is that purchases through intermediaries always need manual review.
+
+**Stored values are English codes; the app shows Portuguese labels.** Open Finance categories used to be stored as screen text ("Saúde"), so fixing a label meant changing data. Now the database and the API carry codes (`health`, `outflow`, `pending`) and the app maps them to Portuguese (`AssistantLabels`). The switch was a hand-written migration with a `Down` that goes back to the old labels, covered by a test that migrates down and up again.
+
+**PostgreSQL for the assistant, SQL Server kept for the lab.** PostgreSQL broadens what the project teaches about relational databases and runs on the Linux VM where the API will be hosted. The study lab (accounts, deposits, withdrawals) stays on SQL Server and is kept separate.
+
+**Oracle Cloud Always Free instead of Azure.** The Azure plan (spec 013) split the free tier into App Service F1 and Azure SQL with a monthly limit and auto-pause. The Oracle plan (spec 015) is a single ARM64 VM running the API, PostgreSQL and Caddy (HTTPS) with Docker Compose, with data and protection keys surviving restarts, and with a rule never to fall back to a paid resource when free capacity is missing.
+
+**Some names stay in Portuguese on purpose.** The code was translated to English layer by layer ([refactor guide](docs/guia-refactor-ingles.md), in Portuguese). Names already persisted somewhere outside the code did not change: the Android package, the phone's preference keys and queue table, the Data Protection purpose, and the Java names of two Android services (the notification permission and the persisted sync job are tied to them). Renaming any of these would silently lose a session, a queue or a permission after an update.
+
+## Known limitations
+
+- The Oracle deployment is prepared but has not been run (no free capacity in the region on the first attempt).
+- The Android app is built locally but not in CI; its only automated check is an instrumentation test run on a device.
+- The Open Finance screen shows up to 100 transactions of an account; the history screen pages through all of them on the server.
+- Docs and specs are in Portuguese, and the generated catalog in `docs/catalogo` still lists pre-refactor names.
+
+## Start here
+
+Docs are in Portuguese:
+
+- [App user guide](docs/guia-de-uso.md)
+- [Code guide, C# and Android](docs/guia-do-codigo.md)
+- [Routes and flows](docs/rotas-e-fluxos.md)
+- [Next steps](docs/proximos-passos.md)
+- [Local validation of the assistant](specs/016-validacao-local/quickstart.md)
+
+## Running locally
+
+PostgreSQL runs in Docker. From the repository root:
 
 ```powershell
 .\tools\postgres\Iniciar-PostgreSql.ps1
 .\tools\Testar-AssistenteLocal.ps1
 ```
 
-O segundo comando valida domínio, núcleo móvel e assistente em bancos temporários PostgreSQL. Ele não usa a sua base pessoal e grava artefatos em `.local/`, evitando conflitos com o F5 do VS Code.
+The second command validates the domain, the mobile core and the assistant against throwaway PostgreSQL databases. It never touches the personal database and writes artifacts to `.local/`, so it does not clash with F5 in VS Code.
 
-Para iniciar a API, use F5 na configuração **Finance Assistente (Android - HTTPS 5081)** do VS Code. O app Android chama `https://localhost:5081`; a ponte `adb reverse` (USB ou depuração sem fio, via `.\tools\Preparar-AndroidLocal.ps1`) leva essa porta do celular até a API do PC. Detalhes no [guia de uso](docs/guia-de-uso.md).
+To start the API, press F5 on the **Finance Assistente (Android - HTTPS 5081)** configuration in VS Code. The Android app calls `https://localhost:5081`; `adb reverse` (USB or wireless debugging, via `.\tools\Preparar-AndroidLocal.ps1`) carries that port from the phone to the API on the PC.
 
-## Integração contínua
+## Continuous integration
 
-A cada push e pull request, o GitHub Actions ([ci.yml](.github/workflows/ci.yml)) compila o backend e roda todos os testes num Linux limpo, com PostgreSQL e SQL Server descartáveis como *service containers*. O app Android fica de fora (o workload Android pesaria a execução sem testar nada novo do backend).
+On every push and pull request, GitHub Actions ([ci.yml](.github/workflows/ci.yml)) builds the backend and runs every test on a clean Linux runner, with throwaway PostgreSQL and SQL Server service containers. The Android app is left out: the Android workload would make the run much heavier without testing anything new in the backend.
 
-Rodar em Linux não é detalhe: é o sistema da publicação na Oracle. Logo na primeira execução apareceram duas diferenças que o PC com Windows escondia:
+Running on Linux matters because it is the deployment OS. The first run surfaced two differences the Windows PC was hiding:
 
-- **Keyring:** no Windows a `ProtecaoAssistente` protege as chaves com DPAPI; no Linux ela exige um certificado. O CI gera um certificado descartável a cada execução.
-- **Banco fora do ar:** `ContasSqlServer` reconhecia "servidor indisponível" pelos códigos de erro de socket do Windows (10061 etc.). No Linux esses erros chegam com outro código, e a API respondia 500 em vez de 503. Corrigido e coberto pelos testes que já existiam, agora executados também em Linux.
+- **Keyring:** on Windows, `AssistantDataProtection` protects keys with DPAPI; on Linux it requires a certificate. CI generates a throwaway certificate on every run.
+- **Database down:** `ContasSqlServer` recognized "server unavailable" by Windows socket error codes (10061 and others). On Linux those errors carry other codes, and the API answered 500 instead of 503. Fixed, and covered by the existing tests, which now also run on Linux.
 
-## Estrutura
+## Layout
 
-- `src/Finance.Domain`: regras de negócio sem dependência de infraestrutura.
-- `src/Finance.Infrastructure`: EF Core, PostgreSQL, integração Pluggy, CNPJ e persistência.
-- `src/Finance.Api`: rotas HTTP, identidade e composição da aplicação.
-- `src/Finance.Mobile.Core`: cliente HTTP e lógica reaproveitável do app.
-- `src/Finance.Android`: telas e integração nativa Android.
-- `tests/`: testes xUnit de domínio, API e núcleo móvel.
-- `tools/`: scripts locais para PostgreSQL, diagnóstico e validação.
-- `specs/`: requisitos, planos e tarefas criados com Spec-Kit.
+- `src/Finance.Domain`: business rules with no infrastructure dependency.
+- `src/Finance.Infrastructure`: EF Core, PostgreSQL, Pluggy, CNPJ lookup and persistence.
+- `src/Finance.Api`: HTTP routes, identity and application wiring.
+- `src/Finance.Mobile.Core`: HTTP client and app logic shared outside Android.
+- `src/Finance.Android`: screens and native Android integration.
+- `tests/`: xUnit tests for the domain, the API and the mobile core.
+- `tools/`: local scripts for PostgreSQL, diagnostics and validation.
+- `specs/`: requirements, plans and tasks written with Spec-Kit.
 
-O SDK selecionado em `global.json` é 10.0.401. Backend e núcleo móvel usam `net8.0`; Android usa `net10.0-android`. `Finance.sln` é a solução completa e `Finance.Backend.slnf` permite trabalhar no backend sem carregar o workload Android.
+`global.json` pins SDK 10.0.401. Backend and mobile core target `net8.0`; Android targets `net10.0-android`. `Finance.sln` is the full solution, and `Finance.Backend.slnf` loads only the backend, without the Android workload.
 
-## Laboratório histórico
+## Study lab
 
-As specs 001–005 e o modo Laboratório preservam o exercício de Conta, depósitos, saques e SQL Server. Ele é separado do assistente pessoal. Caso queira estudá-lo, siga o roteiro opcional em [validação local](specs/016-validacao-local/quickstart.md); ele não é necessário para usar ou testar o Winnie atual.
+Specs 001–005 and the Lab mode keep the original exercise (accounts, deposits, withdrawals and SQL Server). It is separate from the personal assistant and not needed to use or test Winnie; the optional walkthrough is in [local validation](specs/016-validacao-local/quickstart.md).
 
-Configurações locais, chaves, tokens, certificados, bancos e dados financeiros não devem ser publicados no Git.
+Local settings, keys, tokens, certificates, databases and financial data must never be committed.

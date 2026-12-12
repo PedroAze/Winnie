@@ -14,11 +14,11 @@ public sealed class OpenFinanceTransactionTests
     [InlineData(-30, "debit", -30)]     // type is case-insensitive
     [InlineData(-45, null, -45)]        // no type: the sign wins
     [InlineData(45, "TRANSFER", 45)]    // unknown type: the sign wins
-    public void Signed_amount_follows_the_type_not_the_sign(decimal amount, string? type, decimal expected)
+    public void SignedAmountFollowsTheTypeNotTheSign(decimal amount, string? type, decimal expected)
         => Assert.Equal(expected, NewTransaction(amount, type).SignedAmount);
 
     [Fact]
-    public void Update_recalculates_the_signed_amount()
+    public void UpdateRecalculatesTheSignedAmount()
     {
         var transaction = NewTransaction(-10m, "DEBIT");
 

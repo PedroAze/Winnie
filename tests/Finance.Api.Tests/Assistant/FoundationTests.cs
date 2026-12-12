@@ -8,22 +8,22 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Finance.Api.Assistant;
 
-namespace Finance.Api.Tests.Assistente;
+namespace Finance.Api.Tests.Assistant;
 
-public class FundacaoTests
+public class FoundationTests
 {
-    private static WebApplicationFactory<Program> Factory(string keyring, bool falha = false) =>
+    private static WebApplicationFactory<Program> Factory(string keyring, bool fail = false) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ModoAplicacao", "Assistente");
-            // Esses cenários não chegam a abrir conexão; o banco só precisa ser válido para a configuração.
+            // These scenarios never open a connection; the database only has to be valid for configuration.
             builder.UseSetting("ConnectionStrings:Assistente", "Host=localhost;Database=finance_tests_fundacao;Username=teste;Password=teste");
             builder.UseSetting("Assistente:KeyRingPath", keyring);
-            if (falha) builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, FalhaFilter>());
+            if (fail) builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, FailingStartupFilter>());
         });
 
     [Fact]
-    public void ConfiguracaoLinuxSemCertificadoFalhaSemTentarIniciarAplicacao()
+    public void LinuxConfigurationWithoutCertificateFailsWithoutStartingTheApp()
     {
         var exception = Assert.Throws<InvalidOperationException>(
             () => AssistantDataProtection.ValidateLinuxCertificate(null, null));
@@ -32,9 +32,9 @@ public class FundacaoTests
     }
 
     [Fact]
-    public async Task HealthNaoExigeAutenticacaoENaoExpoeDadosPessoais()
+    public async Task HealthNeedsNoAuthenticationAndExposesNoPersonalData()
     {
-        using var keys = new ChavesTemporarias();
+        using var keys = new TemporaryKeys();
         using var factory = Factory(keys.Path);
         using var client = factory.CreateClient();
 
@@ -44,9 +44,9 @@ public class FundacaoTests
         Assert.Equal("{\"status\":\"ok\"}", await response.Content.ReadAsStringAsync());
     }
     [Fact]
-    public async Task FalhaNaoExpoeDetalhesInternosEIncluiCorrelacao()
+    public async Task FailureHidesInternalDetailsAndIncludesCorrelation()
     {
-        using var keys = new ChavesTemporarias();
+        using var keys = new TemporaryKeys();
         using var factory = Factory(keys.Path, true);
         using var client = factory.CreateClient();
         var response = await client.GetAsync("/_teste/falha");
@@ -61,9 +61,9 @@ public class FundacaoTests
     }
 
     [Fact]
-    public void ChavesPersistidasSobrevivemReinicioESaoIsoladasDoLaboratorio()
+    public void PersistedKeysSurviveRestartAndAreIsolatedFromTheLab()
     {
-        using var keys = new ChavesTemporarias();
+        using var keys = new TemporaryKeys();
         string payload;
         using (var first = Factory(keys.Path))
         {
@@ -76,12 +76,12 @@ public class FundacaoTests
         using var second = Factory(keys.Path);
         Assert.Equal("CONTEUDO_TESTE", second.Services.GetRequiredService<IDataProtectionProvider>()
             .CreateProtector("teste-pendente").Unprotect(payload));
-        var outraAplicacao = DataProtectionProvider.Create(new DirectoryInfo(keys.Path),
+        var otherApplication = DataProtectionProvider.Create(new DirectoryInfo(keys.Path),
             options => options.SetApplicationName("Finance.Laboratorio"));
-        Assert.Throws<CryptographicException>(() => outraAplicacao.CreateProtector("teste-pendente").Unprotect(payload));
+        Assert.Throws<CryptographicException>(() => otherApplication.CreateProtector("teste-pendente").Unprotect(payload));
     }
 
-    private sealed class FalhaFilter : IStartupFilter
+    private sealed class FailingStartupFilter : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
@@ -90,10 +90,10 @@ public class FundacaoTests
         };
     }
 
-    private sealed class ChavesTemporarias : IDisposable
+    private sealed class TemporaryKeys : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "FinanceKeys_" + Guid.NewGuid().ToString("N"));
-        public ChavesTemporarias() => Directory.CreateDirectory(Path);
+        public TemporaryKeys() => Directory.CreateDirectory(Path);
         public void Dispose() => Directory.Delete(Path, true);
     }
 }

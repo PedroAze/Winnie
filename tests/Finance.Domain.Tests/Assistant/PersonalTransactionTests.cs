@@ -9,7 +9,7 @@ public sealed class PersonalTransactionTests
     private const string EstimatedFromReceipt = "estimated_from_receipt";
 
     [Fact]
-    public void Expense_starts_with_unidentified_category()
+    public void ExpenseStartsWithUnidentifiedCategory()
     {
         var transaction = NewTransaction(Data());
 
@@ -24,7 +24,7 @@ public sealed class PersonalTransactionTests
     [InlineData("0.01")]
     [InlineData("10000000000000000000000000.01")]
     [InlineData("79228162514264337593543950335")]
-    public void Keeps_the_exact_amount_up_to_decimal_capacity(string text)
+    public void KeepsTheExactAmountUpToDecimalCapacity(string text)
     {
         var amount = Parse(text);
 
@@ -36,7 +36,7 @@ public sealed class PersonalTransactionTests
     [InlineData("-1")]
     [InlineData("0.001")]
     [InlineData("1.999")]
-    public void Invalid_amount_leaves_the_transaction_unchanged(string text)
+    public void InvalidAmountLeavesTheTransactionUnchanged(string text)
     {
         var transaction = NewTransaction(Data());
 
@@ -51,7 +51,7 @@ public sealed class PersonalTransactionTests
     [InlineData("category")]
     [InlineData("source")]
     [InlineData("description")]
-    public void Invalid_field_leaves_the_transaction_unchanged(string field)
+    public void InvalidFieldLeavesTheTransactionUnchanged(string field)
     {
         var transaction = NewTransaction(Data());
         var invalid = field switch
@@ -74,7 +74,7 @@ public sealed class PersonalTransactionTests
     [InlineData("saida", "food")]
     [InlineData("outflow", "alimentacao")]
     [InlineData("outflow", "Food")]
-    public void Old_or_differently_cased_codes_are_rejected(string type, string category)
+    public void OldOrDifferentlyCasedCodesAreRejected(string type, string category)
     {
         var transaction = NewTransaction(Data());
 
@@ -84,7 +84,7 @@ public sealed class PersonalTransactionTests
     }
 
     [Fact]
-    public void Correction_keeps_identity_and_origin()
+    public void CorrectionKeepsIdentityAndOrigin()
     {
         var transaction = NewTransaction(Data());
         var identity = (transaction.Id, transaction.PersonId, transaction.NotificationId, transaction.Bank);
@@ -96,7 +96,7 @@ public sealed class PersonalTransactionTests
     }
 
     [Fact]
-    public void Correction_trims_the_source()
+    public void CorrectionTrimsTheSource()
     {
         var transaction = NewTransaction(Data());
 
@@ -106,7 +106,7 @@ public sealed class PersonalTransactionTests
     }
 
     [Fact]
-    public void Correction_can_move_the_date()
+    public void CorrectionCanMoveTheDate()
     {
         var transaction = NewTransaction(Data());
 
@@ -119,7 +119,7 @@ public sealed class PersonalTransactionTests
     [InlineData("notification")]
     [InlineData(EstimatedFromReceipt)]
     [InlineData(PersonalTransaction.ConfirmedByPerson)]
-    public void Any_correction_records_the_person_as_date_source(string dateSource)
+    public void AnyCorrectionRecordsThePersonAsDateSource(string dateSource)
     {
         var transaction = NewTransaction(Data(), PersonalTransaction.ConfirmedByPerson, dateSource);
 
@@ -139,7 +139,7 @@ public sealed class PersonalTransactionTests
     private static PersonalTransactionData Data(decimal amount = OriginalAmount)
         => new(amount, "BRL", "outflow", new DateOnly(2026, 10, 3));
 
-    private static PersonalTransaction NewTransaction(PersonalTransactionData data,
+    private static PersonalTransaction NewTransaction(PersonalTransactionData date,
         string confirmation = "automatic", string dateSource = EstimatedFromReceipt)
-        => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "nubank", data, confirmation, dateSource);
+        => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "nubank", date, confirmation, dateSource);
 }
