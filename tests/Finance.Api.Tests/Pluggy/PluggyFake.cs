@@ -5,6 +5,7 @@ namespace Finance.Api.Tests.Pluggy;
 internal sealed class PluggyFake : IPluggyClient
 {
     public List<PluggyItem> Items { get; } = [];
+    public List<PluggyAccount> Accounts { get; } = [];
     public Func<string, string?, PluggyTransactionsResponse> Transactions { get; set; }
         = (_, _) => new(0, [], null);
     public bool Unavailable { get; set; }
@@ -14,7 +15,10 @@ internal sealed class PluggyFake : IPluggyClient
     public Task<PluggyItemsResponse> ListItemsAsync(CancellationToken cancellationToken)
         => Task.FromResult(new PluggyItemsResponse(Items.Count, Items));
     public Task<PluggyAccountsResponse> ListAccountsAsync(string itemId, CancellationToken cancellationToken)
-        => Task.FromResult(new PluggyAccountsResponse(0, []));
+    {
+        var accounts = Accounts.Where(x => x.ItemId == itemId).ToList();
+        return Task.FromResult(new PluggyAccountsResponse(accounts.Count, accounts));
+    }
     public Task<PluggyTransactionsResponse> ListTransactionsAsync(string accountId, string? cursor, CancellationToken cancellationToken)
         => Task.FromResult(Transactions(accountId, cursor));
     public Task<PluggyConnectTokenResponse> CreateConnectTokenAsync(string? clientUserId, CancellationToken cancellationToken)
