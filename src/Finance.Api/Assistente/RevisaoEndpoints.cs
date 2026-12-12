@@ -2,7 +2,7 @@ using System.Globalization;
 using Finance.Api.Errors;
 using Finance.Api.Serialization;
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 
 namespace Finance.Api.Assistente;
 
@@ -24,7 +24,7 @@ public static class RevisaoEndpoints
     public static void MapearRevisao(this WebApplication app)
     {
         var group = app.MapGroup("/api/assistente").RequireAuthorization();
-        group.MapGet("/pendencias", async (HttpContext context, RevisaoService service, CancellationToken ct) => await Executar(context, async () =>
+        group.MapGet("/pendencias", async (HttpContext context, ReviewService service, CancellationToken ct) => await Executar(context, async () =>
         {
             var query = context.Request.Query;
             if (query.Keys.Any(x => x != "pagina") || (query.TryGetValue("pagina", out var p) && p.Count != 1))
@@ -32,34 +32,34 @@ public static class RevisaoEndpoints
             var pagina = 1;
             if (query.TryGetValue("pagina", out p) && (!int.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out pagina) || pagina < 1 || pagina > int.MaxValue / 20))
                 return ProblemasAssistente.Erro(context, 400, "entrada_invalida", "Pagina invalida.");
-            var resultado = await service.Listar(pagina, ct);
-            return Results.Ok(new { itens = resultado.Itens, proximaPagina = resultado.ProximaPagina });
+            var resultado = await service.ListPendingAsync(pagina, ct);
+            return Results.Ok(new { itens = resultado.Items, proximaPagina = resultado.NextPage });
         }));
-        group.MapGet("/pendencias/{id:guid}", (Guid id, HttpContext context, RevisaoService service, CancellationToken ct) => Executar(context, async () =>
-        { var dto = await service.DetalharPendencia(id, ct); context.Response.Headers.ETag = Etag(dto.Versao); return Results.Ok(dto); }));
-        group.MapGet("/movimentacoes/{id:guid}", (Guid id, HttpContext context, RevisaoService service, CancellationToken ct) => Executar(context, async () =>
-        { var dto = await service.DetalharMovimento(id, ct); context.Response.Headers.ETag = Etag(dto.Versao); return Results.Ok(dto); }));
-        group.MapPost("/pendencias/{id:guid}/confirmacao", (Guid id, EntradaMovimento entrada, HttpContext context, RevisaoService service, CancellationToken ct) => Executar(context, async () =>
-        { var dto = await service.Confirmar(id, entrada.Converter(), context.Request.Headers.IfMatch, ct); context.Response.Headers.ETag = Etag(dto.Versao); return Results.Ok(dto); }));
-        group.MapPut("/movimentacoes/{id:guid}", (Guid id, EntradaMovimento entrada, HttpContext context, RevisaoService service, CancellationToken ct) => Executar(context, async () =>
-        { var dto = await service.Corrigir(id, entrada.Converter(), context.Request.Headers.IfMatch, ct); context.Response.Headers.ETag = Etag(dto.Versao); return Results.Ok(dto); }));
-        group.MapDelete("/pendencias/{id:guid}", (Guid id, HttpContext context, RevisaoService service, CancellationToken ct) => Executar(context, async () =>
-        { await service.Descartar(id, context.Request.Headers.IfMatch, ct); return Results.NoContent(); }));
-        group.MapDelete("/movimentacoes/{id:guid}", (Guid id, HttpContext context, RevisaoService service, CancellationToken ct) => Executar(context, async () =>
-        { await service.Excluir(id, context.Request.Headers.IfMatch, ct); return Results.NoContent(); }));
+        group.MapGet("/pendencias/{id:guid}", (Guid id, HttpContext context, ReviewService service, CancellationToken ct) => Executar(context, async () =>
+        { var dto = await service.GetPendingAsync(id, ct); context.Response.Headers.ETag = Etag(dto.Versao); return Results.Ok(dto); }));
+        group.MapGet("/movimentacoes/{id:guid}", (Guid id, HttpContext context, ReviewService service, CancellationToken ct) => Executar(context, async () =>
+        { var dto = await service.GetTransactionAsync(id, ct); context.Response.Headers.ETag = Etag(dto.Versao); return Results.Ok(dto); }));
+        group.MapPost("/pendencias/{id:guid}/confirmacao", (Guid id, EntradaMovimento entrada, HttpContext context, ReviewService service, CancellationToken ct) => Executar(context, async () =>
+        { var dto = await service.ConfirmAsync(id, entrada.Converter(), context.Request.Headers.IfMatch, ct); context.Response.Headers.ETag = Etag(dto.Versao); return Results.Ok(dto); }));
+        group.MapPut("/movimentacoes/{id:guid}", (Guid id, EntradaMovimento entrada, HttpContext context, ReviewService service, CancellationToken ct) => Executar(context, async () =>
+        { var dto = await service.CorrectAsync(id, entrada.Converter(), context.Request.Headers.IfMatch, ct); context.Response.Headers.ETag = Etag(dto.Versao); return Results.Ok(dto); }));
+        group.MapDelete("/pendencias/{id:guid}", (Guid id, HttpContext context, ReviewService service, CancellationToken ct) => Executar(context, async () =>
+        { await service.DiscardAsync(id, context.Request.Headers.IfMatch, ct); return Results.NoContent(); }));
+        group.MapDelete("/movimentacoes/{id:guid}", (Guid id, HttpContext context, ReviewService service, CancellationToken ct) => Executar(context, async () =>
+        { await service.DeleteAsync(id, context.Request.Headers.IfMatch, ct); return Results.NoContent(); }));
     }
     private static string Etag(string versao) => "\"" + versao + "\"";
     private static async Task<IResult> Executar(HttpContext context, Func<Task<IResult>> action)
     {
         try { return await action(); }
-        catch (RevisaoException ex)
+        catch (ReviewException ex)
         {
-            var (status, codigo) = ex.Falha switch
+            var (status, codigo) = ex.Failure switch
             {
-                FalhaRevisao.NaoEncontrado => (404, "recurso_nao_encontrado"),
-                FalhaRevisao.Expirada => (410, "pendencia_expirada"),
-                FalhaRevisao.SemVersao => (428, "versao_obrigatoria"),
-                FalhaRevisao.Desatualizada => (412, "versao_desatualizada"),
+                ReviewFailure.NotFound => (404, "recurso_nao_encontrado"),
+                ReviewFailure.Expired => (410, "pendencia_expirada"),
+                ReviewFailure.MissingVersion => (428, "versao_obrigatoria"),
+                ReviewFailure.Stale => (412, "versao_desatualizada"),
                 _ => (400, "entrada_invalida")
             };
             return ProblemasAssistente.Erro(context, status, codigo, "Recarregue o registro e confira os dados antes de tentar novamente.");

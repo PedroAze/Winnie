@@ -1,10 +1,10 @@
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Assistente;
 
-public sealed class EnriquecimentoCnpjService(AssistenteDbContext db, IConsultaCnpj consulta, TimeProvider relogio)
+public sealed class EnriquecimentoCnpjService(AssistantDbContext db, IConsultaCnpj consulta, TimeProvider relogio)
 {
     public async Task<CnpjCompany?> ConsultarAsync(string descricao, CancellationToken ct)
     {

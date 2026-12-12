@@ -1,7 +1,7 @@
 using Finance.Domain.Assistant;
 using Finance.Infrastructure.Persistence;
 
-namespace Finance.Infrastructure.Assistente.Persistence;
+namespace Finance.Infrastructure.Assistant.Persistence;
 
 /// <summary>
 /// Table row for a <see cref="PersonalTransaction"/>. The amount is split into whole and cents

@@ -1,4 +1,4 @@
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 
 namespace Finance.Api.Assistente;
 
@@ -15,10 +15,10 @@ public static class ConfiguracaoAssistente
         };
     }
 
-    public static PersistenciaAssistente ValidarConexao(IConfiguration configuration)
+    public static AssistantDatabase ValidarConexao(IConfiguration configuration)
     {
-        var persistencia = ConfiguracaoPersistenciaAssistente.Criar(configuration);
-        if (string.Equals(persistencia.NomeBanco, "FinanceEstudos", StringComparison.OrdinalIgnoreCase))
+        var persistencia = AssistantDatabaseConfiguration.Create(configuration);
+        if (string.Equals(persistencia.DatabaseName, "FinanceEstudos", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("O assistente exige catalogo separado do laboratorio.");
         return persistencia;
     }

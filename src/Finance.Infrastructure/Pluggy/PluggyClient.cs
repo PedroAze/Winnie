@@ -32,10 +32,10 @@ public sealed class PluggyClient(
             cancellationToken);
 
         if (!response.IsSuccessStatusCode)
-            throw await CreateDependencyExceptionAsync(response, "criar token de conexão", cancellationToken);
+            throw await CreateDependencyExceptionAsync(response, "create connect token", cancellationToken);
 
         return await response.Content.ReadFromJsonAsync<PluggyConnectTokenResponse>(cancellationToken)
-            ?? throw new PluggyDependencyException("A Pluggy devolveu uma resposta vazia ao criar o token de conexão.");
+            ?? throw new PluggyDependencyException("Pluggy returned an empty response when creating the connect token.");
     }
 
     public async Task<PluggyItemsResponse> ListItemsAsync(CancellationToken cancellationToken)
@@ -45,10 +45,10 @@ public sealed class PluggyClient(
             cancellationToken);
 
         if (!response.IsSuccessStatusCode)
-            throw await CreateDependencyExceptionAsync(response, "listar conexoes", cancellationToken);
+            throw await CreateDependencyExceptionAsync(response, "list items", cancellationToken);
 
         return await response.Content.ReadFromJsonAsync<PluggyItemsResponse>(cancellationToken)
-            ?? throw new PluggyDependencyException("A Pluggy devolveu uma resposta vazia.");
+            ?? throw new PluggyDependencyException("Pluggy returned an empty response when listing items.");
     }
 
     public async Task<PluggyItem> GetItemAsync(
@@ -56,7 +56,7 @@ public sealed class PluggyClient(
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(itemId))
-            throw new ArgumentException("O identificador do Item é obrigatório.", nameof(itemId));
+            throw new ArgumentException("The item id is required.", nameof(itemId));
 
         using var response = await SendWithAuthenticationAsync(
             () => new HttpRequestMessage(
@@ -65,10 +65,10 @@ public sealed class PluggyClient(
             cancellationToken);
 
         if (!response.IsSuccessStatusCode)
-            throw await CreateDependencyExceptionAsync(response, "consultar conexao", cancellationToken);
+            throw await CreateDependencyExceptionAsync(response, "get item", cancellationToken);
 
         return await response.Content.ReadFromJsonAsync<PluggyItem>(cancellationToken)
-            ?? throw new PluggyDependencyException("A Pluggy devolveu uma conexão vazia.");
+            ?? throw new PluggyDependencyException("Pluggy returned an empty item.");
     }
 
     public async Task<PluggyAccountsResponse> ListAccountsAsync(
@@ -76,7 +76,7 @@ public sealed class PluggyClient(
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(itemId))
-            throw new ArgumentException("O identificador do Item é obrigatório.", nameof(itemId));
+            throw new ArgumentException("The item id is required.", nameof(itemId));
 
         using var response = await SendWithAuthenticationAsync(
             () => new HttpRequestMessage(
@@ -85,10 +85,10 @@ public sealed class PluggyClient(
             cancellationToken);
 
         if (!response.IsSuccessStatusCode)
-            throw await CreateDependencyExceptionAsync(response, "listar contas", cancellationToken);
+            throw await CreateDependencyExceptionAsync(response, "list accounts", cancellationToken);
 
         return await response.Content.ReadFromJsonAsync<PluggyAccountsResponse>(cancellationToken)
-            ?? throw new PluggyDependencyException("A Pluggy devolveu uma resposta vazia ao listar contas.");
+            ?? throw new PluggyDependencyException("Pluggy returned an empty response when listing accounts.");
     }
 
     public async Task<PluggyTransactionsResponse> ListTransactionsAsync(
@@ -97,7 +97,7 @@ public sealed class PluggyClient(
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(accountId))
-            throw new ArgumentException("O identificador da conta é obrigatório.", nameof(accountId));
+            throw new ArgumentException("The account id is required.", nameof(accountId));
 
         var query = $"accountId={Uri.EscapeDataString(accountId.Trim())}";
         if (!string.IsNullOrWhiteSpace(cursor))
@@ -108,10 +108,10 @@ public sealed class PluggyClient(
             cancellationToken);
 
         if (!response.IsSuccessStatusCode)
-            throw await CreateDependencyExceptionAsync(response, "listar transacoes", cancellationToken);
+            throw await CreateDependencyExceptionAsync(response, "list transactions", cancellationToken);
 
         return await response.Content.ReadFromJsonAsync<PluggyTransactionsResponse>(cancellationToken)
-            ?? throw new PluggyDependencyException("A Pluggy devolveu uma resposta vazia ao listar transações.");
+            ?? throw new PluggyDependencyException("Pluggy returned an empty response when listing transactions.");
     }
 
     private async Task<HttpResponseMessage> SendWithAuthenticationAsync(
@@ -132,7 +132,7 @@ public sealed class PluggyClient(
             InvalidateApiKey();
         }
 
-        throw new InvalidOperationException("A autenticação Pluggy não foi concluída.");
+        throw new InvalidOperationException("Pluggy authentication did not complete.");
     }
 
     private async Task<string> GetApiKeyAsync(CancellationToken cancellationToken)
@@ -155,7 +155,7 @@ public sealed class PluggyClient(
                 || string.IsNullOrWhiteSpace(_options.ClientSecret))
             {
                 throw new PluggyDependencyException(
-                    "Configure Pluggy:ClientId e Pluggy:ClientSecret nos segredos locais.");
+                    "Configure Pluggy:ClientId and Pluggy:ClientSecret in the local secrets.");
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Post, "auth")
@@ -168,14 +168,14 @@ public sealed class PluggyClient(
             };
             using var response = await httpClient.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
-                throw await CreateDependencyExceptionAsync(response, "autenticar", cancellationToken);
+                throw await CreateDependencyExceptionAsync(response, "authenticate", cancellationToken);
 
             var authentication = await response.Content
                 .ReadFromJsonAsync<PluggyAuthenticationResponse>(cancellationToken)
-                ?? throw new PluggyDependencyException("A Pluggy não devolveu uma API Key.");
+                ?? throw new PluggyDependencyException("Pluggy did not return an API key.");
 
             if (string.IsNullOrWhiteSpace(authentication.ApiKey))
-                throw new PluggyDependencyException("A Pluggy devolveu uma API Key vazia.");
+                throw new PluggyDependencyException("Pluggy returned an empty API key.");
 
             _apiKey = authentication.ApiKey;
             _apiKeyExpiresAt = timeProvider.GetUtcNow().AddHours(2);
@@ -191,7 +191,7 @@ public sealed class PluggyClient(
     {
         _apiKey = null;
         _apiKeyExpiresAt = default;
-        logger.LogWarning("A API Key temporaria da Pluggy foi invalidada após resposta 401.");
+        logger.LogWarning("The temporary Pluggy API key was invalidated after a 401 response.");
     }
 
     private static Task<PluggyDependencyException> CreateDependencyExceptionAsync(
@@ -200,7 +200,7 @@ public sealed class PluggyClient(
         CancellationToken cancellationToken)
     {
         return Task.FromResult(new PluggyDependencyException(
-            $"Falha ao {operation} na Pluggy (HTTP {(int)response.StatusCode}).",
+            $"Pluggy failed to {operation} (HTTP {(int)response.StatusCode}).",
             null,
             response.StatusCode,
             operation));

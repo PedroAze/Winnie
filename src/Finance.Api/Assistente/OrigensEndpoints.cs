@@ -1,5 +1,5 @@
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.EntityFrameworkCore;
 namespace Finance.Api.Assistente;
 public static class OrigensEndpoints
@@ -8,8 +8,8 @@ public static class OrigensEndpoints
     public static void MapearOrigens(this WebApplication app)
     {
         var group = app.MapGroup("/api/assistente").RequireAuthorization();
-        group.MapGet("/origens", () => Results.Ok(CatalogoOrigens.Pacotes.Select(x => new { banco = x.Key, pacote = x.Value, status = "revisao_manual", formatos = Array.Empty<string>() })));
-        group.MapPut("/instalacoes/{id:guid}", async (Guid id, EntradaInstalacao entrada, AssistenteDbContext db, IPessoaAtual pessoa, TimeProvider clock, HttpContext context, CancellationToken ct) =>
+        group.MapGet("/origens", () => Results.Ok(SourcePackages.ByBank.Select(x => new { banco = x.Key, pacote = x.Value, status = "revisao_manual", formatos = Array.Empty<string>() })));
+        group.MapPut("/instalacoes/{id:guid}", async (Guid id, EntradaInstalacao entrada, AssistantDbContext db, ICurrentPerson pessoa, TimeProvider clock, HttpContext context, CancellationToken ct) =>
         {
             if (!await db.People.AnyAsync(x => x.Id == pessoa.Id, ct)) return ProblemasAssistente.Erro(context, 400, "perfil_obrigatorio", "Salve o perfil antes de ativar captura.");
             var instalada = await db.Installations.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id, ct);
@@ -22,7 +22,7 @@ public static class OrigensEndpoints
                 return Results.Ok(new { instalada.Id, capturaAtiva = instalada.IsActive });
             }
             catch (ArgumentException) { return Results.BadRequest(); }
-            catch (DbUpdateException ex) when (ErrosPersistenciaAssistente.EhViolacaoDeUnicidade(ex)) { return Results.Conflict(); }
+            catch (DbUpdateException ex) when (PostgresErrors.IsUniqueViolation(ex)) { return Results.Conflict(); }
         });
     }
 }

@@ -1,4 +1,4 @@
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.AspNetCore.Identity;
 using System.Net;
 using System.Net.Http.Headers;
@@ -31,8 +31,8 @@ internal sealed class ApiAssistenteCenario : IDisposable
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(banco.Relogio);
                 services.AddSingleton(banco.Emails);
-                services.RemoveAll<IEmailSender<UsuarioIdentity>>();
-                services.AddSingleton<IEmailSender<UsuarioIdentity>, EmailSenderTeste<UsuarioIdentity>>();
+                services.RemoveAll<IEmailSender<ApplicationUser>>();
+                services.AddSingleton<IEmailSender<ApplicationUser>, EmailSenderTeste<ApplicationUser>>();
                 configurar?.Invoke(services);
             });
         });

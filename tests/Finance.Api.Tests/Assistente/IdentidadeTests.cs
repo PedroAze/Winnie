@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Identity;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -102,7 +102,7 @@ public class IdentidadeTests
         Assert.Equal(HttpStatusCode.TooManyRequests, sexta.StatusCode);
         Assert.NotNull(sexta.Headers.RetryAfter);
         using var scope = api.Factory.Services.CreateScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<UsuarioIdentity>>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = (await users.FindByEmailAsync(banco.PessoaA.Email))!;
         Assert.True(await users.IsLockedOutAsync(user));
         Assert.InRange((user.LockoutEnd!.Value - DateTimeOffset.UtcNow).TotalMinutes, 4, 5.1);

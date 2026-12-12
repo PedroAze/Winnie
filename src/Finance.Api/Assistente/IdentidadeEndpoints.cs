@@ -1,5 +1,5 @@
 using System.Threading.RateLimiting;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
@@ -11,18 +11,18 @@ namespace Finance.Api.Assistente;
 
 public static class IdentidadeEndpoints
 {
-    public static void Registrar(WebApplicationBuilder builder, PersistenciaAssistente persistencia)
+    public static void Registrar(WebApplicationBuilder builder, AssistantDatabase persistencia)
     {
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddScoped<IPessoaAtual, PessoaAtual>();
-        builder.Services.AddDbContext<AssistenteDbContext>(persistencia.Configurar);
-        builder.Services.AddIdentityApiEndpoints<UsuarioIdentity>(options =>
+        builder.Services.AddScoped<ICurrentPerson, PessoaAtual>();
+        builder.Services.AddDbContext<AssistantDbContext>(persistencia.Configure);
+        builder.Services.AddIdentityApiEndpoints<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;
             options.SignIn.RequireConfirmedEmail = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
-        }).AddEntityFrameworkStores<AssistenteDbContext>();
+        }).AddEntityFrameworkStores<AssistantDbContext>();
         builder.Services.Configure<AuthenticationOptions>(options =>
         {
             options.DefaultAuthenticateScheme = IdentityConstants.BearerScheme;
@@ -35,7 +35,7 @@ public static class IdentidadeEndpoints
             options.TimeProvider = clock;
         });
         builder.Services.AddAuthorization(options => options.DefaultPolicy = new AuthorizationPolicyBuilder(IdentityConstants.BearerScheme).RequireAuthenticatedUser().Build());
-        builder.Services.AddTransient<IEmailSender<UsuarioIdentity>, EmailSender>();
+        builder.Services.AddTransient<IEmailSender<ApplicationUser>, EmailSender>();
         builder.Services.AddRateLimiter(options =>
         {
             options.AddPolicy("identidade", context => RateLimitPartition.GetFixedWindowLimiter(
@@ -66,8 +66,8 @@ public static class IdentidadeEndpoints
                 return Results.Problem(statusCode: 401, title: "Acesso negado", detail: "Credenciais invalidas ou acesso indisponivel.");
             return result;
         });
-        auth.MapIdentityApi<UsuarioIdentity>();
-        auth.MapPost("/logout", async (HttpContext context, UserManager<UsuarioIdentity> users) =>
+        auth.MapIdentityApi<ApplicationUser>();
+        auth.MapPost("/logout", async (HttpContext context, UserManager<ApplicationUser> users) =>
         {
             var user = await users.GetUserAsync(context.User);
             if (user is null) return Results.Unauthorized();

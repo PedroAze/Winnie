@@ -24,7 +24,7 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 | # | Decisão | Opções | Impacto |
 | --- | --- | --- | --- |
 | D1 | ~~Provedor padrão do banco~~ ✅ decidida em 05/12/2026 | Escolhida (a): padrão `PostgreSql` | Superada pela D2 no dia seguinte: o assistente passou a ter só PostgreSQL |
-| D2 | ~~Aposentar SQL Server no assistente~~ ✅ feito em 06/12/2026 | Escolhida (a) | Histórico SQL Server, `AssistentePostgreSqlDbContext` e o migrador removidos; as migrations PostgreSQL passaram para o `AssistenteDbContext` com o mesmo ID (o banco pessoal continua sem pendências). Configuração com `SqlServer` falha na subida. O laboratório (specs 001–005) continua em SQL Server |
+| D2 | ~~Aposentar SQL Server no assistente~~ ✅ feito em 06/12/2026 | Escolhida (a) | Histórico SQL Server, `AssistentePostgreSqlDbContext` e o migrador removidos; as migrations PostgreSQL passaram para o `AssistantDbContext` com o mesmo ID (o banco pessoal continua sem pendências). Configuração com `SqlServer` falha na subida. O laboratório (specs 001–005) continua em SQL Server |
 | D3 | ~~Categoria de marketplaces e PIX genéricos~~ ✅ decidida em 05/12/2026 | Intermediários de pagamento (Mercado Pago, Mercado Livre, PicPay, PagSeguro, "PAG*", "MP *"...) ficam **sem sugestão**, e não "Outros"/"Compras": atrás deles pode estar qualquer vendedor, e um balde genérico esconderia o gasto sem pedir revisão. "Pagamento" sozinho deixou de indicar Salário | Implementada no item 2.2 |
 
 ### Fase 1 — Portfólio e qualidade (alinhado ao guia de carreira)

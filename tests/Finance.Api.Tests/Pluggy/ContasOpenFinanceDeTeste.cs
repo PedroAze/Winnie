@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Tests.Pluggy;
@@ -10,7 +10,7 @@ namespace Finance.Api.Tests.Pluggy;
 internal static class ContasOpenFinanceDeTeste
 {
     public static async Task<OpenFinanceAccount> CriarAsync(
-        AssistenteDbContext db, PluggyFake fake, string email, string itemId, string accountId)
+        AssistantDbContext db, PluggyFake fake, string email, string itemId, string accountId)
     {
         var pessoa = (await db.Users.SingleAsync(x => x.Email == email)).Id;
         fake.Items.Add(new(itemId, null, "UPDATED", null, pessoa.ToString()));

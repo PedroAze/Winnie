@@ -1,4 +1,4 @@
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Assistente;
@@ -16,7 +16,7 @@ public static partial class PluggyEndpoints
 
     /// <summary>Roda o classificador por palavras-chave nas transações ainda sem categoria.</summary>
     private static async Task<IResult> SugerirCategoriasAsync(
-        AssistenteDbContext db, IPessoaAtual pessoa, HttpContext context, CancellationToken ct)
+        AssistantDbContext db, ICurrentPerson pessoa, HttpContext context, CancellationToken ct)
     {
         if (pessoa.Id == Guid.Empty) return NaoAutenticado(context);
 
@@ -35,7 +35,7 @@ public static partial class PluggyEndpoints
 
     /// <summary>Consulta a BrasilAPI para descrições que contêm CNPJ (resultado fica em cache no banco).</summary>
     private static async Task<IResult> EnriquecerEstabelecimentosAsync(
-        AssistenteDbContext db, IPessoaAtual pessoa, EnriquecimentoCnpjService enriquecimento,
+        AssistantDbContext db, ICurrentPerson pessoa, EnriquecimentoCnpjService enriquecimento,
         HttpContext context, CancellationToken ct)
     {
         if (pessoa.Id == Guid.Empty) return NaoAutenticado(context);
@@ -53,7 +53,7 @@ public static partial class PluggyEndpoints
         return Results.Ok(new { enriquecidos, analisados = descricoes.Count });
     }
 
-    private static async Task<IResult> ListarRegrasCategoriaAsync(AssistenteDbContext db, CancellationToken ct)
+    private static async Task<IResult> ListarRegrasCategoriaAsync(AssistantDbContext db, CancellationToken ct)
     {
         var regras = await db.MerchantCategoryRules
             .OrderBy(x => x.MerchantKey)
@@ -64,7 +64,7 @@ public static partial class PluggyEndpoints
 
     /// <summary>Aplica as regras aprendidas às transações que ainda estão sem categoria.</summary>
     private static async Task<IResult> ReaplicarRegrasCategoriaAsync(
-        AssistenteDbContext db, IPessoaAtual pessoa, CancellationToken ct)
+        AssistantDbContext db, ICurrentPerson pessoa, CancellationToken ct)
     {
         var regras = await db.MerchantCategoryRules
             .ToDictionaryAsync(x => x.MerchantKey, x => x.Category, StringComparer.Ordinal, ct);
@@ -83,7 +83,7 @@ public static partial class PluggyEndpoints
     }
 
     private static async Task<IResult> ExcluirRegraCategoriaAsync(
-        Guid id, AssistenteDbContext db, HttpContext context, CancellationToken ct)
+        Guid id, AssistantDbContext db, HttpContext context, CancellationToken ct)
     {
         var regra = await db.MerchantCategoryRules.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (regra is null) return NaoEncontrado(context, "A regra de categoria não foi encontrada.");

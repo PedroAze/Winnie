@@ -1,5 +1,5 @@
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.EntityFrameworkCore;
 namespace Finance.Api.Assistente;
 
@@ -9,12 +9,12 @@ public static class PerfilEndpoints
     public static void MapearPerfil(this WebApplication app)
     {
         var group = app.MapGroup("/api/assistente/perfil").RequireAuthorization();
-        group.MapGet("", async (AssistenteDbContext db, IPessoaAtual pessoa) =>
+        group.MapGet("", async (AssistantDbContext db, ICurrentPerson pessoa) =>
         {
             var perfil = await db.People.SingleOrDefaultAsync(x => x.Id == pessoa.Id);
             return perfil is null ? Results.NotFound() : Results.Ok(new { perfil.Id, nomeExibicao = perfil.DisplayName });
         });
-        group.MapPut("", async (EntradaPerfil entrada, AssistenteDbContext db, IPessoaAtual pessoa, HttpContext context) =>
+        group.MapPut("", async (EntradaPerfil entrada, AssistantDbContext db, ICurrentPerson pessoa, HttpContext context) =>
         {
             try
             {

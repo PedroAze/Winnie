@@ -1,4 +1,4 @@
-﻿using Finance.Infrastructure.Assistente;
+﻿using Finance.Infrastructure.Assistant;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -52,10 +52,10 @@ internal class AssistenteFixture : IDisposable, IAssistenteFixture
         }
     }
 
-    private AssistenteDbContext MigrationContext() => Context();
+    private AssistantDbContext MigrationContext() => Context();
 
-    public AssistenteDbContext Context() => new(
-        new DbContextOptionsBuilder<AssistenteDbContext>().UseNpgsql(ConnectionString).Options);
+    public AssistantDbContext Context() => new(
+        new DbContextOptionsBuilder<AssistantDbContext>().UseNpgsql(ConnectionString).Options);
 
     public void ValidarPropriedade(string database)
     {

@@ -65,8 +65,8 @@ automaticamente uma nova tabela no banco.
 
 | Projeto | Responsabilidade | Onde começar a leitura |
 | --- | --- | --- |
-| Finance.Domain | Regras e estado válidos sem infraestrutura | [MovimentacaoPessoal.cs](../src/Finance.Domain/Assistente/MovimentacaoPessoal.cs) |
-| Finance.Infrastructure | EF Core (PostgreSQL no assistente; SQL Server só no laboratório), cliente Pluggy, importação, revisão, email e proteção de textos | [RevisaoService.cs](../src/Finance.Infrastructure/Assistente/RevisaoService.cs) |
+| Finance.Domain | Regras e estado válidos sem infraestrutura | [MovimentacaoPessoal.cs](../src/Finance.Domain/Assistant/PersonalTransaction.cs) |
+| Finance.Infrastructure | EF Core (PostgreSQL no assistente; SQL Server só no laboratório), cliente Pluggy, importação, revisão, email e proteção de textos | [ReviewService.cs](../src/Finance.Infrastructure/Assistant/ReviewService.cs) |
 | Finance.Api | Inicialização, autenticação e rotas HTTP | [Program.cs](../src/Finance.Api/Program.cs) |
 | Finance.Mobile.Core | Cliente HTTP, sessão e regras portáteis de identidade da captura | [ClienteAssistente.cs](../src/Finance.Mobile.Core/Api/ClienteAssistente.cs) |
 | Finance.Android | Telas, permissões, notificações e armazenamento do aparelho | [TelaBase.cs](../src/Finance.Android/Telas/TelaBase.cs) |
@@ -83,7 +83,7 @@ que a aplicação precisará e escolhe o modo Assistente ou Laboratório. `build
 a aplicação; os `Map...` registram rotas; `app.Run()` começa a atender pedidos.
 
 **Injeção de dependência** significa pedir uma dependência pronta em vez de construir tudo
-manualmente em cada método. Por exemplo, uma rota recebe `RevisaoService`. O contêiner usa
+manualmente em cada método. Por exemplo, uma rota recebe `ReviewService`. O contêiner usa
 o registro de serviços para criá-lo com suas dependências. `AddScoped` normalmente significa
 uma instância por escopo, que numa requisição web costuma ser a própria requisição.
 
@@ -133,9 +133,9 @@ Um erro HTTP recebido é diferente de não conseguir conectar ao servidor.
 
 ## 7. Orientação a objetos aplicada
 
-[Pessoa](../src/Finance.Domain/Assistente/Pessoa.cs) identifica o dono dos dados.
-[Instalacao](../src/Finance.Domain/Assistente/Instalacao.cs) controla a autorização de uma
-instalação do app. [Observacao](../src/Finance.Domain/Assistente/Observacao.cs) representa a
+[Person](../src/Finance.Domain/Assistant/Person.cs) identifica o dono dos dados.
+[Installation](../src/Finance.Domain/Assistant/Installation.cs) controla a autorização de uma
+instalação do app. [CapturedNotification](../src/Finance.Domain/Assistant/CapturedNotification.cs) representa a
 informação recebida para tratamento. `MovimentacaoPessoal` representa dados financeiros confirmados.
 
 `public decimal Valor { get; private set; }` permite ler o valor externamente, mas restringe a
@@ -156,7 +156,7 @@ o objeto de domínio responsável por validar e controlar as alterações.
 
 O banco pessoal é PostgreSQL, rodando em container Docker (`winnie-postgres`). Até 23/10/2026 era SQL Server; o laboratório histórico continua em SQL Server. Para inspecionar o PostgreSQL use um cliente como pgAdmin ou DBeaver — o SSMS não abre PostgreSQL. O EF Core é a
 biblioteca que faz a ponte entre objetos e tabelas. O
-[AssistenteDbContext](../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs)
+[AssistantDbContext](../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs)
 descreve o conjunto de dados e seus mapeamentos. `SaveChangesAsync` persiste alterações rastreadas.
 
 Uma **migration** registra uma alteração de estrutura: criar tabela, adicionar coluna etc.
@@ -275,7 +275,7 @@ Um APK que compila não prova captura de um banco. Um teste com texto inventado 
 o formato real daquele banco. Uma tarefa marcada concluída precisa da evidência correspondente.
 
 Para depurar uma gravação: coloque um breakpoint em `RevisaoEndpoints`, confirme uma
-pendência no app e acompanhe `RevisaoService` até o domínio. Evite copiar tokens ou textos
+pendência no app e acompanhe `ReviewService` até o domínio. Evite copiar tokens ou textos
 financeiros para logs. Para depurar uma tela Android é necessário iniciar uma sessão de
 depuração do projeto Android; F5 na API para apenas no código do servidor.
 
@@ -284,7 +284,7 @@ depuração do projeto Android; F5 na API para apenas no código do servidor.
 1. `MovimentacaoPessoal.cs`: propriedades, construtor, validação e encapsulamento.
 2. Testes de domínio: entrada, ação e resultado esperado.
 3. `RevisaoEndpoints.cs`: transformar um pedido HTTP em uma operação.
-4. `RevisaoService.cs` e `AssistenteDbContext.cs`: coordenação e persistência.
+4. `ReviewService.cs` e `AssistantDbContext.cs`: coordenação e persistência.
 5. `ClienteAssistente.cs`: JSON, token, requisição e tratamento de retorno.
 6. `PerfilActivity.cs` e `TelaBase.cs`: eventos e controles nativos.
 7. Listener, fila e sincronizador: fluxo em segundo plano, depois de entender os anteriores.

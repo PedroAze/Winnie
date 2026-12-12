@@ -1,6 +1,6 @@
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
-using Finance.Infrastructure.Assistente.Persistence;
+using Finance.Infrastructure.Assistant;
+using Finance.Infrastructure.Assistant.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -36,12 +36,12 @@ public class PostgreSqlIntegrationTests
 
         try
         {
-            var options = new DbContextOptionsBuilder<AssistenteDbContext>()
+            var options = new DbContextOptionsBuilder<AssistantDbContext>()
                 .UseNpgsql(destino.ConnectionString).Options;
-            await using var db = new AssistenteDbContext(options);
+            await using var db = new AssistantDbContext(options);
             await db.Database.MigrateAsync();
 
-            var pessoa = new UsuarioIdentity { UserName = "teste@example.test", NormalizedUserName = "TESTE@EXAMPLE.TEST" };
+            var pessoa = new ApplicationUser { UserName = "teste@example.test", NormalizedUserName = "TESTE@EXAMPLE.TEST" };
             var perfil = new Person(pessoa.Id, "Pessoa de teste");
             var instalacao = new Installation(Guid.NewGuid(), pessoa.Id);
             var agora = DateTimeOffset.UtcNow;
@@ -136,8 +136,8 @@ public class PostgreSqlIntegrationTests
         db.Installations.Add(instalacao);
         db.CapturedNotifications.Add(observacao);
         using var escopo = api.Factory.Services.CreateScope();
-        var protecao = escopo.ServiceProvider.GetRequiredService<ProtecaoObservacoes>();
-        db.Entry(observacao).Property<string?>("ProtectedText").CurrentValue = protecao.Proteger(pessoa.Id, observacao.Id, "evidencia sintetica");
+        var protecao = escopo.ServiceProvider.GetRequiredService<NotificationTextProtector>();
+        db.Entry(observacao).Property<string?>("ProtectedText").CurrentValue = protecao.Protect(pessoa.Id, observacao.Id, "evidencia sintetica");
         await db.SaveChangesAsync();
         return observacao.Id;
     }

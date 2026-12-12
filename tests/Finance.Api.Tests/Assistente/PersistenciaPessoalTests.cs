@@ -1,6 +1,6 @@
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
-using Finance.Infrastructure.Assistente.Persistence;
+using Finance.Infrastructure.Assistant;
+using Finance.Infrastructure.Assistant.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Tests.Assistente;
@@ -14,9 +14,9 @@ public class PersistenciaPessoalTests
     public async Task MigrationPessoalPreservaValorMaximoEFkRejeitaVinculoCruzado(string texto)
     {
         using var banco = new AssistenteFixture();
-        await using var db = new AssistenteDbContext(new DbContextOptionsBuilder<AssistenteDbContext>().UseNpgsql(banco.ConnectionString).Options);
-        var a = new UsuarioIdentity { UserName = "a", NormalizedUserName = "A" };
-        var b = new UsuarioIdentity { UserName = "b", NormalizedUserName = "B" };
+        await using var db = new AssistantDbContext(new DbContextOptionsBuilder<AssistantDbContext>().UseNpgsql(banco.ConnectionString).Options);
+        var a = new ApplicationUser { UserName = "a", NormalizedUserName = "A" };
+        var b = new ApplicationUser { UserName = "b", NormalizedUserName = "B" };
         db.Users.AddRange(a, b);
         db.People.AddRange(new Person(a.Id, "Ana"), new Person(b.Id, "Bia"));
         var instalacao = new Installation(Guid.NewGuid(), a.Id);

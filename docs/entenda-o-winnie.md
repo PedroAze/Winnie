@@ -56,7 +56,7 @@ flowchart LR
     V --> P[PluggyClient]
     P -->|HTTPS + chave do servidor| E[Pluggy / dados autorizados dos bancos]
     A --> D[Entidades Finance.Domain]
-    A --> Q[AssistenteDbContext / EF Core]
+    A --> Q[AssistantDbContext / EF Core]
     Q --> S[(PostgreSQL)]
 ```
 
@@ -115,7 +115,7 @@ O Android usa .NET Android nativo. As telas atuais são montadas em C#, não sã
 | `x => x.PessoaId == pessoa.Id` | Função anônima que testa uma condição; no EF pode virar condição SQL |
 | `LINQ` | Operadores como `Where`, `Select`, `OrderBy`, `GroupBy` para filtrar e transformar sequências |
 
-Exemplo real de leitura: em `PropriedadeOpenFinance.PertenceAPessoa`, o retorno é `bool`. O método consulta o usuário atual, compara o `clientUserId` recebido do provedor e, quando esse dado não existe, consulta o vínculo legado configurado pelo administrador. Ele não grava no banco.
+Exemplo real de leitura: em `OpenFinanceOwnership.PertenceAPessoa`, o retorno é `bool`. O método consulta o usuário atual, compara o `clientUserId` recebido do provedor e, quando esse dado não existe, consulta o vínculo legado configurado pelo administrador. Ele não grava no banco.
 
 Não confunda uma propriedade calculada com um campo armazenado: `DashboardSyncResult.Failures` conta resultados com falha quando é consultada. Não existe necessariamente uma coluna SQL chamada `Failures`.
 
@@ -125,7 +125,7 @@ O ponto de entrada é [Program.cs](../src/Finance.Api/Program.cs). Ele usa instr
 
 1. `WebApplication.CreateBuilder` prepara configuração, logging e registro de serviços.
 2. `SelecionarModo` decide entre `Assistente` e `Laboratorio`.
-3. No modo pessoal, `ValidarConexao` exige `ConnectionStrings:Assistente`, sempre PostgreSQL (ver `PersistenciaAssistente.cs`). `Assistente:Banco:Provedor` é opcional e só aceita `PostgreSql`; uma configuração antiga com `SqlServer` faz a API falhar na subida explicando a mudança, em vez de ser ignorada.
+3. No modo pessoal, `ValidarConexao` exige `ConnectionStrings:Assistente`, sempre PostgreSQL (ver `AssistantDatabase.cs`). `Assistente:Banco:Provedor` é opcional e só aceita `PostgreSql`; uma configuração antiga com `SqlServer` faz a API falhar na subida explicando a mudança, em vez de ser ignorada.
 4. `IdentidadeEndpoints.Registrar` configura Identity e o contexto de dados pessoal.
 5. Os serviços são registrados: revisão, importação, proteção, propriedade Open Finance e cliente Pluggy.
 6. `builder.Build` monta a aplicação.
@@ -135,7 +135,7 @@ O ponto de entrada é [Program.cs](../src/Finance.Api/Program.cs). Ele usa instr
 
 Registrar uma rota não executa a operação naquele momento. `MapPost` guarda um manipulador que será chamado quando chegar um POST naquele endereço.
 
-**Injeção de dependências:** em vez de uma rota construir `AssistenteDbContext`, ela o recebe como parâmetro. O contêiner sabe como criá-lo. `AddScoped` costuma criar uma instância por requisição HTTP. `AddSingleton` compartilha uma instância durante a vida da aplicação. `AddHttpClient` prepara clientes HTTP; o cache de chave atual do `PluggyClient` pertence àquela instância, não é um cache global entre todas as requisições.
+**Injeção de dependências:** em vez de uma rota construir `AssistantDbContext`, ela o recebe como parâmetro. O contêiner sabe como criá-lo. `AddScoped` costuma criar uma instância por requisição HTTP. `AddSingleton` compartilha uma instância durante a vida da aplicação. `AddHttpClient` prepara clientes HTTP; o cache de chave atual do `PluggyClient` pertence àquela instância, não é um cache global entre todas as requisições.
 
 No modo laboratório, a API registra as rotas fictícias e serve `wwwroot`. No modo assistente, não registra essa página inicial. Portanto, **404 em `/` pode ser esperado**, sem significar que toda a API caiu.
 
@@ -178,7 +178,7 @@ O passo operacional está no [quickstart Open Finance](../specs/007-open-finance
 
 O serviço de sincronização está em **Finance.Mobile.Core**, para ser testado sem celular. Ele lista as conexões, sincroniza contas e depois transações. Uma conta que falha não impede tentar as seguintes. O resultado informa quantas transações novas foram importadas e quais fontes tiveram falha.
 
-No servidor, `LeitorTransacoesPluggy.LerTodasAsync` segue `nextCursor` até terminar. Uma página vazia com cursor não encerra a leitura. Cursor repetido ou mais de 1.000 páginas causam falha, nunca sucesso parcial. A gravação da conta ocorre depois da leitura completa; se o provedor falha, as alterações daquela importação não são salvas.
+No servidor, `PluggyTransactionReader.LerTodasAsync` segue `nextCursor` até terminar. Uma página vazia com cursor não encerra a leitura. Cursor repetido ou mais de 1.000 páginas causam falha, nunca sucesso parcial. A gravação da conta ocorre depois da leitura completa; se o provedor falha, as alterações daquela importação não são salvas.
 
 **A unidade de gravação é uma conta.** Se uma conta terminou e outra falhou, a primeira pode ter sido atualizada. Isso é mostrado como atualização parcial. Não há uma única transação SQL envolvendo todos os bancos e toda a rede.
 
@@ -188,11 +188,11 @@ O `DashboardAggregator` separa contas `BANK` de cartões `CREDIT` e soma por moe
 
 ## 9. Como os dados ficam no banco (PostgreSQL)
 
-`AssistenteDbContext` representa uma sessão de acesso ao banco. `DbSet<T>` permite consultar entidades; `OnModelCreating` define tabelas, chaves, relacionamentos, tamanhos, precisão e filtros. `SaveChangesAsync` persiste as mudanças acompanhadas pelo EF Core.
+`AssistantDbContext` representa uma sessão de acesso ao banco. `DbSet<T>` permite consultar entidades; `OnModelCreating` define tabelas, chaves, relacionamentos, tamanhos, precisão e filtros. `SaveChangesAsync` persiste as mudanças acompanhadas pelo EF Core.
 
 ```mermaid
 erDiagram
-    UsuarioIdentity ||--o| Pessoa : perfil
+    ApplicationUser ||--o| Pessoa : perfil
     Pessoa ||--o{ ConexaoOpenFinance : possui
     ConexaoOpenFinance ||--o{ ContaOpenFinance : contem
     ContaOpenFinance ||--o{ TransacaoOpenFinance : registra
@@ -219,7 +219,7 @@ O par conta local + `TransactionId` externo possui índice único. Reimportar o 
 
 O EF controla o que já aplicou na tabela de histórico. Nesta revisão, a migration legada de conciliação recebeu uma guarda porque seu ID vem antes da criação da tabela. O preenchimento também ocorre após adicionar a coluna necessária. Mantivemos os IDs já existentes e validamos bancos novos; não executamos atualização no banco pessoal.
 
-**Um único histórico de migrations.** `Assistente/Migrations/` pertence ao `AssistenteDbContext` e é só PostgreSQL. Até 06/12/2026 havia também um histórico SQL Server (o banco pessoal até 23/10/2026) e uma subclasse vazia, `AssistentePostgreSqlDbContext`, que existia só para o EF separar os dois. Com o SQL Server aposentado no assistente, as migrations PostgreSQL passaram para o `AssistenteDbContext` **mantendo o mesmo ID** (`20261023141750_CriarAssistentePostgreSql`): o EF registra no banco apenas o ID, então bancos que já aplicaram essa migration não veem diferença. O histórico antigo e o migrador de dados (`tools/Finance.PostgreSqlMigrator`, usado uma vez) continuam no histórico do Git.
+**Um único histórico de migrations.** `Assistente/Migrations/` pertence ao `AssistantDbContext` e é só PostgreSQL. Até 06/12/2026 havia também um histórico SQL Server (o banco pessoal até 23/10/2026) e uma subclasse vazia, `AssistentePostgreSqlDbContext`, que existia só para o EF separar os dois. Com o SQL Server aposentado no assistente, as migrations PostgreSQL passaram para o `AssistantDbContext` **mantendo o mesmo ID** (`20261023141750_CriarAssistentePostgreSql`): o EF registra no banco apenas o ID, então bancos que já aplicaram essa migration não veem diferença. O histórico antigo e o migrador de dados (`tools/Finance.PostgreSqlMigrator`, usado uma vez) continuam no histórico do Git.
 
 ## 10. Onde ficam as telas e seus eventos?
 
@@ -250,7 +250,7 @@ Não existe uma persistência automática de todos os campos de uma Activity. Ro
 
 O Android chama `FinanceNotificationListener` quando existe permissão. `EstadoCaptura` verifica autorização local, usuário e bancos escolhidos. `FilaSqlite` guarda itens protegidos no aparelho. `EnvioJobService` agenda envios, confirma itens recebidos e aumenta o intervalo depois de falhas.
 
-Na API, `ImportacaoService` valida o envelope, instalação e identidade da ocorrência. `ProtecaoObservacoes` protege o texto. `RevisaoService` permite confirmar, corrigir, descartar e excluir; usa versão/ETag para evitar sobrescrever edição concorrente. `ExpiracaoPendenciasService` trata pendências vencidas.
+Na API, `NotificationImportService` valida o envelope, instalação e identidade da ocorrência. `NotificationTextProtector` protege o texto. `ReviewService` permite confirmar, corrigir, descartar e excluir; usa versão/ETag para evitar sobrescrever edição concorrente. `PendingReviewExpirationService` trata pendências vencidas.
 
 Essas peças continuam no código para preservar o trabalho e os dados existentes. O novo fluxo Pluggy não depende de capturar uma notificação de compra no celular. O fato de um banco existir no catálogo não prova interpretação automática homologada de seus textos.
 
@@ -277,7 +277,7 @@ Para acompanhar uma atualização, coloque breakpoints nesta ordem:
 1. `DashboardActivity.Carregar` — exige depuração Android.
 2. `DashboardSyncService.SynchronizeAsync` — veja qual conta está sendo atualizada.
 3. `PluggyEndpoints.SincronizarTransacoesAsync`, em `PluggyEndpoints.Sincronizacao.cs` — depuração da API.
-4. `LeitorTransacoesPluggy.LerTodasAsync` — confira a paginação.
+4. `PluggyTransactionReader.LerTodasAsync` — confira a paginação.
 5. `TransacaoOpenFinance.Atualizar` — confira campos externos versus pessoais.
 6. `SaveChangesAsync` no endpoint — ponto da gravação.
 
@@ -315,12 +315,12 @@ Antes de IA, precisamos de dados cuja origem, período, completude e conciliaç�
 | Ordem e tratamento da sincronização no celular | `DashboardSyncService.cs` |
 | Endereço da API usado pelo APK | `AppServices.cs` |
 | Cadastro/login | `IdentidadeEndpoints.cs`, `AcessoActivity.cs`, `CadastroActivity.cs` |
-| Quem pode acessar um item Pluggy | `PropriedadeOpenFinance.cs` e `PropriedadeOpenFinanceFilter.cs` |
+| Quem pode acessar um item Pluggy | `OpenFinanceOwnership.cs` e `PropriedadeOpenFinanceFilter.cs` |
 | Chamadas ao provedor | `PluggyClient.cs` e seus contratos |
 | Regras de uma transação importada | `TransacaoOpenFinance.cs` |
-| Colunas/tabelas | `AssistenteDbContext.cs`, depois migrations (ver "dois históricos de migrations" na seção 9) |
+| Colunas/tabelas | `AssistantDbContext.cs`, depois migrations (ver "dois históricos de migrations" na seção 9) |
 | Categorias e sugestão automática | `CategoriasPessoais.cs` e `ClassificadorCategorias.cs` |
-| Banco usado pela API | `PersistenciaAssistente.cs` e `ConnectionStrings:Assistente` (PostgreSQL) |
+| Banco usado pela API | `AssistantDatabase.cs` e `ConnectionStrings:Assistente` (PostgreSQL) |
 | Publicação | `Dockerfile`, `deploy/oracle/` e `specs/015-publicacao-oracle/quickstart.md` |
 | Tratamento HTTP de uma operação | Arquivo `...Endpoints.cs` correspondente |
 | Entender uma função específica | [Catálogo por arquivo e método](catalogo/README.md) |

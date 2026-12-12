@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Finance.Api.Tests.Assistente;
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;

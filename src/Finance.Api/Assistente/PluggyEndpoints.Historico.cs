@@ -1,4 +1,4 @@
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Assistente;
@@ -22,7 +22,7 @@ public static partial class PluggyEndpoints
     /// para o filtro nunca levar a uma lista vazia.
     /// </summary>
     private static async Task<IResult> ListarOpcoesFiltroAsync(
-        AssistenteDbContext db, IPessoaAtual pessoa, CancellationToken ct)
+        AssistantDbContext db, ICurrentPerson pessoa, CancellationToken ct)
     {
         var instituicoes = await db.OpenFinanceConnections
             .Where(x => x.PersonId == pessoa.Id && db.OpenFinanceAccounts.Any(a => a.ConnectionId == x.Id
@@ -51,8 +51,8 @@ public static partial class PluggyEndpoints
     }
 
     private static async Task<IResult> ConsultarHistoricoAsync(
-        [AsParameters] HistoricoTransacoesQuery request, AssistenteDbContext db,
-        IPessoaAtual pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
+        [AsParameters] HistoricoTransacoesQuery request, AssistantDbContext db,
+        ICurrentPerson pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
     {
         if (pessoa.Id == Guid.Empty) return NaoAutenticado(context);
         if (request.Pagina is < 1 or > 10_000)
@@ -150,7 +150,7 @@ public static partial class PluggyEndpoints
     /// </summary>
     private static async Task<IResult> ResumirPorCategoriaAsync(
         DateOnly? dataInicial, DateOnly? dataFinal, Guid? contaId, string? fonte, string? moeda,
-        AssistenteDbContext db, IPessoaAtual pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
+        AssistantDbContext db, ICurrentPerson pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
     {
         var fim = dataFinal ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         var inicio = dataInicial ?? fim.AddMonths(-1);
@@ -206,8 +206,8 @@ public static partial class PluggyEndpoints
 
     /// <summary>Entradas, saídas e resultado de cada um dos últimos N meses (meses sem dados aparecem zerados).</summary>
     private static async Task<IResult> ResumirPorMesAsync(
-        int? meses, string? moeda, Guid? contaId, string? fonte, AssistenteDbContext db,
-        IPessoaAtual pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
+        int? meses, string? moeda, Guid? contaId, string? fonte, AssistantDbContext db,
+        ICurrentPerson pessoa, TimeProvider clock, HttpContext context, CancellationToken ct)
     {
         var quantidadeMeses = meses ?? 6;
         if (quantidadeMeses is < 1 or > 24) return DadosInvalidos(context, "Informe entre 1 e 24 meses.");
@@ -292,6 +292,6 @@ public static partial class PluggyEndpoints
         return escolhida is null || disponiveis.Contains(escolhida, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static Task<bool> ContaPertenceAPessoaAsync(AssistenteDbContext db, Guid contaId, Guid pessoaId, CancellationToken ct)
+    private static Task<bool> ContaPertenceAPessoaAsync(AssistantDbContext db, Guid contaId, Guid pessoaId, CancellationToken ct)
         => db.OpenFinanceAccounts.AnyAsync(x => x.Id == contaId && x.PersonId == pessoaId, ct);
 }
