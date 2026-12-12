@@ -110,13 +110,23 @@ public sealed class TransacaoOpenFinance
 
     /// <summary>Desfaz o par e impede que qualquer uma das duas volte a ser pareada automaticamente.</summary>
     public static void Desfazer(TransacaoOpenFinance uma, TransacaoOpenFinance outra)
+        => Romper(uma, outra, recusadoPelaPessoa: true);
+
+    /// <summary>
+    /// Desfaz um par automático que deixou de valer quando a conciliação foi refeita (por exemplo,
+    /// chegou uma transação que empata com ele). Não é recusa: as duas podem ser pareadas de novo.
+    /// </summary>
+    public static void Separar(TransacaoOpenFinance uma, TransacaoOpenFinance outra)
+        => Romper(uma, outra, recusadoPelaPessoa: false);
+
+    private static void Romper(TransacaoOpenFinance uma, TransacaoOpenFinance outra, bool recusadoPelaPessoa)
     {
         if (uma.ContrapartidaId != outra.Id || outra.ContrapartidaId != uma.Id)
             throw new InvalidOperationException("As transações não formam um par.");
         foreach (var transacao in new[] { uma, outra })
         {
             transacao.ContrapartidaId = null;
-            transacao.ContrapartidaRecusada = true;
+            transacao.ContrapartidaRecusada |= recusadoPelaPessoa;
         }
     }
 
