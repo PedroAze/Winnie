@@ -68,8 +68,8 @@ automaticamente uma nova tabela no banco.
 | Finance.Domain | Regras e estado válidos sem infraestrutura | [MovimentacaoPessoal.cs](../src/Finance.Domain/Assistant/PersonalTransaction.cs) |
 | Finance.Infrastructure | EF Core (PostgreSQL no assistente; SQL Server só no laboratório), cliente Pluggy, importação, revisão, email e proteção de textos | [ReviewService.cs](../src/Finance.Infrastructure/Assistant/ReviewService.cs) |
 | Finance.Api | Inicialização, autenticação e rotas HTTP | [Program.cs](../src/Finance.Api/Program.cs) |
-| Finance.Mobile.Core | Cliente HTTP, sessão e regras portáteis de identidade da captura | [ClienteAssistente.cs](../src/Finance.Mobile.Core/Api/ClienteAssistente.cs) |
-| Finance.Android | Telas, permissões, notificações e armazenamento do aparelho | [TelaBase.cs](../src/Finance.Android/Telas/TelaBase.cs) |
+| Finance.Mobile.Core | Cliente HTTP, sessão e regras portáteis de identidade da captura | [AssistantClient.cs](../src/Finance.Mobile.Core/Api/AssistantClient.cs) |
+| Finance.Android | Telas, permissões, notificações e armazenamento do aparelho | [ScreenBase.cs](../src/Finance.Android/Screens/ScreenBase.cs) |
 | tests/ | Testes separados da aplicação | Testes de domínio, API, núcleo móvel e instrumentação Android |
 
 As pastas históricas `Entities/Conta`, serviços de contas e especificações 001–005 pertencem
@@ -181,17 +181,17 @@ podem trabalhar sem tela aberta. Não suponha que um objeto da tela viverá para
 Hoje as telas são criadas por código C#: `LinearLayout` organiza controles em coluna,
 `ScrollView` permite rolar, `TextView` mostra texto, `EditText` recebe entrada e `Button`
 aciona eventos. Não há um arquivo DFM nem um designer visual responsável por essas telas.
-O antigo `activity_main.xml` não controla as telas atuais montadas por `TelaBase`.
+O antigo `activity_main.xml` não controla as telas atuais montadas por `ScreenBase`.
 
 | Arquivo | Papel |
 | --- | --- |
-| `Telas/TelaBase.cs` | Aparência compartilhada, criação de controles, tratamento de ações e navegação |
-| `Telas/AcessoActivity.cs` | Login e navegação para cadastro/recuperação |
-| `Telas/CadastroActivity.cs` | Cadastro e reenvio de confirmação |
-| `Telas/RecuperacaoActivity.cs` | Solicitação de código, nova senha e remoção local do acesso |
-| `Telas/PerfilActivity.cs` | Nome da pessoa e acesso à captura/revisão |
-| `Telas/OrigensActivity.cs` | Bancos, permissão Android, captura e fila |
-| `Telas/RevisaoActivity.cs` | Lista de pendências, detalhe, confirmação e correção |
+| `Screens/ScreenBase.cs` | Aparência compartilhada, criação de controles, tratamento de ações e navegação |
+| `Screens/LoginActivity.cs` | Login e navegação para cadastro/recuperação |
+| `Screens/SignUpActivity.cs` | Cadastro e reenvio de confirmação |
+| `Screens/PasswordRecoveryActivity.cs` | Solicitação de código, nova senha e remoção local do acesso |
+| `Screens/ProfileActivity.cs` | Nome da pessoa e acesso à captura/revisão |
+| `Screens/SourcesActivity.cs` | Bancos, permissão Android, captura e fila |
+| `Screens/ReviewActivity.cs` | Lista de pendências, detalhe, confirmação e correção |
 | `Resources/values/styles.xml` | Tema visual nativo |
 | `Properties/AndroidManifest.xml` | Declarações e configurações que o Android lê sobre o app |
 | `AppServices.cs` | Montagem do cliente HTTP e da sessão usados pelas telas |
@@ -203,7 +203,7 @@ de alta densidade. Este foi um dos ajustes feitos na base visual.
 Na revisão, `Spinner` apresenta rótulos como Alimentação, enquanto a requisição envia
 o código `alimentacao`. `DatePickerDialog` abre o calendário: o dia escolhido continua
 um `DateOnly` e é enviado como ano-mês-dia, sem converter fuso horário.
-O conversor [ValorDigitado.cs](../src/Finance.Mobile.Core/Apresentacao/ValorDigitado.cs) aceita
+O conversor [TypedAmount.cs](../src/Finance.Mobile.Core/Presentation/TypedAmount.cs) aceita
 vírgula ou ponto, valida a precisão e produz texto com ponto para o contrato HTTP. Ele compara
 o resultado exato para detectar arredondamento em valores grandes. Sua regra é testada em
 xUnit sem Android; isso não substitui conferir seleção, teclado e toque no aparelho.
@@ -220,11 +220,11 @@ no evento da tela, assim como não é bom concentrar toda a regra em `OnClick` n
 
 ## 11. Captura e sincronização legadas: as peças móveis
 
-[FinanceNotificationListener](../src/Finance.Android/Captura/FinanceNotificationListener.cs)
+[FinanceNotificationListener](../src/Finance.Android/Capture/FinanceNotificationListener.cs)
 recebe callbacks de notificações, conforme permissão e seleção.
-[EstadoCaptura](../src/Finance.Android/Captura/EstadoCaptura.cs) controla a autorização local.
-[FilaSqlite](../src/Finance.Android/Persistencia/FilaSqlite.cs) mantém itens para envio.
-[EnvioJobService](../src/Finance.Android/Sincronizacao/EnvioJobService.cs) tenta sincronizá-los.
+[CaptureState](../src/Finance.Android/Capture/CaptureState.cs) controla a autorização local.
+[SqliteQueue](../src/Finance.Android/Persistence/SqliteQueue.cs) mantém itens para envio.
+[UploadJobService](../src/Finance.Android/Sync/UploadJobService.cs) tenta sincronizá-los.
 
 SQLite é um banco local embarcado; não é outra instalação do SQL Server. A fila permite
 separar receber uma notificação de conseguir enviá-la. O Android controla quando trabalhos
@@ -239,8 +239,8 @@ eventos legítimos. A matriz completa desses cenários ainda está nas tarefas p
 
 Um token de acesso acompanha pedidos autenticados; um token de renovação permite obter
 novo acesso sem pedir senha toda hora. Não presuma que esses tokens do Identity sejam JWT.
-[Sessao.cs](../src/Finance.Mobile.Core/Api/Sessao.cs) controla o acesso local;
-[CredenciaisProtegidas](../src/Finance.Android/Seguranca/CredenciaisProtegidas.cs) usa proteção
+[Session.cs](../src/Finance.Mobile.Core/Api/Session.cs) controla o acesso local;
+[ProtectedCredentials](../src/Finance.Android/Security/ProtectedCredentials.cs) usa proteção
 com chaves do Android para armazenar tokens.
 
 `appsettings.json` contém configuração da aplicação. User Secrets contém configurações
@@ -285,8 +285,8 @@ depuração do projeto Android; F5 na API para apenas no código do servidor.
 2. Testes de domínio: entrada, ação e resultado esperado.
 3. `ReviewEndpoints.cs`: transformar um pedido HTTP em uma operação.
 4. `ReviewService.cs` e `AssistantDbContext.cs`: coordenação e persistência.
-5. `ClienteAssistente.cs`: JSON, token, requisição e tratamento de retorno.
-6. `PerfilActivity.cs` e `TelaBase.cs`: eventos e controles nativos.
+5. `AssistantClient.cs`: JSON, token, requisição e tratamento de retorno.
+6. `ProfileActivity.cs` e `ScreenBase.cs`: eventos e controles nativos.
 7. Listener, fila e sincronizador: fluxo em segundo plano, depois de entender os anteriores.
 8. Open Finance: `OpenFinanceEndpoints.cs` (registro do grupo) e um arquivo parcial por vez, começando por `OpenFinanceEndpoints.Sync.cs`.
 

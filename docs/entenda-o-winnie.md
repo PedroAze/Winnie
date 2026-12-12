@@ -13,8 +13,8 @@ Uma ordem prática de estudo:
 1. Entender as cinco partes da aplicação e o caminho de uma atualização.
 2. Abrir `Pessoa.cs`: uma classe pequena com regra de negócio.
 3. Abrir `ProfileEndpoints.cs`: como uma requisição chega à API.
-4. Abrir `ClienteAssistente.cs`: como o celular envia a requisição.
-5. Abrir `PerfilActivity.cs`: como a tela usa esse cliente.
+4. Abrir `AssistantClient.cs`: como o celular envia a requisição.
+5. Abrir `ProfileActivity.cs`: como a tela usa esse cliente.
 6. Estudar Open Finance e só depois os arquivos históricos de captura e laboratório.
 
 ## 1. Qual é o produto hoje?
@@ -33,7 +33,7 @@ Há três conjuntos de código convivendo no repositório:
 
 **IA ainda não está integrada ao fluxo financeiro.** Ter um plano para categorizar e analisar gastos não significa que o app já chama um modelo. A publicação está **preparada, não executada**: existem `Dockerfile` e `deploy/oracle/compose.yaml` (API + PostgreSQL + Caddy com HTTPS), mas nenhuma VM foi criada. Hoje a API roda no PC.
 
-As telas de revisão da captura e a revisão das transações Open Finance são caminhos distintos. `RevisaoActivity` trabalha com observações da captura; o endpoint de revisão Open Finance trabalha com `TransacaoOpenFinance`. Ainda não há uma tela unificada que resolva automaticamente tudo isso.
+As telas de revisão da captura e a revisão das transações Open Finance são caminhos distintos. `ReviewActivity` trabalha com observações da captura; o endpoint de revisão Open Finance trabalha com `TransacaoOpenFinance`. Ainda não há uma tela unificada que resolva automaticamente tudo isso.
 
 ## 2. As cinco partes, comparadas ao Delphi
 
@@ -143,17 +143,17 @@ No modo laboratório, a API registra as rotas fictícias e serve `wwwroot`. No m
 
 O cadastro é o usuário do Winnie, não o cadastro do banco. O Identity armazena informações de autenticação e hash de senha. `Pessoa` guarda o perfil de negócio associado ao usuário.
 
-O fluxo é: `CadastroActivity` envia cadastro → Identity solicita confirmação → `EmailSender` envia email → você confirma → `AcessoActivity` faz login → `Sessao` guarda tokens por meio de `CredenciaisProtegidas` → próximas chamadas incluem `Authorization: Bearer`.
+O fluxo é: `SignUpActivity` envia cadastro → Identity solicita confirmação → `EmailSender` envia email → você confirma → `LoginActivity` faz login → `Session` guarda tokens por meio de `ProtectedCredentials` → próximas chamadas incluem `Authorization: Bearer`.
 
 Mailpit é uma caixa de emails de desenvolvimento. Ele não é o banco de dados nem um serviço de email público. Confirmação e recuperação chegam ali quando o SMTP local está configurado.
 
-`ClienteAssistente.Enviar` tenta renovar a sessão diante de `401`. Usa um semáforo para evitar várias renovações simultâneas e verifica a geração da sessão para não mostrar a resposta de um usuário depois de uma troca de login. `Sair` limpa o acesso local e tenta revogar o acesso no servidor.
+`AssistantClient.Send` tenta renovar a sessão diante de `401`. Usa um semáforo para evitar várias renovações simultâneas e verifica a geração da sessão para não mostrar a resposta de um usuário depois de uma troca de login. `Sair` limpa o acesso local e tenta revogar o acesso no servidor.
 
 Existem credenciais diferentes: token do Winnie (celular → API), chave Pluggy (API → Pluggy) e Connect Token temporário (widget de conexão). A chave secreta da aplicação Pluggy fica no servidor, não no APK.
 
 ## 7. Como uma conta bancária chega ao app
 
-1. `ConectarOpenFinanceActivity` solicita `POST open-finance/connect-token`.
+1. `ConnectOpenFinanceActivity` solicita `POST open-finance/connect-token`.
 2. A API usa o ID da pessoa autenticada no `clientUserId` do token.
 3. A tela abre o widget Pluggy em uma WebView e recebe o identificador do item conectado.
 4. `SalvarConexaoAsync` envia esse identificador para `POST open-finance/conexoes`.
@@ -223,24 +223,24 @@ O EF controla o que já aplicou na tabela de histórico. Nesta revisão, a migra
 
 ## 10. Onde ficam as telas e seus eventos?
 
-`MainActivity` encaminha a abertura do app. `TelaBase` fornece montagem, controles, status e navegação. Cada Activity tem `OnCreate`, semelhante ao ponto em que você monta e liga eventos de um Form, mas o Android controla quando ela é destruída e recriada.
+`MainActivity` encaminha a abertura do app. `ScreenBase` fornece montagem, controles, status e navegação. Cada Activity tem `OnCreate`, semelhante ao ponto em que você monta e liga eventos de um Form, mas o Android controla quando ela é destruída e recriada.
 
 | Tela | Responsabilidade |
 | --- | --- |
-| `AcessoActivity` | Entrar e navegar para cadastro/recuperação |
-| `CadastroActivity` | Registrar e reenviar confirmação |
-| `RecuperacaoActivity` | Solicitar recuperação e definir nova senha |
+| `LoginActivity` | Entrar e navegar para cadastro/recuperação |
+| `SignUpActivity` | Registrar e reenviar confirmação |
+| `PasswordRecoveryActivity` | Solicitar recuperação e definir nova senha |
 | `DashboardActivity` | Visão geral, atualização, cartões e menu |
-| `ConectarOpenFinanceActivity` | Abrir widget e registrar conexão concluída |
+| `ConnectOpenFinanceActivity` | Abrir widget e registrar conexão concluída |
 | `OpenFinanceActivity` | Percorrer instituições, contas e transações importadas |
-| `PreferenciasActivity` | Opções visuais e ocultação de valores |
-| `PerfilActivity` | Nome e acesso a outras áreas |
-| `RevisaoActivity` | Pendências originadas da captura de notificações |
-| `OrigensActivity` | Configuração da captura legada e permissão do Android |
-| `HistoricoActivity` | Histórico paginado com filtros; botões para sugerir categorias e enriquecer CNPJ |
-| `DetalheMovimentacaoActivity` | Categoria, descrição pessoal e revisão de uma movimentação |
-| `AnaliseCategoriasActivity` | Despesas por categoria no período, por fonte e moeda |
-| `RegrasCategoriaActivity` | Ver, remover e reaplicar regras de categoria aprendidas |
+| `PreferencesActivity` | Opções visuais e ocultação de valores |
+| `ProfileActivity` | Nome e acesso a outras áreas |
+| `ReviewActivity` | Pendências originadas da captura de notificações |
+| `SourcesActivity` | Configuração da captura legada e permissão do Android |
+| `HistoryActivity` | Histórico paginado com filtros; botões para sugerir categorias e enriquecer CNPJ |
+| `TransactionDetailActivity` | Categoria, descrição pessoal e revisão de uma movimentação |
+| `CategoryAnalysisActivity` | Despesas por categoria no período, por fonte e moeda |
+| `CategoryRulesActivity` | Ver, remover e reaplicar regras de categoria aprendidas |
 
 `Button.Click` equivale à ideia de `OnClick`. O código associa lambdas que chamam a API. `LinearLayout`, `ScrollView`, `TextView` e `EditText` são componentes nativos. `dp` dimensiona espaço conforme a densidade; `sp` é apropriado para texto respeitando escala de fonte.
 
@@ -248,7 +248,7 @@ Não existe uma persistência automática de todos os campos de uma Activity. Ro
 
 ## 11. O que ficou da captura de notificações?
 
-O Android chama `FinanceNotificationListener` quando existe permissão. `EstadoCaptura` verifica autorização local, usuário e bancos escolhidos. `FilaSqlite` guarda itens protegidos no aparelho. `EnvioJobService` agenda envios, confirma itens recebidos e aumenta o intervalo depois de falhas.
+O Android chama `FinanceNotificationListener` quando existe permissão. `CaptureState` verifica autorização local, usuário e bancos escolhidos. `SqliteQueue` guarda itens protegidos no aparelho. `UploadJobService` agenda envios, confirma itens recebidos e aumenta o intervalo depois de falhas.
 
 Na API, `NotificationImportService` valida o envelope, instalação e identidade da ocorrência. `NotificationTextProtector` protege o texto. `ReviewService` permite confirmar, corrigir, descartar e excluir; usa versão/ETag para evitar sobrescrever edição concorrente. `PendingReviewExpirationService` trata pendências vencidas.
 
@@ -300,7 +300,7 @@ Os testes de laboratório agora selecionam explicitamente `ModoAplicacao=Laborat
 
 As correções desta revisão cobrem propriedade, paginação da importação, falhas parciais e preparação dos testes. Depois disso vieram histórico paginado com filtros de período, resumos e categorias (specs 009–018). Ainda faltam: sincronização longa em segundo plano no servidor, conciliação entre origens (transferência entre contas próprias, pagamento de fatura) e publicação real.
 
-`OpenFinanceActivity` recebe a lista e mostra até 100 transações; para navegar por tudo, use `HistoricoActivity`, que pagina no servidor. Isso é uma limitação da apresentação/consulta, distinta do antigo corte de importação em 20 páginas. Importar todo o histórico não faz a tela automaticamente mostrar tudo.
+`OpenFinanceActivity` recebe a lista e mostra até 100 transações; para navegar por tudo, use `HistoryActivity`, que pagina no servidor. Isso é uma limitação da apresentação/consulta, distinta do antigo corte de importação em 20 páginas. Importar todo o histórico não faz a tela automaticamente mostrar tudo.
 
 A validação de domínio das novas entidades, a precisão monetária nos limites do provedor, a concorrência na revisão e a acessibilidade ainda merecem evolução. Não trate esta correção como homologação de todas as tarefas de 007 e 008.
 
@@ -310,11 +310,11 @@ Antes de IA, precisamos de dados cuja origem, período, completude e conciliaç�
 
 | Quero mudar… | Começo por… |
 | --- | --- |
-| Layout e botões comuns | `TelaBase.cs` |
+| Layout e botões comuns | `ScreenBase.cs` |
 | Conteúdo da visão geral | `DashboardActivity.cs` e `DashboardAggregator.cs` |
 | Ordem e tratamento da sincronização no celular | `DashboardSyncService.cs` |
 | Endereço da API usado pelo APK | `AppServices.cs` |
-| Cadastro/login | `IdentityEndpoints.cs`, `AcessoActivity.cs`, `CadastroActivity.cs` |
+| Cadastro/login | `IdentityEndpoints.cs`, `LoginActivity.cs`, `SignUpActivity.cs` |
 | Quem pode acessar um item Pluggy | `OpenFinanceOwnership.cs` e `OpenFinanceOwnershipFilter.cs` |
 | Chamadas ao provedor | `PluggyClient.cs` e seus contratos |
 | Regras de uma transação importada | `TransacaoOpenFinance.cs` |

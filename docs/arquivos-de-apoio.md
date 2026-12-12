@@ -54,7 +54,7 @@ Scripts podem ter efeitos no ambiente e criar dados fictícios. Abra o arquivo a
 | `Resources/values/styles.xml` | Tema nativo |
 | `Resources/values/ic_launcher_background.xml` | Cor/fundo do ícone |
 | `Resources/xml/network_security_config.xml` | Política de rede/certificados; Debug pode usar a versão gerada em `.local` |
-| `Resources/layout/activity_main.xml` | Layout remanescente; telas atuais são construídas por `TelaBase` e Activities |
+| `Resources/layout/activity_main.xml` | Layout remanescente; telas atuais são construídas por `ScreenBase` e Activities |
 | `Resources/mipmap-*/appicon*.png` | Imagens do ícone nas densidades do Android |
 | `Resources/mipmap-anydpi-v26/appicon*.xml` | Definição do ícone adaptativo |
 | `Resources/AboutResources.txt` | Instruções do template sobre recursos |
