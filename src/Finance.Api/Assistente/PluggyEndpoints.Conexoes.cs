@@ -1,4 +1,4 @@
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistente;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.EntityFrameworkCore;
@@ -87,21 +87,21 @@ public static partial class PluggyEndpoints
 
         var instituicao = item.Connector?.Name ?? request.Instituicao;
         var estado = item.Status ?? request.Estado ?? "autorizada";
-        var conexao = await db.ConexoesOpenFinance.SingleOrDefaultAsync(x => x.ItemId == itemId, ct);
+        var conexao = await db.OpenFinanceConnections.SingleOrDefaultAsync(x => x.ProviderItemId == itemId, ct);
         if (conexao is null)
         {
-            conexao = new ConexaoOpenFinance(Guid.NewGuid(), pessoa.Id, itemId, instituicao, estado, DateTimeOffset.UtcNow);
-            db.ConexoesOpenFinance.Add(conexao);
+            conexao = new OpenFinanceConnection(Guid.NewGuid(), pessoa.Id, itemId, instituicao, estado, DateTimeOffset.UtcNow);
+            db.OpenFinanceConnections.Add(conexao);
         }
-        conexao.Atualizar(instituicao, estado, item.LastUpdatedAt);
+        conexao.Update(instituicao, estado, item.LastUpdatedAt);
 
         await db.SaveChangesAsync(ct);
         return Results.Ok(new
         {
             id = conexao.Id,
-            itemId = conexao.ItemId,
-            instituicao = conexao.Instituicao,
-            estado = conexao.Estado
+            itemId = conexao.ProviderItemId,
+            instituicao = conexao.Institution,
+            estado = conexao.Status
         });
     }
 
@@ -113,38 +113,38 @@ public static partial class PluggyEndpoints
         AssistenteDbContext db, IPluggyClient pluggy, PropriedadeOpenFinance propriedade,
         HttpContext context, CancellationToken ct)
     {
-        var conexoes = await db.ConexoesOpenFinance.ToListAsync(ct);
-        var autorizadas = new List<ConexaoOpenFinance>();
+        var conexoes = await db.OpenFinanceConnections.ToListAsync(ct);
+        var autorizadas = new List<OpenFinanceConnection>();
         foreach (var conexao in conexoes)
         {
             PluggyItem item;
             try
             {
-                item = await pluggy.GetItemAsync(conexao.ItemId, ct);
+                item = await pluggy.GetItemAsync(conexao.ProviderItemId, ct);
             }
             catch (PluggyDependencyException exception)
             {
-                return PluggyIndisponivel(context, exception, "consultar conexão salva", conexao.ItemId,
+                return PluggyIndisponivel(context, exception, "consultar conexão salva", conexao.ProviderItemId,
                     "Não foi possível validar as conexões salvas agora.");
             }
-            if (item.Id != conexao.ItemId || !propriedade.PertenceAPessoa(item)) continue;
+            if (item.Id != conexao.ProviderItemId || !propriedade.PertenceAPessoa(item)) continue;
 
             autorizadas.Add(conexao);
             var instituicao = await IdentificarInstituicaoAsync(pluggy, conexao, item, context, ct);
-            conexao.Atualizar(instituicao, item.Status ?? conexao.Estado, item.LastUpdatedAt);
+            conexao.Update(instituicao, item.Status ?? conexao.Status, item.LastUpdatedAt);
         }
 
         await db.SaveChangesAsync(ct);
         return Results.Ok(autorizadas
-            .OrderBy(x => x.Instituicao)
+            .OrderBy(x => x.Institution)
             .Select(x => new
             {
                 id = x.Id,
-                itemId = x.ItemId,
-                instituicao = x.Instituicao,
-                estado = x.Estado,
-                criadaEm = x.CriadaEm,
-                ultimaAtualizacao = x.UltimaAtualizacaoExterna
+                itemId = x.ProviderItemId,
+                instituicao = x.Institution,
+                estado = x.Status,
+                criadaEm = x.CreatedAt,
+                ultimaAtualizacao = x.ProviderUpdatedAt
             }));
     }
 
@@ -153,13 +153,13 @@ public static partial class PluggyEndpoints
     /// Falha ao listar contas não derruba a listagem — só mantém o nome atual.
     /// </summary>
     private static async Task<string?> IdentificarInstituicaoAsync(
-        IPluggyClient pluggy, ConexaoOpenFinance conexao, PluggyItem item, HttpContext context, CancellationToken ct)
+        IPluggyClient pluggy, OpenFinanceConnection conexao, PluggyItem item, HttpContext context, CancellationToken ct)
     {
-        var instituicao = item.Connector?.Name ?? conexao.Instituicao;
+        var instituicao = item.Connector?.Name ?? conexao.Institution;
         if (!EhNomeDoProvedor(instituicao)) return instituicao;
         try
         {
-            var contas = await pluggy.ListAccountsAsync(conexao.ItemId, ct);
+            var contas = await pluggy.ListAccountsAsync(conexao.ProviderItemId, ct);
             var nomeConta = contas.Results
                 .Select(x => x.MarketingName ?? x.Name)
                 .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
@@ -167,7 +167,7 @@ public static partial class PluggyEndpoints
         }
         catch (PluggyDependencyException exception)
         {
-            RegistrarFalhaPluggy(context, exception, "identificar a instituição", conexao.ItemId);
+            RegistrarFalhaPluggy(context, exception, "identificar a instituição", conexao.ProviderItemId);
             return instituicao;
         }
     }
@@ -175,16 +175,16 @@ public static partial class PluggyEndpoints
     private static async Task<IResult> ListarConexoesLocaisAsync(
         AssistenteDbContext db, IPessoaAtual pessoa, CancellationToken ct)
     {
-        var conexoes = await db.ConexoesOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id)
-            .OrderBy(x => x.Instituicao)
+        var conexoes = await db.OpenFinanceConnections
+            .Where(x => x.PersonId == pessoa.Id)
+            .OrderBy(x => x.Institution)
             .Select(x => new
             {
                 id = x.Id,
-                instituicao = x.Instituicao,
-                estado = x.Estado,
-                criadaEm = x.CriadaEm,
-                ultimaAtualizacao = x.UltimaAtualizacaoExterna
+                instituicao = x.Institution,
+                estado = x.Status,
+                criadaEm = x.CreatedAt,
+                ultimaAtualizacao = x.ProviderUpdatedAt
             })
             .ToListAsync(ct);
         return Results.Ok(conexoes);
@@ -194,18 +194,18 @@ public static partial class PluggyEndpoints
     private static async Task<IResult> ExcluirConexaoAsync(
         Guid conexaoId, AssistenteDbContext db, IPessoaAtual pessoa, HttpContext context, CancellationToken ct)
     {
-        var existe = await db.ConexoesOpenFinance.AnyAsync(x => x.Id == conexaoId && x.PessoaId == pessoa.Id, ct);
+        var existe = await db.OpenFinanceConnections.AnyAsync(x => x.Id == conexaoId && x.PersonId == pessoa.Id, ct);
         if (!existe) return NaoEncontrado(context, "A conexão não foi encontrada.");
 
         await using var transacao = await db.Database.BeginTransactionAsync(ct);
-        var contas = db.ContasOpenFinance.Where(x => x.ConexaoId == conexaoId && x.PessoaId == pessoa.Id);
+        var contas = db.OpenFinanceAccounts.Where(x => x.ConnectionId == conexaoId && x.PersonId == pessoa.Id);
         var contasIds = contas.Select(x => x.Id);
-        await db.TransacoesOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id && contasIds.Contains(x.ContaId))
+        await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == pessoa.Id && contasIds.Contains(x.AccountId))
             .ExecuteDeleteAsync(ct);
         await contas.ExecuteDeleteAsync(ct);
-        await db.ConexoesOpenFinance
-            .Where(x => x.Id == conexaoId && x.PessoaId == pessoa.Id)
+        await db.OpenFinanceConnections
+            .Where(x => x.Id == conexaoId && x.PersonId == pessoa.Id)
             .ExecuteDeleteAsync(ct);
         await transacao.CommitAsync(ct);
         return Results.NoContent();

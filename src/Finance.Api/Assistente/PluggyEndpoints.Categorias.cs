@@ -20,14 +20,14 @@ public static partial class PluggyEndpoints
     {
         if (pessoa.Id == Guid.Empty) return NaoAutenticado(context);
 
-        var semCategoria = await db.TransacoesOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id && x.CategoriaPessoal == null)
+        var semCategoria = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == pessoa.Id && x.PersonalCategory == null)
             .ToListAsync(ct);
         var classificadas = 0;
         foreach (var transacao in semCategoria)
         {
-            var sugestao = ClassificadorCategorias.Sugerir(transacao.Descricao, transacao.ValorEfetivo, transacao.Tipo);
-            if (transacao.SugerirCategoria(sugestao)) classificadas++;
+            var sugestao = ClassificadorCategorias.Sugerir(transacao.Description, transacao.SignedAmount, transacao.Type);
+            if (transacao.SuggestCategory(sugestao)) classificadas++;
         }
         if (classificadas > 0) await db.SaveChangesAsync(ct);
         return Results.Ok(new { classificadas, semSugestao = semCategoria.Count - classificadas });
@@ -40,9 +40,9 @@ public static partial class PluggyEndpoints
     {
         if (pessoa.Id == Guid.Empty) return NaoAutenticado(context);
 
-        var descricoes = await db.TransacoesOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id)
-            .Select(x => x.Descricao)
+        var descricoes = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == pessoa.Id)
+            .Select(x => x.Description)
             .Distinct()
             .ToListAsync(ct);
         var enriquecidos = 0;
@@ -55,9 +55,9 @@ public static partial class PluggyEndpoints
 
     private static async Task<IResult> ListarRegrasCategoriaAsync(AssistenteDbContext db, CancellationToken ct)
     {
-        var regras = await db.RegrasCategoriaEstabelecimento
-            .OrderBy(x => x.ChaveEstabelecimento)
-            .Select(x => new { id = x.Id, estabelecimento = x.ChaveEstabelecimento, categoria = x.Categoria })
+        var regras = await db.MerchantCategoryRules
+            .OrderBy(x => x.MerchantKey)
+            .Select(x => new { id = x.Id, estabelecimento = x.MerchantKey, categoria = x.Category })
             .ToListAsync(ct);
         return Results.Ok(new { regras });
     }
@@ -66,17 +66,17 @@ public static partial class PluggyEndpoints
     private static async Task<IResult> ReaplicarRegrasCategoriaAsync(
         AssistenteDbContext db, IPessoaAtual pessoa, CancellationToken ct)
     {
-        var regras = await db.RegrasCategoriaEstabelecimento
-            .ToDictionaryAsync(x => x.ChaveEstabelecimento, x => x.Categoria, StringComparer.Ordinal, ct);
-        var semCategoria = await db.TransacoesOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id && x.CategoriaPessoal == null)
+        var regras = await db.MerchantCategoryRules
+            .ToDictionaryAsync(x => x.MerchantKey, x => x.Category, StringComparer.Ordinal, ct);
+        var semCategoria = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == pessoa.Id && x.PersonalCategory == null)
             .ToListAsync(ct);
         var aplicadas = 0;
         foreach (var transacao in semCategoria)
         {
-            var chave = CategoriasPessoais.ChaveDeRegra(transacao.Descricao);
+            var chave = CategoriasPessoais.ChaveDeRegra(transacao.Description);
             if (chave is not null && regras.TryGetValue(chave, out var categoria)
-                && transacao.SugerirCategoria(categoria)) aplicadas++;
+                && transacao.SuggestCategory(categoria)) aplicadas++;
         }
         if (aplicadas > 0) await db.SaveChangesAsync(ct);
         return Results.Ok(new { aplicadas });
@@ -85,10 +85,10 @@ public static partial class PluggyEndpoints
     private static async Task<IResult> ExcluirRegraCategoriaAsync(
         Guid id, AssistenteDbContext db, HttpContext context, CancellationToken ct)
     {
-        var regra = await db.RegrasCategoriaEstabelecimento.SingleOrDefaultAsync(x => x.Id == id, ct);
+        var regra = await db.MerchantCategoryRules.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (regra is null) return NaoEncontrado(context, "A regra de categoria não foi encontrada.");
 
-        db.RegrasCategoriaEstabelecimento.Remove(regra);
+        db.MerchantCategoryRules.Remove(regra);
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
     }

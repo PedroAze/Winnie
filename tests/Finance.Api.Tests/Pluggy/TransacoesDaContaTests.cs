@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Finance.Api.Tests.Assistente;
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,7 +23,7 @@ public sealed class TransacoesDaContaTests
         await using (var db = banco.Context())
         {
             for (var i = 0; i < 120; i++)
-                db.TransacoesOpenFinance.Add(new TransacaoOpenFinance(Guid.NewGuid(), conta.PessoaId, conta.Id, $"t-{i:000}",
+                db.OpenFinanceTransactions.Add(new OpenFinanceTransaction(Guid.NewGuid(), conta.PersonId, conta.Id, $"t-{i:000}",
                     inicio.AddDays(i / 10), $"COMPRA {i}", -1m, "BRL", "POSTED", "DEBIT", DateTimeOffset.UtcNow));
             await db.SaveChangesAsync();
         }
@@ -77,7 +77,7 @@ public sealed class TransacoesDaContaTests
         Assert.Equal("dados_invalidos", await CodigoAsync(resposta));
     }
 
-    private static async Task<(ApiAssistenteCenario Api, HttpClient Ana, ContaOpenFinance Conta)> PrepararAsync(AssistenteFixture banco)
+    private static async Task<(ApiAssistenteCenario Api, HttpClient Ana, OpenFinanceAccount Conta)> PrepararAsync(AssistenteFixture banco)
     {
         var fake = new PluggyFake();
         var api = new ApiAssistenteCenario(banco, services =>

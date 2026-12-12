@@ -1,6 +1,6 @@
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 
-namespace Finance.Domain.Tests.Assistente;
+namespace Finance.Domain.Tests.Assistant;
 
 public sealed class TransactionReconciliationTests
 {
@@ -12,10 +12,10 @@ public sealed class TransactionReconciliationTests
         var outgoing = NewTransaction(-500m, "DEBIT");
         var incoming = NewTransaction(500m, "CREDIT");
 
-        TransacaoOpenFinance.Pair(outgoing, incoming);
+        OpenFinanceTransaction.Pair(outgoing, incoming);
 
-        Assert.Equal(incoming.Id, outgoing.ContrapartidaId);
-        Assert.Equal(outgoing.Id, incoming.ContrapartidaId);
+        Assert.Equal(incoming.Id, outgoing.CounterpartId);
+        Assert.Equal(outgoing.Id, incoming.CounterpartId);
         Assert.True(outgoing.IsInternalMovement);
     }
 
@@ -24,14 +24,14 @@ public sealed class TransactionReconciliationTests
     {
         var outgoing = NewTransaction(-500m, "DEBIT");
         var incoming = NewTransaction(500m, "CREDIT");
-        TransacaoOpenFinance.Pair(outgoing, incoming);
+        OpenFinanceTransaction.Pair(outgoing, incoming);
 
-        TransacaoOpenFinance.RejectPair(outgoing, incoming);
+        OpenFinanceTransaction.RejectPair(outgoing, incoming);
 
-        Assert.Null(outgoing.ContrapartidaId);
-        Assert.True(outgoing.ContrapartidaRecusada);
-        Assert.True(incoming.ContrapartidaRecusada);
-        Assert.Throws<InvalidOperationException>(() => TransacaoOpenFinance.Pair(outgoing, incoming));
+        Assert.Null(outgoing.CounterpartId);
+        Assert.True(outgoing.CounterpartRejected);
+        Assert.True(incoming.CounterpartRejected);
+        Assert.Throws<InvalidOperationException>(() => OpenFinanceTransaction.Pair(outgoing, incoming));
     }
 
     [Fact]
@@ -39,15 +39,15 @@ public sealed class TransactionReconciliationTests
     {
         var outgoing = NewTransaction(-500m, "DEBIT");
         var incoming = NewTransaction(500m, "CREDIT");
-        TransacaoOpenFinance.Pair(outgoing, incoming);
+        OpenFinanceTransaction.Pair(outgoing, incoming);
 
-        TransacaoOpenFinance.Unpair(incoming, outgoing);
+        OpenFinanceTransaction.Unpair(incoming, outgoing);
 
-        Assert.Null(outgoing.ContrapartidaId);
-        Assert.False(outgoing.ContrapartidaRecusada);
-        Assert.False(incoming.ContrapartidaRecusada);
-        TransacaoOpenFinance.Pair(outgoing, incoming);
-        Assert.Equal(incoming.Id, outgoing.ContrapartidaId);
+        Assert.Null(outgoing.CounterpartId);
+        Assert.False(outgoing.CounterpartRejected);
+        Assert.False(incoming.CounterpartRejected);
+        OpenFinanceTransaction.Pair(outgoing, incoming);
+        Assert.Equal(incoming.Id, outgoing.CounterpartId);
     }
 
     [Fact]
@@ -56,20 +56,20 @@ public sealed class TransactionReconciliationTests
         var outgoing = NewTransaction(-500m, "DEBIT");
         var incoming = NewTransaction(500m, "CREDIT");
 
-        Assert.Throws<InvalidOperationException>(() => TransacaoOpenFinance.Pair(outgoing, outgoing));
-        TransacaoOpenFinance.Pair(outgoing, incoming);
-        Assert.Throws<InvalidOperationException>(() => TransacaoOpenFinance.Pair(outgoing, NewTransaction(500m, "CREDIT")));
+        Assert.Throws<InvalidOperationException>(() => OpenFinanceTransaction.Pair(outgoing, outgoing));
+        OpenFinanceTransaction.Pair(outgoing, incoming);
+        Assert.Throws<InvalidOperationException>(() => OpenFinanceTransaction.Pair(outgoing, NewTransaction(500m, "CREDIT")));
     }
 
     [Fact]
     public void UnpairAndRejectRequireTransactionsPairedWithEachOther()
     {
         var outgoing = NewTransaction(-500m, "DEBIT");
-        TransacaoOpenFinance.Pair(outgoing, NewTransaction(500m, "CREDIT"));
+        OpenFinanceTransaction.Pair(outgoing, NewTransaction(500m, "CREDIT"));
         var stranger = NewTransaction(500m, "CREDIT");
 
-        Assert.Throws<InvalidOperationException>(() => TransacaoOpenFinance.Unpair(outgoing, stranger));
-        Assert.Throws<InvalidOperationException>(() => TransacaoOpenFinance.RejectPair(outgoing, stranger));
+        Assert.Throws<InvalidOperationException>(() => OpenFinanceTransaction.Unpair(outgoing, stranger));
+        Assert.Throws<InvalidOperationException>(() => OpenFinanceTransaction.RejectPair(outgoing, stranger));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class TransactionReconciliationTests
         var fromAna = NewTransaction(-500m, "DEBIT");
         var fromBia = NewTransaction(500m, "CREDIT", person: Guid.NewGuid());
 
-        Assert.Throws<InvalidOperationException>(() => TransacaoOpenFinance.Pair(fromAna, fromBia));
+        Assert.Throws<InvalidOperationException>(() => OpenFinanceTransaction.Pair(fromAna, fromBia));
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class TransactionReconciliationTests
 
         transaction.ApplyInvestmentRecognition(true);
 
-        Assert.True(transaction.Investimento);
+        Assert.True(transaction.IsInvestment);
         Assert.True(transaction.IsInternalMovement);
     }
 
@@ -101,12 +101,12 @@ public sealed class TransactionReconciliationTests
         transaction.RejectInvestment();
         transaction.ApplyInvestmentRecognition(true);
 
-        Assert.False(transaction.Investimento);
+        Assert.False(transaction.IsInvestment);
         Assert.False(transaction.IsInternalMovement);
         Assert.Throws<InvalidOperationException>(transaction.RejectInvestment);
     }
 
-    private static TransacaoOpenFinance NewTransaction(decimal amount, string type, Guid? person = null) => new(
+    private static OpenFinanceTransaction NewTransaction(decimal amount, string type, Guid? person = null) => new(
         Guid.NewGuid(), person ?? Ana, Guid.NewGuid(), Guid.NewGuid().ToString("N"),
         new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero), "TEST", amount, "BRL", "POSTED", type,
         DateTimeOffset.UtcNow);

@@ -1,4 +1,4 @@
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Infrastructure.Assistente;
@@ -23,23 +23,23 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
     {
         var investimentos = await MarcarInvestimentosAsync(ct);
         var candidatos = (await (
-            from transacao in db.TransacoesOpenFinance
-            join conta in db.ContasOpenFinance on transacao.ContaId equals conta.Id
-            where transacao.PessoaId == pessoa.Id && conta.PessoaId == pessoa.Id
-                && !transacao.ContrapartidaRecusada && transacao.Revisao != "descartada"
+            from transacao in db.OpenFinanceTransactions
+            join conta in db.OpenFinanceAccounts on transacao.AccountId equals conta.Id
+            where transacao.PersonId == pessoa.Id && conta.PersonId == pessoa.Id
+                && !transacao.CounterpartRejected && transacao.Review != "descartada"
             select new TransferCandidate(
-                transacao.Id, transacao.ContaId, conta.Tipo, transacao.Data, transacao.ValorEfetivo, transacao.Moeda))
+                transacao.Id, transacao.AccountId, conta.Type, transacao.Date, transacao.SignedAmount, transacao.Currency))
             .ToListAsync(ct))
             .Where(x => !investimentos.Contains(x.Id))
             .ToList();
 
         var esperados = InternalTransferMatcher.FindPairs(candidatos).ToHashSet();
-        var pareadas = await db.TransacoesOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id && x.ContrapartidaId != null)
+        var pareadas = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == pessoa.Id && x.CounterpartId != null)
             .ToDictionaryAsync(x => x.Id, ct);
         var atuais = pareadas.Values
-            .Where(x => x.ValorEfetivo < 0m)
-            .Select(x => new TransferPair(x.Id, x.ContrapartidaId!.Value))
+            .Where(x => x.SignedAmount < 0m)
+            .Select(x => new TransferPair(x.Id, x.CounterpartId!.Value))
             .ToHashSet();
 
         var desfazer = atuais.Except(esperados).ToList();
@@ -47,14 +47,14 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
 
         // Separa antes de formar: uma transação pode trocar de par na mesma rodada.
         foreach (var par in desfazer)
-            TransacaoOpenFinance.Unpair(pareadas[par.OutgoingId], pareadas[par.IncomingId]);
+            OpenFinanceTransaction.Unpair(pareadas[par.OutgoingId], pareadas[par.IncomingId]);
 
         var ids = formar.SelectMany(par => new[] { par.OutgoingId, par.IncomingId }).ToList();
-        var livres = await db.TransacoesOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id && ids.Contains(x.Id))
+        var livres = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == pessoa.Id && ids.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, ct);
         foreach (var par in formar)
-            TransacaoOpenFinance.Pair(livres[par.OutgoingId], livres[par.IncomingId]);
+            OpenFinanceTransaction.Pair(livres[par.OutgoingId], livres[par.IncomingId]);
 
         await db.SaveChangesAsync(ct);
         return new(formar.Count, desfazer.Count);
@@ -66,20 +66,20 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
     /// </summary>
     private async Task<HashSet<Guid>> MarcarInvestimentosAsync(CancellationToken ct)
     {
-        var contasBancarias = (await db.ContasOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id && x.Tipo == "BANK")
+        var contasBancarias = (await db.OpenFinanceAccounts
+            .Where(x => x.PersonId == pessoa.Id && x.Type == "BANK")
             .Select(x => x.Id)
             .ToListAsync(ct)).ToHashSet();
-        var transacoes = await db.TransacoesOpenFinance
-            .Where(x => x.PessoaId == pessoa.Id && (contasBancarias.Contains(x.ContaId) || x.Investimento))
+        var transacoes = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == pessoa.Id && (contasBancarias.Contains(x.AccountId) || x.IsInvestment))
             .ToListAsync(ct);
 
         var marcadas = new HashSet<Guid>();
         foreach (var transacao in transacoes)
         {
-            var naConta = contasBancarias.Contains(transacao.ContaId);
-            transacao.ApplyInvestmentRecognition(naConta && InvestmentDescription.DescribesInvestmentMovement(transacao.Descricao));
-            if (transacao.Investimento) marcadas.Add(transacao.Id);
+            var naConta = contasBancarias.Contains(transacao.AccountId);
+            transacao.ApplyInvestmentRecognition(naConta && InvestmentDescription.DescribesInvestmentMovement(transacao.Description));
+            if (transacao.IsInvestment) marcadas.Add(transacao.Id);
         }
         return marcadas;
     }
@@ -91,17 +91,17 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
     /// </summary>
     public async Task<bool> DesfazerAsync(Guid transacaoId, CancellationToken ct)
     {
-        var transacao = await db.TransacoesOpenFinance
-            .SingleOrDefaultAsync(x => x.Id == transacaoId && x.PessoaId == pessoa.Id, ct);
+        var transacao = await db.OpenFinanceTransactions
+            .SingleOrDefaultAsync(x => x.Id == transacaoId && x.PersonId == pessoa.Id, ct);
         if (transacao is null) return false;
 
-        if (transacao.ContrapartidaId is { } contrapartidaId)
+        if (transacao.CounterpartId is { } contrapartidaId)
         {
-            var contrapartida = await db.TransacoesOpenFinance
-                .SingleAsync(x => x.Id == contrapartidaId && x.PessoaId == pessoa.Id, ct);
-            TransacaoOpenFinance.RejectPair(transacao, contrapartida);
+            var contrapartida = await db.OpenFinanceTransactions
+                .SingleAsync(x => x.Id == contrapartidaId && x.PersonId == pessoa.Id, ct);
+            OpenFinanceTransaction.RejectPair(transacao, contrapartida);
         }
-        else if (transacao.Investimento)
+        else if (transacao.IsInvestment)
             transacao.RejectInvestment();
         else
             return false;

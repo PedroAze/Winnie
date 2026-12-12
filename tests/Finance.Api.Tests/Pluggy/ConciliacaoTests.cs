@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Finance.Api.Tests.Assistente;
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistente;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.EntityFrameworkCore;
@@ -100,8 +100,8 @@ public sealed class ConciliacaoTests
         foreach (var conta in contas.Values) await SincronizarAsync(ana, conta);
         Guid transferencia;
         await using (var db = banco.Context())
-            transferencia = await db.TransacoesOpenFinance.IgnoreQueryFilters()
-                .Where(x => x.TransactionId == "a2").Select(x => x.Id).SingleAsync();
+            transferencia = await db.OpenFinanceTransactions.IgnoreQueryFilters()
+                .Where(x => x.ProviderTransactionId == "a2").Select(x => x.Id).SingleAsync();
 
         var desfazer = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/movimentacao-interna");
         Assert.Equal(HttpStatusCode.NoContent, desfazer.StatusCode);
@@ -146,8 +146,8 @@ public sealed class ConciliacaoTests
 
         Guid aplicacao;
         await using (var db = banco.Context())
-            aplicacao = await db.TransacoesOpenFinance.IgnoreQueryFilters()
-                .Where(x => x.TransactionId == "i1").Select(x => x.Id).SingleAsync();
+            aplicacao = await db.OpenFinanceTransactions.IgnoreQueryFilters()
+                .Where(x => x.ProviderTransactionId == "i1").Select(x => x.Id).SingleAsync();
         var recusar = await ana.DeleteAsync($"{Rota}/transacoes/{aplicacao}/movimentacao-interna");
         Assert.Equal(HttpStatusCode.NoContent, recusar.StatusCode);
         Assert.Equal(600m, await TotalCategoriasAsync(ana, "todas"));
@@ -168,7 +168,7 @@ public sealed class ConciliacaoTests
         var fake = new PluggyFake { Transactions = Extrato };
         using var api = Api(banco, fake);
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
-        var contas = new Dictionary<string, ContaOpenFinance>
+        var contas = new Dictionary<string, OpenFinanceAccount>
         {
             ["acc-x"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-x", "BANK"),
             ["acc-y"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-y", "BANK"),
@@ -180,13 +180,13 @@ public sealed class ConciliacaoTests
 
         // Os 400 empatam (Y e Z no mesmo dia): ninguém pareia. Os 700 vão para o cartão, mais próximo.
         await using var db = banco.Context();
-        var pares = await db.TransacoesOpenFinance.IgnoreQueryFilters()
-            .Where(x => x.ContrapartidaId != null && x.ValorEfetivo < 0)
-            .Join(db.TransacoesOpenFinance.IgnoreQueryFilters(), x => x.ContrapartidaId, y => y.Id,
-                (saida, entrada) => saida.TransactionId + "-" + entrada.TransactionId)
+        var pares = await db.OpenFinanceTransactions.IgnoreQueryFilters()
+            .Where(x => x.CounterpartId != null && x.SignedAmount < 0)
+            .Join(db.OpenFinanceTransactions.IgnoreQueryFilters(), x => x.CounterpartId, y => y.Id,
+                (saida, entrada) => saida.ProviderTransactionId + "-" + entrada.ProviderTransactionId)
             .ToListAsync();
         Assert.Equal(["x2-z2"], pares);
-        Assert.False(await db.TransacoesOpenFinance.IgnoreQueryFilters().AnyAsync(x => x.ContrapartidaRecusada));
+        Assert.False(await db.OpenFinanceTransactions.IgnoreQueryFilters().AnyAsync(x => x.CounterpartRejected));
     }
 
     [Fact]
@@ -225,8 +225,8 @@ public sealed class ConciliacaoTests
         Assert.Equal(0, await SincronizarAsync(bia, contaBia));
 
         await using var db = banco.Context();
-        Assert.False(await db.TransacoesOpenFinance.IgnoreQueryFilters().AnyAsync(x => x.ContrapartidaId != null));
-        var daAna = await db.TransacoesOpenFinance.IgnoreQueryFilters().Where(x => x.TransactionId == "a2").Select(x => x.Id).SingleAsync();
+        Assert.False(await db.OpenFinanceTransactions.IgnoreQueryFilters().AnyAsync(x => x.CounterpartId != null));
+        var daAna = await db.OpenFinanceTransactions.IgnoreQueryFilters().Where(x => x.ProviderTransactionId == "a2").Select(x => x.Id).SingleAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await bia.DeleteAsync($"{Rota}/transacoes/{daAna}/movimentacao-interna")).StatusCode);
     }
 
@@ -247,18 +247,18 @@ public sealed class ConciliacaoTests
         }
 
         await using var depois = banco.Context();
-        var valores = await depois.TransacoesOpenFinance.IgnoreQueryFilters()
-            .ToDictionaryAsync(x => x.TransactionId, x => x.ValorEfetivo);
+        var valores = await depois.OpenFinanceTransactions.IgnoreQueryFilters()
+            .ToDictionaryAsync(x => x.ProviderTransactionId, x => x.SignedAmount);
         Assert.Equal(-100m, valores["c1"]);
         Assert.Equal(300m, valores["c3"]);
     }
 
-    private static async Task<(ApiAssistenteCenario Api, HttpClient Ana, Dictionary<string, ContaOpenFinance> Contas)> PrepararAnaAsync(AssistenteFixture banco)
+    private static async Task<(ApiAssistenteCenario Api, HttpClient Ana, Dictionary<string, OpenFinanceAccount> Contas)> PrepararAnaAsync(AssistenteFixture banco)
     {
         var fake = new PluggyFake { Transactions = Extrato };
         var api = Api(banco, fake);
         var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
-        var contas = new Dictionary<string, ContaOpenFinance>
+        var contas = new Dictionary<string, OpenFinanceAccount>
         {
             ["acc-a"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-a", "BANK"),
             ["acc-b"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-b", "BANK"),
@@ -279,21 +279,21 @@ public sealed class ConciliacaoTests
         return new(itens.Count, itens, null);
     }
 
-    private static async Task<ContaOpenFinance> CriarContaAsync(AssistenteFixture banco, PluggyFake fake, string email, string accountId, string tipo)
+    private static async Task<OpenFinanceAccount> CriarContaAsync(AssistenteFixture banco, PluggyFake fake, string email, string accountId, string tipo)
     {
         await using var db = banco.Context();
         var pessoa = (await db.Users.SingleAsync(x => x.Email == email)).Id;
         var itemId = "item-" + accountId + "-" + pessoa.ToString("N")[..6];
         fake.Items.Add(new(itemId, null, "UPDATED", null, pessoa.ToString()));
-        var conexao = new ConexaoOpenFinance(Guid.NewGuid(), pessoa, itemId, "Banco", "UPDATED", DateTimeOffset.UtcNow);
-        var conta = new ContaOpenFinance(Guid.NewGuid(), pessoa, conexao.Id, accountId, tipo, null, null, accountId, null, 0m, "BRL", DateTimeOffset.UtcNow);
-        db.ConexoesOpenFinance.Add(conexao);
-        db.ContasOpenFinance.Add(conta);
+        var conexao = new OpenFinanceConnection(Guid.NewGuid(), pessoa, itemId, "Banco", "UPDATED", DateTimeOffset.UtcNow);
+        var conta = new OpenFinanceAccount(Guid.NewGuid(), pessoa, conexao.Id, accountId, tipo, null, null, accountId, null, 0m, "BRL", DateTimeOffset.UtcNow);
+        db.OpenFinanceConnections.Add(conexao);
+        db.OpenFinanceAccounts.Add(conta);
         await db.SaveChangesAsync();
         return conta;
     }
 
-    private static async Task<int> SincronizarAsync(HttpClient cliente, ContaOpenFinance conta)
+    private static async Task<int> SincronizarAsync(HttpClient cliente, OpenFinanceAccount conta)
     {
         var resposta = await cliente.PostAsJsonAsync($"{Rota}/contas/{conta.Id}/transacoes/sincronizar", new { });
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);

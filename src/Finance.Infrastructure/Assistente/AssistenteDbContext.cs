@@ -1,4 +1,4 @@
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistente.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -11,15 +11,15 @@ public sealed class AssistenteDbContext(DbContextOptions<AssistenteDbContext> op
     : IdentityDbContext<UsuarioIdentity, IdentityRole<Guid>, Guid>(options)
 {
     public Guid PessoaId => pessoa?.Id ?? Guid.Empty;
-    public DbSet<Pessoa> Pessoas => Set<Pessoa>();
-    public DbSet<Instalacao> Instalacoes => Set<Instalacao>();
-    public DbSet<Observacao> Observacoes => Set<Observacao>();
-    public DbSet<MovimentacaoRegistro> Movimentacoes => Set<MovimentacaoRegistro>();
-    public DbSet<ConexaoOpenFinance> ConexoesOpenFinance => Set<ConexaoOpenFinance>();
-    public DbSet<ContaOpenFinance> ContasOpenFinance => Set<ContaOpenFinance>();
-    public DbSet<TransacaoOpenFinance> TransacoesOpenFinance => Set<TransacaoOpenFinance>();
-    public DbSet<EstabelecimentoCnpj> EstabelecimentosCnpj => Set<EstabelecimentoCnpj>();
-    public DbSet<RegraCategoriaEstabelecimento> RegrasCategoriaEstabelecimento => Set<RegraCategoriaEstabelecimento>();
+    public DbSet<Person> People => Set<Person>();
+    public DbSet<Installation> Installations => Set<Installation>();
+    public DbSet<CapturedNotification> CapturedNotifications => Set<CapturedNotification>();
+    public DbSet<PersonalTransactionRecord> PersonalTransactions => Set<PersonalTransactionRecord>();
+    public DbSet<OpenFinanceConnection> OpenFinanceConnections => Set<OpenFinanceConnection>();
+    public DbSet<OpenFinanceAccount> OpenFinanceAccounts => Set<OpenFinanceAccount>();
+    public DbSet<OpenFinanceTransaction> OpenFinanceTransactions => Set<OpenFinanceTransaction>();
+    public DbSet<CnpjCompany> CnpjCompanies => Set<CnpjCompany>();
+    public DbSet<MerchantCategoryRule> MerchantCategoryRules => Set<MerchantCategoryRule>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         base.OnModelCreating(model);
@@ -30,129 +30,129 @@ public sealed class AssistenteDbContext(DbContextOptions<AssistenteDbContext> op
 
         model.Entity<UsuarioIdentity>().HasIndex(x => x.NormalizedEmail).IsUnique()
             .HasFilter($"{Coluna("NormalizedEmail")} IS NOT NULL");
-        model.Entity<Pessoa>(e =>
+        model.Entity<Person>(e =>
         {
-            e.ToTable("Pessoas"); e.HasKey(x => x.Id);
-            e.Property(x => x.NomeExibicao).HasMaxLength(100).IsRequired();
-            e.HasOne<UsuarioIdentity>().WithOne().HasForeignKey<Pessoa>(x => x.Id).OnDelete(DeleteBehavior.NoAction);
+            e.ToTable("People"); e.HasKey(x => x.Id);
+            e.Property(x => x.DisplayName).HasMaxLength(100).IsRequired();
+            e.HasOne<UsuarioIdentity>().WithOne().HasForeignKey<Person>(x => x.Id).OnDelete(DeleteBehavior.NoAction);
             e.HasQueryFilter(x => x.Id == PessoaId);
         });
-        model.Entity<Instalacao>(e =>
+        model.Entity<Installation>(e =>
         {
-            e.Property(x => x.Origens).HasMaxLength(100);
-            e.ToTable("Instalacoes"); e.HasKey(x => x.Id); e.HasAlternateKey(x => new { x.Id, x.PessoaId });
-            e.HasOne<Pessoa>().WithMany().HasForeignKey(x => x.PessoaId).OnDelete(DeleteBehavior.NoAction);
-            e.HasQueryFilter(x => x.PessoaId == PessoaId);
+            e.Property(x => x.Sources).HasMaxLength(100);
+            e.ToTable("Installations"); e.HasKey(x => x.Id); e.HasAlternateKey(x => new { x.Id, x.PersonId });
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.NoAction);
+            e.HasQueryFilter(x => x.PersonId == PessoaId);
         });
-        model.Entity<Observacao>(e =>
+        model.Entity<CapturedNotification>(e =>
         {
-            e.ToTable("Observacoes"); e.HasKey(x => x.Id); e.HasAlternateKey(x => new { x.Id, x.PessoaId });
-            e.HasIndex(x => new { x.PessoaId, x.InstalacaoId, x.EventoId }).IsUnique();
-            e.HasOne<Instalacao>().WithMany().HasForeignKey(x => new { x.InstalacaoId, x.PessoaId })
-                .HasPrincipalKey(x => new { x.Id, x.PessoaId }).OnDelete(DeleteBehavior.NoAction);
-            e.Property(x => x.Banco).HasMaxLength(20); e.Property(x => x.Pacote).HasMaxLength(256);
-            // PostgreSQL exige UTC em timestamptz. A data local já fica preservada
-            // em DataLocalRecebimento, enquanto o instante é salvo de forma inequívoca.
-            if (postgres) e.Property(x => x.PrimeiroRecebimento).HasConversion(
+            e.ToTable("CapturedNotifications"); e.HasKey(x => x.Id); e.HasAlternateKey(x => new { x.Id, x.PersonId });
+            e.HasIndex(x => new { x.PersonId, x.InstallationId, x.EventId }).IsUnique();
+            e.HasOne<Installation>().WithMany().HasForeignKey(x => new { x.InstallationId, x.PersonId })
+                .HasPrincipalKey(x => new { x.Id, x.PersonId }).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.Bank).HasMaxLength(20); e.Property(x => x.PackageName).HasMaxLength(256);
+            // PostgreSQL requires UTC in timestamptz. The local date is already kept in
+            // LocalReceivedDate, so the instant can be stored unambiguously.
+            if (postgres) e.Property(x => x.FirstReceivedAt).HasConversion(
                 value => value.ToUniversalTime(),
                 value => value);
-            e.Property(x => x.Hmac).HasMaxLength(128); e.Property(x => x.Estado).HasMaxLength(20);
-            e.Property(x => x.Motivo).HasMaxLength(500); e.Property(x => x.Parser).HasMaxLength(100);
-            e.Property(x => x.VersaoParser).HasMaxLength(100);
-            e.Property<string>("TextoProtegido").HasMaxLength(100000);
-            if (postgres) e.Property<byte[]>("Versao").IsConcurrencyToken();
-            else e.Property<byte[]>("Versao").IsRowVersion();
-            e.HasQueryFilter(x => x.PessoaId == PessoaId);
+            e.Property(x => x.Hmac).HasMaxLength(128); e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.Reason).HasMaxLength(500); e.Property(x => x.Parser).HasMaxLength(100);
+            e.Property(x => x.ParserVersion).HasMaxLength(100);
+            e.Property<string>("ProtectedText").HasMaxLength(100000);
+            if (postgres) e.Property<byte[]>("Version").IsConcurrencyToken();
+            else e.Property<byte[]>("Version").IsRowVersion();
+            e.HasQueryFilter(x => x.PersonId == PessoaId);
         });
-        model.Entity<MovimentacaoRegistro>(e =>
+        model.Entity<PersonalTransactionRecord>(e =>
         {
-            e.ToTable("MovimentacoesPessoais", t =>
+            e.ToTable("PersonalTransactions", t =>
             {
-                t.HasCheckConstraint("CK_Movimentacao_Valor", $"{Coluna("ValorInteiro")} >= 0 AND {Coluna("ValorInteiro")} <= 79228162514264337593543950335 AND {Coluna("ValorCentavos")} <= 99 AND ({Coluna("ValorInteiro")} > 0 OR {Coluna("ValorCentavos")} > 0)");
-                t.HasCheckConstraint("CK_Movimentacao_Moeda", $"{Coluna("Moeda")} = 'BRL'");
-                t.HasCheckConstraint("CK_Movimentacao_Tipo", $"{Coluna("Tipo")} IN ('entrada', 'saida')");
+                t.HasCheckConstraint("CK_PersonalTransaction_Amount", $"{Coluna("AmountWhole")} >= 0 AND {Coluna("AmountWhole")} <= 79228162514264337593543950335 AND {Coluna("AmountCents")} <= 99 AND ({Coluna("AmountWhole")} > 0 OR {Coluna("AmountCents")} > 0)");
+                t.HasCheckConstraint("CK_PersonalTransaction_Currency", $"{Coluna("Currency")} = 'BRL'");
+                t.HasCheckConstraint("CK_PersonalTransaction_Type", $"{Coluna("Type")} IN ('entrada', 'saida')");
             });
-            e.HasKey(x => x.Id); e.HasIndex(x => x.ObservacaoId).IsUnique();
-            e.HasOne<Observacao>().WithOne().HasForeignKey<MovimentacaoRegistro>(x => new { x.ObservacaoId, x.PessoaId })
-                .HasPrincipalKey<Observacao>(x => new { x.Id, x.PessoaId }).OnDelete(DeleteBehavior.NoAction);
-            e.Property(x => x.ValorInteiro).HasPrecision(29, 0);
-            if (postgres) e.Property(x => x.Versao).IsConcurrencyToken();
-            else e.Property(x => x.Versao).IsRowVersion();
-            e.Property(x => x.Banco).HasMaxLength(20); e.Property(x => x.Tipo).HasMaxLength(10);
-            e.Property(x => x.Moeda).HasMaxLength(3); e.Property(x => x.Categoria).HasMaxLength(30);
-            e.Property(x => x.Fonte).HasMaxLength(200);
-            if (!postgres) e.Property(x => x.Fonte).UseCollation("Latin1_General_100_BIN2");
-            e.Property(x => x.Descricao).HasMaxLength(500); e.Property(x => x.Confirmacao).HasMaxLength(20);
-            e.Property(x => x.ProcedenciaData).HasMaxLength(30);
-            e.HasQueryFilter(x => x.PessoaId == PessoaId);
+            e.HasKey(x => x.Id); e.HasIndex(x => x.NotificationId).IsUnique();
+            e.HasOne<CapturedNotification>().WithOne().HasForeignKey<PersonalTransactionRecord>(x => new { x.NotificationId, x.PersonId })
+                .HasPrincipalKey<CapturedNotification>(x => new { x.Id, x.PersonId }).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.AmountWhole).HasPrecision(29, 0);
+            if (postgres) e.Property(x => x.Version).IsConcurrencyToken();
+            else e.Property(x => x.Version).IsRowVersion();
+            e.Property(x => x.Bank).HasMaxLength(20); e.Property(x => x.Type).HasMaxLength(10);
+            e.Property(x => x.Currency).HasMaxLength(3); e.Property(x => x.Category).HasMaxLength(30);
+            e.Property(x => x.Source).HasMaxLength(200);
+            if (!postgres) e.Property(x => x.Source).UseCollation("Latin1_General_100_BIN2");
+            e.Property(x => x.Description).HasMaxLength(500); e.Property(x => x.Confirmation).HasMaxLength(20);
+            e.Property(x => x.DateSource).HasMaxLength(30);
+            e.HasQueryFilter(x => x.PersonId == PessoaId);
         });
-        model.Entity<ConexaoOpenFinance>(e =>
+        model.Entity<OpenFinanceConnection>(e =>
         {
-            e.ToTable("ConexoesOpenFinance");
+            e.ToTable("OpenFinanceConnections");
             e.HasKey(x => x.Id);
-            e.HasIndex(x => new { x.PessoaId, x.ItemId }).IsUnique();
-            e.HasOne<Pessoa>().WithMany().HasForeignKey(x => x.PessoaId).OnDelete(DeleteBehavior.NoAction);
-            e.Property(x => x.Provedor).HasMaxLength(30).IsRequired();
-            e.Property(x => x.ItemId).HasMaxLength(200).IsRequired();
-            if (!postgres) e.Property(x => x.ItemId).UseCollation("Latin1_General_100_BIN2");
-            e.Property(x => x.Instituicao).HasMaxLength(200);
-            e.Property(x => x.Estado).HasMaxLength(50).IsRequired();
-            e.HasQueryFilter(x => x.PessoaId == PessoaId);
+            e.HasIndex(x => new { x.PersonId, x.ProviderItemId }).IsUnique();
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.Provider).HasMaxLength(30).IsRequired();
+            e.Property(x => x.ProviderItemId).HasMaxLength(200).IsRequired();
+            if (!postgres) e.Property(x => x.ProviderItemId).UseCollation("Latin1_General_100_BIN2");
+            e.Property<string>(x => x.Institution).HasMaxLength(200);
+            e.Property(x => x.Status).HasMaxLength(50).IsRequired();
+            e.HasQueryFilter(x => x.PersonId == PessoaId);
         });
-        model.Entity<ContaOpenFinance>(e =>
+        model.Entity<OpenFinanceAccount>(e =>
         {
-            e.ToTable("ContasOpenFinance");
+            e.ToTable("OpenFinanceAccounts");
             e.HasKey(x => x.Id);
-            e.HasIndex(x => new { x.ConexaoId, x.AccountId }).IsUnique();
-            e.HasOne<Pessoa>().WithMany().HasForeignKey(x => x.PessoaId).OnDelete(DeleteBehavior.NoAction);
-            e.HasOne<ConexaoOpenFinance>().WithMany().HasForeignKey(x => new { x.ConexaoId, x.PessoaId })
-                .HasPrincipalKey(x => new { x.Id, x.PessoaId }).OnDelete(DeleteBehavior.NoAction);
-            e.Property(x => x.AccountId).HasMaxLength(200).IsRequired();
-            if (!postgres) e.Property(x => x.AccountId).UseCollation("Latin1_General_100_BIN2");
-            e.Property(x => x.Tipo).HasMaxLength(30).IsRequired();
-            e.Property(x => x.Subtipo).HasMaxLength(50);
-            e.Property(x => x.Numero).HasMaxLength(100);
-            e.Property(x => x.Nome).HasMaxLength(200);
-            e.Property(x => x.NomeComercial).HasMaxLength(200);
-            e.Property(x => x.Saldo).HasPrecision(19, 4);
-            e.Property(x => x.Moeda).HasMaxLength(3);
-            e.HasQueryFilter(x => x.PessoaId == PessoaId);
+            e.HasIndex(x => new { x.ConnectionId, x.ProviderAccountId }).IsUnique();
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<OpenFinanceConnection>().WithMany().HasForeignKey(x => new { x.ConnectionId, x.PersonId })
+                .HasPrincipalKey(x => new { x.Id, x.PersonId }).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.ProviderAccountId).HasMaxLength(200).IsRequired();
+            if (!postgres) e.Property(x => x.ProviderAccountId).UseCollation("Latin1_General_100_BIN2");
+            e.Property(x => x.Type).HasMaxLength(30).IsRequired();
+            e.Property(x => x.Subtype).HasMaxLength(50);
+            e.Property(x => x.Number).HasMaxLength(100);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.MarketingName).HasMaxLength(200);
+            e.Property(x => x.Balance).HasPrecision(19, 4);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.HasQueryFilter(x => x.PersonId == PessoaId);
         });
-        model.Entity<TransacaoOpenFinance>(e =>
+        model.Entity<OpenFinanceTransaction>(e =>
         {
-            e.ToTable("TransacoesOpenFinance");
+            e.ToTable("OpenFinanceTransactions");
             e.HasKey(x => x.Id);
-            e.HasIndex(x => new { x.ContaId, x.TransactionId }).IsUnique();
-            e.HasOne<Pessoa>().WithMany().HasForeignKey(x => x.PessoaId).OnDelete(DeleteBehavior.NoAction);
-            e.HasOne<ContaOpenFinance>().WithMany().HasForeignKey(x => new { x.ContaId, x.PessoaId })
-                .HasPrincipalKey(x => new { x.Id, x.PessoaId }).OnDelete(DeleteBehavior.NoAction);
-            e.Property(x => x.TransactionId).HasMaxLength(200).IsRequired();
-            if (!postgres) e.Property(x => x.TransactionId).UseCollation("Latin1_General_100_BIN2");
-            e.Property(x => x.Descricao).HasMaxLength(500).IsRequired();
-            e.Property(x => x.Valor).HasPrecision(19, 4);
-            e.Property(x => x.ValorEfetivo).HasPrecision(19, 4);
-            e.Property(x => x.Moeda).HasMaxLength(3).IsRequired();
-            e.Property(x => x.Estado).HasMaxLength(30);
-            e.Property(x => x.Tipo).HasMaxLength(50);
-            e.Property(x => x.CategoriaPessoal).HasMaxLength(100);
-            e.Property(x => x.DescricaoPessoal).HasMaxLength(500);
-            e.Property(x => x.Revisao).HasMaxLength(30).IsRequired();
-            e.Property(x => x.ConciliacaoDefinidaPelaPessoa).IsRequired();
-            e.HasQueryFilter(x => x.PessoaId == PessoaId);
+            e.HasIndex(x => new { x.AccountId, x.ProviderTransactionId }).IsUnique();
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<OpenFinanceAccount>().WithMany().HasForeignKey(x => new { x.AccountId, x.PersonId })
+                .HasPrincipalKey(x => new { x.Id, x.PersonId }).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.ProviderTransactionId).HasMaxLength(200).IsRequired();
+            if (!postgres) e.Property(x => x.ProviderTransactionId).UseCollation("Latin1_General_100_BIN2");
+            e.Property(x => x.Description).HasMaxLength(500).IsRequired();
+            e.Property(x => x.Amount).HasPrecision(19, 4);
+            e.Property(x => x.SignedAmount).HasPrecision(19, 4);
+            e.Property(x => x.Currency).HasMaxLength(3).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(30);
+            e.Property(x => x.Type).HasMaxLength(50);
+            e.Property(x => x.PersonalCategory).HasMaxLength(100);
+            e.Property(x => x.PersonalDescription).HasMaxLength(500);
+            e.Property(x => x.Review).HasMaxLength(30).IsRequired();
+            e.Property(x => x.ReconciliationSetByPerson).IsRequired();
+            e.HasQueryFilter(x => x.PersonId == PessoaId);
         });
-        model.Entity<EstabelecimentoCnpj>(e =>
+        model.Entity<CnpjCompany>(e =>
         {
-            e.ToTable("EstabelecimentosCnpj"); e.HasKey(x => x.Cnpj);
-            e.Property(x => x.Cnpj).HasMaxLength(14); e.Property(x => x.NomeFantasia).HasMaxLength(200);
-            e.Property(x => x.RazaoSocial).HasMaxLength(300); e.Property(x => x.Atividade).HasMaxLength(300);
+            e.ToTable("CnpjCompanies"); e.HasKey(x => x.Cnpj);
+            e.Property(x => x.Cnpj).HasMaxLength(14); e.Property(x => x.TradeName).HasMaxLength(200);
+            e.Property(x => x.LegalName).HasMaxLength(300); e.Property(x => x.Activity).HasMaxLength(300);
         });
-        model.Entity<RegraCategoriaEstabelecimento>(e =>
+        model.Entity<MerchantCategoryRule>(e =>
         {
-            e.ToTable("RegrasCategoriaEstabelecimento"); e.HasKey(x => x.Id);
-            e.HasIndex(x => new { x.PessoaId, x.ChaveEstabelecimento }).IsUnique();
-            e.Property(x => x.ChaveEstabelecimento).HasMaxLength(300).IsRequired();
-            e.Property(x => x.Categoria).HasMaxLength(100).IsRequired();
-            e.HasQueryFilter(x => x.PessoaId == PessoaId);
+            e.ToTable("MerchantCategoryRules"); e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.PersonId, x.MerchantKey }).IsUnique();
+            e.Property(x => x.MerchantKey).HasMaxLength(300).IsRequired();
+            e.Property(x => x.Category).HasMaxLength(100).IsRequired();
+            e.HasQueryFilter(x => x.PersonId == PessoaId);
         });
     }
 
@@ -172,12 +172,12 @@ public sealed class AssistenteDbContext(DbContextOptions<AssistenteDbContext> op
     {
         if (!string.Equals(Database.ProviderName, "Npgsql.EntityFrameworkCore.PostgreSQL", StringComparison.Ordinal)) return;
 
-        foreach (var entrada in ChangeTracker.Entries<MovimentacaoRegistro>()
+        foreach (var entrada in ChangeTracker.Entries<PersonalTransactionRecord>()
                      .Where(x => x.State is EntityState.Added or EntityState.Modified))
-            entrada.Entity.Versao = RandomNumberGenerator.GetBytes(8);
+            entrada.Entity.Version = RandomNumberGenerator.GetBytes(8);
 
-        foreach (var entrada in ChangeTracker.Entries<Observacao>()
+        foreach (var entrada in ChangeTracker.Entries<CapturedNotification>()
                      .Where(x => x.State is EntityState.Added or EntityState.Modified))
-            entrada.Property<byte[]>("Versao").CurrentValue = RandomNumberGenerator.GetBytes(8);
+            entrada.Property<byte[]>("Version").CurrentValue = RandomNumberGenerator.GetBytes(8);
     }
 }

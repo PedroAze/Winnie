@@ -1,4 +1,4 @@
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistente;
 using Finance.Infrastructure.Assistente.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -42,23 +42,23 @@ public class PostgreSqlIntegrationTests
             await db.Database.MigrateAsync();
 
             var pessoa = new UsuarioIdentity { UserName = "teste@example.test", NormalizedUserName = "TESTE@EXAMPLE.TEST" };
-            var perfil = new Pessoa(pessoa.Id, "Pessoa de teste");
-            var instalacao = new Instalacao(Guid.NewGuid(), pessoa.Id);
+            var perfil = new Person(pessoa.Id, "Pessoa de teste");
+            var instalacao = new Installation(Guid.NewGuid(), pessoa.Id);
             var agora = DateTimeOffset.UtcNow;
-            var observacao = new Observacao(Guid.NewGuid(), pessoa.Id, instalacao.Id, Guid.NewGuid(), "itau", "fixture.postgres", agora, agora, "hmac-fixture");
-            observacao.AguardarRevisao("formato_nao_validado");
-            var movimento = observacao.Confirmar(new(123.45m, "BRL", "saida", new DateOnly(2026, 10, 23)), agora);
+            var observacao = new CapturedNotification(Guid.NewGuid(), pessoa.Id, instalacao.Id, Guid.NewGuid(), "itau", "fixture.postgres", agora, agora, "hmac-fixture");
+            observacao.AwaitReview("formato_nao_validado");
+            var movimento = observacao.Confirm(new(123.45m, "BRL", "saida", new DateOnly(2026, 10, 23)), agora);
 
             db.Users.Add(pessoa);
-            db.Pessoas.Add(perfil);
-            db.Instalacoes.Add(instalacao);
-            db.Observacoes.Add(observacao);
-            db.Movimentacoes.Add(MovimentacaoRegistro.De(movimento));
+            db.People.Add(perfil);
+            db.Installations.Add(instalacao);
+            db.CapturedNotifications.Add(observacao);
+            db.PersonalTransactions.Add(PersonalTransactionRecord.From(movimento));
             await db.SaveChangesAsync();
 
-            var salvo = await db.Movimentacoes.IgnoreQueryFilters().SingleAsync();
-            Assert.Equal(123.45m, salvo.Dominio().Valor);
-            Assert.Equal(8, salvo.Versao.Length);
+            var salvo = await db.PersonalTransactions.IgnoreQueryFilters().SingleAsync();
+            Assert.Equal(123.45m, salvo.ToDomain().Amount);
+            Assert.Equal(8, salvo.Version.Length);
         }
         finally
         {
@@ -94,22 +94,50 @@ public class PostgreSqlIntegrationTests
         Assert.Single(respostas, x => x.StatusCode == HttpStatusCode.OK);
         Assert.All(respostas.Where(x => x.StatusCode != HttpStatusCode.OK), x => Assert.Contains(x.StatusCode, new[] { HttpStatusCode.PreconditionFailed, HttpStatusCode.NotFound }));
         await using var db = banco.Context();
-        Assert.Single(await db.Movimentacoes.IgnoreQueryFilters().ToListAsync());
+        Assert.Single(await db.PersonalTransactions.IgnoreQueryFilters().ToListAsync());
+    }
+
+    // O domínio aponta a propriedade em inglês; a resposta tem de apontar o campo do JSON enviado.
+    [PostgreSqlFact]
+    [Trait("Banco", "PostgreSql")]
+    public async Task Confirmacao_invalida_aponta_o_campo_da_requisicao()
+    {
+        using var banco = new PostgreSqlAssistenteFixture();
+        using var api = new ApiAssistenteCenario(banco);
+        using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var pendenciaId = await SemearPendencia(api, banco);
+        var etag = (await ana.GetAsync($"/api/assistente/pendencias/{pendenciaId}")).Headers.ETag!.ToString();
+
+        var casos = new (object Entrada, string Codigo, string Campo)[]
+        {
+            (new { valor = (string?)null, moeda = "BRL", tipo = "saida", data = "2026-10-03" }, "valor_invalido", "valor"),
+            (new { valor = "12.34", moeda = "BRL", tipo = "saida", data = "03/10/2026" }, "entrada_invalida", "data"),
+            (new { valor = "12.34", moeda = "BRL", tipo = "saida", data = "2026-10-03", categoria = "inexistente" }, "entrada_invalida", "categoria"),
+            (new { valor = "12.34", moeda = "USD", tipo = "saida", data = "2026-10-03" }, "entrada_invalida", "moeda"),
+        };
+        foreach (var (entrada, codigo, campo) in casos)
+        {
+            var resposta = await Confirmar(ana, pendenciaId, entrada, etag);
+            var problema = await resposta.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, resposta.StatusCode);
+            Assert.Equal(codigo, problema.GetProperty("codigo").GetString());
+            Assert.Equal($"Campo invalido: {campo}.", problema.GetProperty("detail").GetString());
+        }
     }
 
     private static async Task<Guid> SemearPendencia(ApiAssistenteCenario api, PostgreSqlAssistenteFixture banco)
     {
         await using var db = banco.Context();
         var pessoa = await db.Users.SingleAsync(x => x.Email == banco.PessoaA.Email);
-        var instalacao = new Instalacao(Guid.NewGuid(), pessoa.Id);
+        var instalacao = new Installation(Guid.NewGuid(), pessoa.Id);
         var agora = banco.Relogio.GetUtcNow();
-        var observacao = new Observacao(Guid.NewGuid(), pessoa.Id, instalacao.Id, Guid.NewGuid(), "nubank", "fixture.postgres", agora, agora, "hmac-fixture");
-        observacao.AguardarRevisao("formato_nao_validado");
-        db.Instalacoes.Add(instalacao);
-        db.Observacoes.Add(observacao);
+        var observacao = new CapturedNotification(Guid.NewGuid(), pessoa.Id, instalacao.Id, Guid.NewGuid(), "nubank", "fixture.postgres", agora, agora, "hmac-fixture");
+        observacao.AwaitReview("formato_nao_validado");
+        db.Installations.Add(instalacao);
+        db.CapturedNotifications.Add(observacao);
         using var escopo = api.Factory.Services.CreateScope();
         var protecao = escopo.ServiceProvider.GetRequiredService<ProtecaoObservacoes>();
-        db.Entry(observacao).Property<string?>("TextoProtegido").CurrentValue = protecao.Proteger(pessoa.Id, observacao.Id, "evidencia sintetica");
+        db.Entry(observacao).Property<string?>("ProtectedText").CurrentValue = protecao.Proteger(pessoa.Id, observacao.Id, "evidencia sintetica");
         await db.SaveChangesAsync();
         return observacao.Id;
     }

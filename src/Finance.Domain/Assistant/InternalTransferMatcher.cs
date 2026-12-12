@@ -1,4 +1,4 @@
-namespace Finance.Domain.Assistente;
+namespace Finance.Domain.Assistant;
 
 /// <summary>A transaction that may be one side of an internal transfer.</summary>
 /// <param name="SignedAmount">Negative when the money left the person, positive when it arrived.</param>

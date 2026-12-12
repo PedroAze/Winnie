@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Finance.Api.Tests.Assistente;
-using Finance.Domain.Assistente;
+using Finance.Domain.Assistant;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,7 +33,7 @@ public sealed class OpenFinanceIsolamentoTests
         Assert.Equal(HttpStatusCode.Forbidden, (await ana.PostAsJsonAsync(rota, new { itemId = "sem-dono" })).StatusCode);
         fake.Unavailable = true;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await ana.PostAsJsonAsync(rota, new { itemId = "item-a" })).StatusCode);
-        Assert.Empty(await db.ConexoesOpenFinance.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.OpenFinanceConnections.IgnoreQueryFilters().ToListAsync());
         fake.Unavailable = false;
         var criada = await ana.PostAsJsonAsync(rota, new { itemId = "item-a" });
         Assert.Equal(HttpStatusCode.OK, criada.StatusCode);
@@ -42,8 +42,8 @@ public sealed class OpenFinanceIsolamentoTests
         Assert.Equal(0, (await bia.GetFromJsonAsync<JsonElement>(rota)).GetProperty("total").GetInt32());
 
         // Simula vínculo incorreto gravado por uma versão antiga.
-        var legado = new ConexaoOpenFinance(Guid.NewGuid(), b, "item-a", "Banco teste", "UPDATED", DateTimeOffset.UtcNow);
-        db.ConexoesOpenFinance.Add(legado);
+        var legado = new OpenFinanceConnection(Guid.NewGuid(), b, "item-a", "Banco teste", "UPDATED", DateTimeOffset.UtcNow);
+        db.OpenFinanceConnections.Add(legado);
         await db.SaveChangesAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await bia.GetAsync($"{rota}/{legado.Id}/contas")).StatusCode);
         Assert.Equal(0, (await bia.GetFromJsonAsync<JsonElement>(rota + "-salvas")).GetArrayLength());
@@ -62,9 +62,9 @@ public sealed class OpenFinanceIsolamentoTests
         await using var db = banco.Context();
         var pessoa = (await db.Users.SingleAsync(x => x.Email == banco.PessoaA.Email)).Id;
         fake.Items.Add(new("item", null, "UPDATED", null, pessoa.ToString()));
-        var conexao = new ConexaoOpenFinance(Guid.NewGuid(), pessoa, "item", "Banco", "UPDATED", DateTimeOffset.UtcNow);
-        var conta = new ContaOpenFinance(Guid.NewGuid(), pessoa, conexao.Id, "account", "BANK", null, null, "Conta", null, 10m, "BRL", DateTimeOffset.UtcNow);
-        db.ConexoesOpenFinance.Add(conexao); db.ContasOpenFinance.Add(conta); await db.SaveChangesAsync();
+        var conexao = new OpenFinanceConnection(Guid.NewGuid(), pessoa, "item", "Banco", "UPDATED", DateTimeOffset.UtcNow);
+        var conta = new OpenFinanceAccount(Guid.NewGuid(), pessoa, conexao.Id, "account", "BANK", null, null, "Conta", null, 10m, "BRL", DateTimeOffset.UtcNow);
+        db.OpenFinanceConnections.Add(conexao); db.OpenFinanceAccounts.Add(conta); await db.SaveChangesAsync();
         var falhar = false;
         fake.Transactions = (account, cursor) =>
         {
@@ -74,12 +74,12 @@ public sealed class OpenFinanceIsolamentoTests
         };
         var rota = $"/api/assistente/open-finance/contas/{conta.Id}/transacoes/sincronizar";
         Assert.Equal(HttpStatusCode.OK, (await ana.PostAsJsonAsync(rota, new { })).StatusCode);
-        Assert.Equal(25, await db.TransacoesOpenFinance.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(25, await db.OpenFinanceTransactions.IgnoreQueryFilters().CountAsync());
         Assert.Equal(HttpStatusCode.OK, (await ana.PostAsJsonAsync(rota, new { })).StatusCode);
-        Assert.Equal(25, await db.TransacoesOpenFinance.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(25, await db.OpenFinanceTransactions.IgnoreQueryFilters().CountAsync());
         falhar = true;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await ana.PostAsJsonAsync(rota, new { })).StatusCode);
-        var primeira = await db.TransacoesOpenFinance.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.TransactionId == "t-0");
-        Assert.Equal(1m, primeira.Valor);
+        var primeira = await db.OpenFinanceTransactions.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.ProviderTransactionId == "t-0");
+        Assert.Equal(1m, primeira.Amount);
     }
 }
