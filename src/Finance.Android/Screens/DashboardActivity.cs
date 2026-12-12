@@ -378,7 +378,7 @@ public sealed class DashboardActivity : ScreenBase
                 case 0: OpenSubmenu("Contas", ["Conectar banco", "Contas conectadas"],
                     [() => Open<ConnectOpenFinanceActivity>(), () => Open<OpenFinanceActivity>()]); break;
                 case 1: OpenSubmenu("Movimentações", ["Histórico", "Análise por categoria", "Pendências"],
-                    [() => Open<HistoricoActivity>(), () => Open<CategoryAnalysisActivity>(), () => Open<ReviewActivity>()]); break;
+                    [() => Open<HistoryActivity>(), () => Open<CategoryAnalysisActivity>(), () => Open<ReviewActivity>()]); break;
                 case 2: OpenSubmenu("Organização", ["Regras de categoria", "Capturar notificações bancárias"],
                     [() => Open<CategoryRulesActivity>(), () => Open<SourcesActivity>()]); break;
                 case 3: OpenSubmenu("Perfil e preferências", ["Meu perfil", "Preferências"],

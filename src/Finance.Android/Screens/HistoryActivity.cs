@@ -6,7 +6,7 @@ using Finance.Mobile.Core.Api;
 namespace Finance.Android.Screens;
 
 [Activity(Name = "br.com.finance.assistente.HistoryActivity", Label = "Movimentações", Exported = false)]
-public sealed class HistoricoActivity : ScreenBase
+public sealed class HistoryActivity : ScreenBase
 {
     private readonly List<(string Id, string Name)> _institutions = [];
     private readonly List<(string Id, string Name)> _accounts = [];
