@@ -27,7 +27,14 @@ public sealed class TransacaoOpenFinance
     public Guid? ContrapartidaId { get; private set; }
     /// <summary>A pessoa desfez um par desta transação; ela não volta a ser pareada automaticamente.</summary>
     public bool ContrapartidaRecusada { get; private set; }
+    /// <summary>Aplicação ou resgate de investimento da própria pessoa; fica fora dos totais, como um par.</summary>
+    public bool Investimento { get; private set; }
+    /// <summary>A pessoa disse que não é investimento; a marcação automática não volta.</summary>
+    public bool InvestimentoRecusado { get; private set; }
     public DateTimeOffset AtualizadaEm { get; private set; }
+
+    /// <summary>Transferência entre contas próprias, pagamento de fatura ou investimento: não entra nos totais.</summary>
+    public bool MovimentacaoInterna => ContrapartidaId is not null || Investimento;
 
     private TransacaoOpenFinance() { }
 
@@ -118,6 +125,26 @@ public sealed class TransacaoOpenFinance
     /// </summary>
     public static void Separar(TransacaoOpenFinance uma, TransacaoOpenFinance outra)
         => Romper(uma, outra, recusadoPelaPessoa: false);
+
+    /// <summary>
+    /// Marca ou desmarca como investimento conforme a conciliação reconheceu. Respeita a recusa
+    /// da pessoa. Devolve verdadeiro quando a marcação mudou.
+    /// </summary>
+    public bool DefinirInvestimento(bool reconhecido)
+    {
+        var novo = reconhecido && !InvestimentoRecusado;
+        if (novo == Investimento) return false;
+        Investimento = novo;
+        return true;
+    }
+
+    /// <summary>A pessoa diz que não é investimento: volta aos totais e não é marcada de novo.</summary>
+    public void RecusarInvestimento()
+    {
+        if (!Investimento) throw new InvalidOperationException("A transação não está marcada como investimento.");
+        Investimento = false;
+        InvestimentoRecusado = true;
+    }
 
     private static void Romper(TransacaoOpenFinance uma, TransacaoOpenFinance outra, bool recusadoPelaPessoa)
     {
