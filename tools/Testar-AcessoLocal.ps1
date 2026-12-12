@@ -40,10 +40,10 @@ function EmailText([string]$subject) {
     throw 'Email da validacao nao encontrado na caixa local.'
 }
 try {
-    $null = Request GET '/api/assistente/perfil' $null '' 401
-    $null = Request POST '/api/assistente/auth/register' @{email=$email;password=$password} '' 200
+    $null = Request GET '/api/assistant/profile' $null '' 401
+    $null = Request POST '/api/assistant/auth/register' @{email=$email;password=$password} '' 200
     Write-Host 'PASS cadastro e envio SMTP'
-    $null = Request POST '/api/assistente/auth/login' @{email=$email;password=$password} '' 401
+    $null = Request POST '/api/assistant/auth/login' @{email=$email;password=$password} '' 401
     Write-Host 'PASS login bloqueado antes da confirmacao'
     $message = EmailText 'Confirme seu acesso'
     $link = [Net.WebUtility]::HtmlDecode([regex]::Match($message, 'https://\S+').Value)
@@ -51,23 +51,23 @@ try {
     if ($uri.Scheme -ne 'https' -or $uri.Host -ne 'localhost' -or $uri.Port -ne 5081) { throw 'Origem do link de confirmacao inesperada.' }
     $null = Request GET $uri.PathAndQuery $null '' 200
     Write-Host 'PASS confirmacao pelo link recebido'
-    $tokens = Request POST '/api/assistente/auth/login' @{email=$email;password=$password} '' 200
-    $null = Request PUT '/api/assistente/perfil' @{nomeExibicao='Pessoa de validacao local'} $tokens.accessToken 200
-    $profile = Request GET '/api/assistente/perfil' $null $tokens.accessToken 200
-    if ($profile.nomeExibicao -ne 'Pessoa de validacao local') { throw 'Perfil nao foi preservado.' }
+    $tokens = Request POST '/api/assistant/auth/login' @{email=$email;password=$password} '' 200
+    $null = Request PUT '/api/assistant/profile' @{displayName='Pessoa de validacao local'} $tokens.accessToken 200
+    $profile = Request GET '/api/assistant/profile' $null $tokens.accessToken 200
+    if ($profile.displayName -ne 'Pessoa de validacao local') { throw 'Perfil nao foi preservado.' }
     Write-Host 'PASS login e persistencia do perfil'
-    $null = Request POST '/api/assistente/auth/forgotPassword' @{email=$email} '' 200
+    $null = Request POST '/api/assistant/auth/forgotPassword' @{email=$email} '' 200
     $reset = EmailText 'Recuperacao de acesso'
     $code = ($reset -replace '^Codigo de recuperacao:\s*', '').Trim()
-    $null = Request POST '/api/assistente/auth/resetPassword' @{email=$email;resetCode=$code;newPassword=$newPassword} '' 200
-    $null = Request GET '/api/assistente/perfil' $null $tokens.accessToken 401
-    $null = Request POST '/api/assistente/auth/refresh' @{refreshToken=$tokens.refreshToken} '' 401
-    $null = Request POST '/api/assistente/auth/login' @{email=$email;password=$password} '' 401
-    $newTokens = Request POST '/api/assistente/auth/login' @{email=$email;password=$newPassword} '' 200
+    $null = Request POST '/api/assistant/auth/resetPassword' @{email=$email;resetCode=$code;newPassword=$newPassword} '' 200
+    $null = Request GET '/api/assistant/profile' $null $tokens.accessToken 401
+    $null = Request POST '/api/assistant/auth/refresh' @{refreshToken=$tokens.refreshToken} '' 401
+    $null = Request POST '/api/assistant/auth/login' @{email=$email;password=$password} '' 401
+    $newTokens = Request POST '/api/assistant/auth/login' @{email=$email;password=$newPassword} '' 200
     Write-Host 'PASS recuperacao, senha anterior rejeitada e sessao anterior revogada'
-    $null = Request POST '/api/assistente/auth/logout' $null $newTokens.accessToken 204
-    $null = Request GET '/api/assistente/perfil' $null $newTokens.accessToken 401
-    $null = Request POST '/api/assistente/auth/refresh' @{refreshToken=$newTokens.refreshToken} '' 401
+    $null = Request POST '/api/assistant/auth/logout' $null $newTokens.accessToken 204
+    $null = Request GET '/api/assistant/profile' $null $newTokens.accessToken 401
+    $null = Request POST '/api/assistant/auth/refresh' @{refreshToken=$newTokens.refreshToken} '' 401
     Write-Host 'PASS logout revoga acesso e refresh'
     Write-Host "Jornada aprovada. Pessoa ficticia mantida no banco: $email"
     Write-Host 'Emails visiveis em http://127.0.0.1:8025. Senhas e tokens nao foram gravados.'
