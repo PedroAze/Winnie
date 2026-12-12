@@ -13,15 +13,15 @@ if (modoAssistente)
 {
     var persistenciaAssistente = ConfiguracaoAssistente.ValidarConexao(builder.Configuration);
     IdentidadeEndpoints.Registrar(builder, persistenciaAssistente);
-    builder.Services.AddScoped<Finance.Infrastructure.Assistente.ImportacaoService>();
+    builder.Services.AddScoped<Finance.Infrastructure.Assistant.NotificationImportService>();
     ProtecaoAssistente.Registrar(builder);
-    builder.Services.AddScoped<Finance.Infrastructure.Assistente.ProtecaoObservacoes>();
-    builder.Services.AddScoped<Finance.Infrastructure.Assistente.RevisaoService>();
-    builder.Services.AddScoped<Finance.Infrastructure.Assistente.ConciliacaoService>();
-    builder.Services.AddScoped<Finance.Infrastructure.Assistente.OpenFinanceService>();
-    builder.Services.AddScoped<Finance.Infrastructure.Assistente.PropriedadeOpenFinance>();
+    builder.Services.AddScoped<Finance.Infrastructure.Assistant.NotificationTextProtector>();
+    builder.Services.AddScoped<Finance.Infrastructure.Assistant.ReviewService>();
+    builder.Services.AddScoped<Finance.Infrastructure.Assistant.ReconciliationService>();
+    builder.Services.AddScoped<Finance.Infrastructure.Assistant.OpenFinanceService>();
+    builder.Services.AddScoped<Finance.Infrastructure.Assistant.OpenFinanceOwnership>();
     builder.Services.AddScoped<EnriquecimentoCnpjService>();
-    builder.Services.AddHostedService<Finance.Infrastructure.Assistente.ExpiracaoPendenciasService>();
+    builder.Services.AddHostedService<Finance.Infrastructure.Assistant.PendingReviewExpirationService>();
     builder.Services.Configure<PluggyOptions>(
         builder.Configuration.GetSection(PluggyOptions.SectionName));
     builder.Services.AddHttpClient<IPluggyClient, PluggyClient>()
@@ -86,7 +86,7 @@ if (modoAssistente)
 app.UseExceptionHandler(error => error.Run(async context =>
 {
     var exception = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
-    var result = modoAssistente ? (exception is Finance.Infrastructure.Assistente.EnvioEmailIndisponivelException
+    var result = modoAssistente ? (exception is Finance.Infrastructure.Assistant.EmailUnavailableException
         ? ProblemasAssistente.Erro(context, 503, "dependencia_indisponivel", "Email indisponivel. Configure o envio e tente novamente.")
         : ProblemasAssistente.Interno(context)) : exception switch
     {

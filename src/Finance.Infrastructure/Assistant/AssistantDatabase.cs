@@ -2,57 +2,63 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 
-namespace Finance.Infrastructure.Assistente;
+namespace Finance.Infrastructure.Assistant;
 
-/// <summary>Conexão validada com o banco PostgreSQL do assistente.</summary>
-public sealed record PersistenciaAssistente(string ConnectionString, string NomeBanco)
+/// <summary>A validated connection to the assistant's PostgreSQL database.</summary>
+public sealed record AssistantDatabase(string ConnectionString, string DatabaseName)
 {
-    public void Configurar(DbContextOptionsBuilder options) => options.UseNpgsql(ConnectionString);
+    public void Configure(DbContextOptionsBuilder options) => options.UseNpgsql(ConnectionString);
 }
 
-public static class ConfiguracaoPersistenciaAssistente
+public static class AssistantDatabaseConfiguration
 {
-    private static readonly string[] BancosReservados =
+    // The study lab lives in FinanceEstudos; the others are PostgreSQL system catalogs.
+    private static readonly string[] ReservedDatabases =
         ["FinanceEstudos", "postgres", "template0", "template1"];
 
-    public static PersistenciaAssistente Criar(IConfiguration configuration) =>
-        Criar(configuration.GetConnectionString("Assistente"), configuration["Assistente:Banco:Provedor"]);
+    public static AssistantDatabase Create(IConfiguration configuration) =>
+        Create(configuration.GetConnectionString("Assistente"), configuration["Assistente:Banco:Provedor"]);
 
-    /// <param name="nomeProvedor">
-    /// Opcional e só aceita "PostgreSql". Continua sendo lido para que uma configuração
-    /// antiga com "SqlServer" falhe na subida, em vez de ser ignorada sem aviso.
+    /// <param name="providerName">
+    /// Optional, and only "PostgreSql" is accepted. It is still read so that an old
+    /// configuration with "SqlServer" fails at startup instead of being silently ignored.
     /// </param>
-    public static PersistenciaAssistente Criar(string? connectionString, string? nomeProvedor)
+    public static AssistantDatabase Create(string? connectionString, string? providerName)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException("Configure ConnectionStrings:Assistente para usar o modo pessoal.");
+            throw new InvalidOperationException("Configure ConnectionStrings:Assistente to use the personal mode.");
 
-        switch (nomeProvedor?.Trim())
-        {
-            case null or "" or "PostgreSql":
-                break;
-            case "SqlServer":
-                throw new InvalidOperationException(
-                    "O assistente usa só PostgreSQL desde 06/12/2026. Remova Assistente:Banco:Provedor=SqlServer e aponte ConnectionStrings:Assistente para o PostgreSQL.");
-            default:
-                throw new InvalidOperationException("Assistente:Banco:Provedor, se informado, deve ser PostgreSql.");
-        }
+        EnsurePostgreSql(providerName);
 
         try
         {
-            var nomeBanco = new NpgsqlConnectionStringBuilder(connectionString).Database;
-            if (string.IsNullOrWhiteSpace(nomeBanco) || BancosReservados.Contains(nomeBanco, StringComparer.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Informe um catalogo pessoal separado.");
+            var databaseName = new NpgsqlConnectionStringBuilder(connectionString).Database;
+            if (string.IsNullOrWhiteSpace(databaseName) || ReservedDatabases.Contains(databaseName, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Use a separate personal database.");
 
-            return new(connectionString, nomeBanco);
+            return new(connectionString, databaseName);
         }
         catch (ArgumentException)
         {
-            throw new InvalidOperationException("A configuracao de persistencia pessoal e invalida. Informe servidor e banco.");
+            throw new InvalidOperationException("The personal database configuration is invalid. Inform host and database.");
         }
     }
 
-    public static PersistenciaAssistente CriarParaMigrations() => Criar(
+    public static AssistantDatabase CreateForMigrations() => Create(
         Environment.GetEnvironmentVariable("ConnectionStrings__Assistente"),
         Environment.GetEnvironmentVariable("Assistente__Banco__Provedor"));
+
+    private static void EnsurePostgreSql(string? providerName)
+    {
+        switch (providerName?.Trim())
+        {
+            case null or "" or "PostgreSql":
+                return;
+            case "SqlServer":
+                throw new InvalidOperationException(
+                    "The assistant uses only PostgreSQL since 2026-12-06. Remove Assistente:Banco:Provedor=SqlServer and point ConnectionStrings:Assistente to PostgreSQL.");
+            default:
+                throw new InvalidOperationException("Assistente:Banco:Provedor, when set, must be PostgreSql.");
+        }
+    }
 }

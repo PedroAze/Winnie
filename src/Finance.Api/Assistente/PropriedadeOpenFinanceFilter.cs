@@ -1,4 +1,4 @@
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,7 +10,7 @@ public sealed class PropriedadeOpenFinanceFilter : IEndpointFilter
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
     {
         var context = invocation.HttpContext;
-        var db = context.RequestServices.GetRequiredService<AssistenteDbContext>();
+        var db = context.RequestServices.GetRequiredService<AssistantDbContext>();
         var ct = context.RequestAborted;
         string? itemId = null;
         var temId = false;
@@ -43,8 +43,8 @@ public sealed class PropriedadeOpenFinanceFilter : IEndpointFilter
             if (itemId is not null)
             {
                 var item = await context.RequestServices.GetRequiredService<IPluggyClient>().GetItemAsync(itemId, ct);
-                var propriedade = context.RequestServices.GetRequiredService<PropriedadeOpenFinance>();
-                if (item.Id != itemId || !propriedade.PertenceAPessoa(item))
+                var propriedade = context.RequestServices.GetRequiredService<OpenFinanceOwnership>();
+                if (item.Id != itemId || !propriedade.BelongsToCurrentPerson(item))
                     return ProblemasAssistente.Erro(context, 403, "conexao_nao_autorizada", "A conexão não está vinculada à sua pessoa.");
             }
             return await next(invocation);

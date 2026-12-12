@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace Finance.Infrastructure.Assistente.Migrations
+namespace Finance.Infrastructure.Assistant.Migrations
 {
     /// <inheritdoc />
     public partial class MarcarInvestimentosComoMovimentacaoInterna : Migration

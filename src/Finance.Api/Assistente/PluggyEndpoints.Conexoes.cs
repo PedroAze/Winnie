@@ -1,5 +1,5 @@
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,7 +18,7 @@ public static partial class PluggyEndpoints
     }
 
     private static async Task<IResult> CriarConnectTokenAsync(
-        IPluggyClient pluggy, IPessoaAtual pessoa, HttpContext context, CancellationToken ct)
+        IPluggyClient pluggy, ICurrentPerson pessoa, HttpContext context, CancellationToken ct)
     {
         if (pessoa.Id == Guid.Empty) return NaoAutenticado(context);
         try
@@ -38,7 +38,7 @@ public static partial class PluggyEndpoints
     {
         try
         {
-            var resultado = await service.ConsultarConexoesAsync(ct);
+            var resultado = await service.ListConnectionsAsync(ct);
             return Results.Ok(new
             {
                 total = resultado.Total,
@@ -64,8 +64,8 @@ public static partial class PluggyEndpoints
     /// confirmar no provedor que o item pertence à pessoa autenticada.
     /// </summary>
     private static async Task<IResult> RegistrarConexaoAsync(
-        RegistrarConexaoRequest request, AssistenteDbContext db, IPessoaAtual pessoa,
-        IPluggyClient pluggy, PropriedadeOpenFinance propriedade, HttpContext context, CancellationToken ct)
+        RegistrarConexaoRequest request, AssistantDbContext db, ICurrentPerson pessoa,
+        IPluggyClient pluggy, OpenFinanceOwnership propriedade, HttpContext context, CancellationToken ct)
     {
         if (pessoa.Id == Guid.Empty) return NaoAutenticado(context);
         if (string.IsNullOrWhiteSpace(request.ItemId) || request.ItemId.Trim().Length > 200)
@@ -82,7 +82,7 @@ public static partial class PluggyEndpoints
             return PluggyIndisponivel(context, exception, "consultar a conexão", itemId,
                 "Não foi possível validar a conexão agora.");
         }
-        if (item.Id != itemId || !propriedade.PertenceAPessoa(item))
+        if (item.Id != itemId || !propriedade.BelongsToCurrentPerson(item))
             return ProblemasAssistente.Erro(context, 403, "conexao_nao_autorizada", "A conexão não está vinculada à sua pessoa.");
 
         var instituicao = item.Connector?.Name ?? request.Instituicao;
@@ -110,7 +110,7 @@ public static partial class PluggyEndpoints
     /// para atualizar nome da instituição e estado.
     /// </summary>
     private static async Task<IResult> ListarConexoesSalvasAsync(
-        AssistenteDbContext db, IPluggyClient pluggy, PropriedadeOpenFinance propriedade,
+        AssistantDbContext db, IPluggyClient pluggy, OpenFinanceOwnership propriedade,
         HttpContext context, CancellationToken ct)
     {
         var conexoes = await db.OpenFinanceConnections.ToListAsync(ct);
@@ -127,7 +127,7 @@ public static partial class PluggyEndpoints
                 return PluggyIndisponivel(context, exception, "consultar conexão salva", conexao.ProviderItemId,
                     "Não foi possível validar as conexões salvas agora.");
             }
-            if (item.Id != conexao.ProviderItemId || !propriedade.PertenceAPessoa(item)) continue;
+            if (item.Id != conexao.ProviderItemId || !propriedade.BelongsToCurrentPerson(item)) continue;
 
             autorizadas.Add(conexao);
             var instituicao = await IdentificarInstituicaoAsync(pluggy, conexao, item, context, ct);
@@ -173,7 +173,7 @@ public static partial class PluggyEndpoints
     }
 
     private static async Task<IResult> ListarConexoesLocaisAsync(
-        AssistenteDbContext db, IPessoaAtual pessoa, CancellationToken ct)
+        AssistantDbContext db, ICurrentPerson pessoa, CancellationToken ct)
     {
         var conexoes = await db.OpenFinanceConnections
             .Where(x => x.PersonId == pessoa.Id)
@@ -192,7 +192,7 @@ public static partial class PluggyEndpoints
 
     /// <summary>Remove a conexão com as contas e transações importadas dela, numa única transação.</summary>
     private static async Task<IResult> ExcluirConexaoAsync(
-        Guid conexaoId, AssistenteDbContext db, IPessoaAtual pessoa, HttpContext context, CancellationToken ct)
+        Guid conexaoId, AssistantDbContext db, ICurrentPerson pessoa, HttpContext context, CancellationToken ct)
     {
         var existe = await db.OpenFinanceConnections.AnyAsync(x => x.Id == conexaoId && x.PersonId == pessoa.Id, ct);
         if (!existe) return NaoEncontrado(context, "A conexão não foi encontrada.");

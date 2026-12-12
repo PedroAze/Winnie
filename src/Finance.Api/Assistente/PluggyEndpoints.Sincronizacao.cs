@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,7 +18,7 @@ public static partial class PluggyEndpoints
     }
 
     private static async Task<IResult> SincronizarContasAsync(
-        Guid conexaoId, AssistenteDbContext db, IPluggyClient pluggy, HttpContext context, CancellationToken ct)
+        Guid conexaoId, AssistantDbContext db, IPluggyClient pluggy, HttpContext context, CancellationToken ct)
     {
         var conexao = await db.OpenFinanceConnections.SingleOrDefaultAsync(x => x.Id == conexaoId, ct);
         if (conexao is null) return NaoEncontrado(context, "A conexão não foi encontrada.");
@@ -70,7 +70,7 @@ public static partial class PluggyEndpoints
     }
 
     private static async Task<IResult> ListarContasAsync(
-        Guid conexaoId, AssistenteDbContext db, HttpContext context, CancellationToken ct)
+        Guid conexaoId, AssistantDbContext db, HttpContext context, CancellationToken ct)
     {
         if (!await db.OpenFinanceConnections.AnyAsync(x => x.Id == conexaoId, ct))
             return NaoEncontrado(context, "A conexão não foi encontrada.");
@@ -100,7 +100,7 @@ public static partial class PluggyEndpoints
     /// estabelecimento, depois pelo classificador por palavras-chave.
     /// </summary>
     private static async Task<IResult> SincronizarTransacoesAsync(
-        Guid contaId, AssistenteDbContext db, IPluggyClient pluggy, ConciliacaoService conciliacao,
+        Guid contaId, AssistantDbContext db, IPluggyClient pluggy, ReconciliationService conciliacao,
         HttpContext context, CancellationToken ct)
     {
         var conta = await db.OpenFinanceAccounts.SingleOrDefaultAsync(x => x.Id == contaId, ct);
@@ -116,7 +116,7 @@ public static partial class PluggyEndpoints
         var importadas = 0;
         try
         {
-            await foreach (var externa in LeitorTransacoesPluggy.LerTodasAsync(pluggy, conta.ProviderAccountId, ct))
+            await foreach (var externa in PluggyTransactionReader.ReadAllAsync(pluggy, conta.ProviderAccountId, ct))
             {
                 // Inline de propósito: assim o compilador sabe que Description/CurrencyCode não são nulos.
                 if (string.IsNullOrWhiteSpace(externa.Id)
@@ -152,10 +152,10 @@ public static partial class PluggyEndpoints
 
         await db.SaveChangesAsync(ct);
         // Depois de salvar: a outra ponta de uma transferência pode estar em outra conta já importada.
-        var conciliacaoFeita = await conciliacao.ConciliarAsync(ct);
+        var conciliacaoFeita = await conciliacao.ReconcileAsync(ct);
         return Results.Ok(new
         {
-            importadas, conciliadas = conciliacaoFeita.Formados, paresDesfeitos = conciliacaoFeita.Desfeitos,
+            importadas, conciliadas = conciliacaoFeita.PairsFormed, paresDesfeitos = conciliacaoFeita.PairsUndone,
             proximaPagina = (string?)null, completa = true
         });
     }
@@ -174,7 +174,7 @@ public static partial class PluggyEndpoints
     /// <summary>Transações de uma conta, da mais recente para a mais antiga, 50 por página.</summary>
     private static async Task<IResult> ListarTransacoesAsync(
         Guid contaId, string? estado, string? revisao, int? pagina,
-        AssistenteDbContext db, HttpContext context, CancellationToken ct)
+        AssistantDbContext db, HttpContext context, CancellationToken ct)
     {
         var numeroPagina = pagina ?? 1;
         if (numeroPagina is < 1 or > 10_000)
@@ -230,8 +230,8 @@ public static partial class PluggyEndpoints
     /// inválido, em vez do 400 genérico do binding automático.
     /// </remarks>
     private static async Task<IResult> RevisarTransacaoAsync(
-        Guid transacaoId, HttpRequest httpRequest, AssistenteDbContext db,
-        IPessoaAtual pessoa, HttpContext context, CancellationToken ct)
+        Guid transacaoId, HttpRequest httpRequest, AssistantDbContext db,
+        ICurrentPerson pessoa, HttpContext context, CancellationToken ct)
     {
         RevisarTransacaoRequest? request;
         try
@@ -275,7 +275,7 @@ public static partial class PluggyEndpoints
     }
 
     private static async Task AprenderRegraCategoriaAsync(
-        AssistenteDbContext db, Guid pessoaId, string descricao, string categoria, CancellationToken ct)
+        AssistantDbContext db, Guid pessoaId, string descricao, string categoria, CancellationToken ct)
     {
         var chave = CategoriasPessoais.ChaveDeRegra(descricao);
         if (chave is null) return; // A categoria vale só para esta transação.

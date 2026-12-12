@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Finance.Domain.Assistant;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
@@ -31,8 +31,8 @@ public class RevisaoIsolamentoTests
         obs.AwaitReview("formato_nao_validado");
         db.Installations.Add(instalacao); db.CapturedNotifications.Add(obs);
         using var scope = api.Factory.Services.CreateScope();
-        var protecao = scope.ServiceProvider.GetRequiredService<ProtecaoObservacoes>();
-        db.Entry(obs).Property<string?>("ProtectedText").CurrentValue = protecao.Proteger(idPessoa, obs.Id, "EVIDENCIA_SINTETICA");
+        var protecao = scope.ServiceProvider.GetRequiredService<NotificationTextProtector>();
+        db.Entry(obs).Property<string?>("ProtectedText").CurrentValue = protecao.Protect(idPessoa, obs.Id, "EVIDENCIA_SINTETICA");
         await db.SaveChangesAsync();
         return obs.Id;
     }
@@ -165,8 +165,8 @@ public class RevisaoIsolamentoTests
         using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         await Semear(api, banco, banco.PessoaA);
         banco.Relogio.Avancar(TimeSpan.FromDays(30));
-        var service = api.Factory.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<ExpiracaoPendenciasService>().Single();
-        Assert.Equal(1, await service.ExpirarLote(CancellationToken.None));
+        var service = api.Factory.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<PendingReviewExpirationService>().Single();
+        Assert.Equal(1, await service.ExpireBatchAsync(CancellationToken.None));
         await using var db = banco.Context();
         var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
         Assert.Equal("expirada", obs.Status);

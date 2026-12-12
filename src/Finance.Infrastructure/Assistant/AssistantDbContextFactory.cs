@@ -1,18 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace Finance.Infrastructure.Assistente;
+namespace Finance.Infrastructure.Assistant;
 
 /// <summary>
-/// Usada só pelo <c>dotnet ef</c> (migrations em <c>Assistente/Migrations</c>).
-/// Lê a conexão de <c>ConnectionStrings__Assistente</c>.
+/// Used only by <c>dotnet ef</c>. Reads the connection from <c>ConnectionStrings__Assistente</c>.
 /// </summary>
-public sealed class AssistenteDbContextFactory : IDesignTimeDbContextFactory<AssistenteDbContext>
+public sealed class AssistantDbContextFactory : IDesignTimeDbContextFactory<AssistantDbContext>
 {
-    public AssistenteDbContext CreateDbContext(string[] args)
+    public AssistantDbContext CreateDbContext(string[] args)
     {
-        var options = new DbContextOptionsBuilder<AssistenteDbContext>();
-        ConfiguracaoPersistenciaAssistente.CriarParaMigrations().Configurar(options);
+        var options = new DbContextOptionsBuilder<AssistantDbContext>();
+        AssistantDatabaseConfiguration.CreateForMigrations().Configure(options);
         return new(options.Options);
     }
 }

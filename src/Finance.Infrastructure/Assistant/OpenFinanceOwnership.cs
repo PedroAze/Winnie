@@ -1,17 +1,17 @@
 using Finance.Infrastructure.Pluggy;
 using Microsoft.Extensions.Options;
 
-namespace Finance.Infrastructure.Assistente;
+namespace Finance.Infrastructure.Assistant;
 
-public sealed class PropriedadeOpenFinance(IOptions<PluggyOptions> options, IPessoaAtual pessoa)
+public sealed class OpenFinanceOwnership(IOptions<PluggyOptions> options, ICurrentPerson person)
 {
-    public bool PertenceAPessoa(PluggyItem item)
+    public bool BelongsToCurrentPerson(PluggyItem item)
     {
-        if (pessoa.Id == Guid.Empty) return false;
-        // Um vínculo explícito no provedor nunca pode ser substituído pelo fallback local.
+        if (person.Id == Guid.Empty) return false;
+        // An explicit link at the provider can never be overridden by the local fallback.
         if (!string.IsNullOrWhiteSpace(item.ClientUserId))
-            return Guid.TryParse(item.ClientUserId, out var owner) && owner == pessoa.Id;
-        return options.Value.ProprietariosLegados.TryGetValue(item.Id, out var legado)
-            && legado == pessoa.Id;
+            return Guid.TryParse(item.ClientUserId, out var owner) && owner == person.Id;
+        return options.Value.LegacyItemOwners.TryGetValue(item.Id, out var legacyOwner)
+            && legacyOwner == person.Id;
     }
 }

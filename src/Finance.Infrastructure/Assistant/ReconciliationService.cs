@@ -1,112 +1,118 @@
 using Finance.Domain.Assistant;
 using Microsoft.EntityFrameworkCore;
 
-namespace Finance.Infrastructure.Assistente;
+namespace Finance.Infrastructure.Assistant;
 
-/// <summary>Quantos pares a rodada criou e quantos pares automáticos antigos ela separou.</summary>
-public sealed record ResultadoConciliacao(int Formados, int Desfeitos);
+public sealed record ReconciliationResult(int PairsFormed, int PairsUndone);
 
 /// <summary>
-/// Aplica o <see cref="InternalTransferMatcher"/> às transações da pessoa atual
-/// e grava os pares. As regras ficam no domínio; aqui só se busca e se salva.
+/// Runs the <see cref="InternalTransferMatcher"/> over the current person's transactions and
+/// stores the pairs. The rules live in the domain; this class only loads and saves.
 /// </summary>
-public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pessoa)
+public sealed class ReconciliationService(AssistantDbContext db, ICurrentPerson person)
 {
+    // Pluggy account type. On cards, the same words do not mean an investment.
+    private const string BankAccountType = "BANK";
+
     /// <summary>
-    /// Refaz a conciliação sobre todas as transações da pessoa, inclusive as já pareadas.
-    /// Assim o resultado depende só do conjunto de transações, e não da ordem em que as contas
-    /// foram sincronizadas: um par antigo que passa a empatar com uma transação nova é separado.
-    /// Pares recusados pela pessoa e transações descartadas ficam de fora. Antes do pareamento,
-    /// aplicações e resgates de investimento são marcados e saem da disputa por pares.
+    /// Recomputes every pair of the person, including the ones already paired, so the result
+    /// depends only on the set of transactions and not on the order the accounts were synced:
+    /// an old pair that becomes tied with a new transaction is undone. Pairs rejected by the
+    /// person and discarded transactions are left out, and investment movements are recognized
+    /// first so they never compete for a pair.
     /// </summary>
-    public async Task<ResultadoConciliacao> ConciliarAsync(CancellationToken ct)
+    public async Task<ReconciliationResult> ReconcileAsync(CancellationToken ct)
     {
-        var investimentos = await MarcarInvestimentosAsync(ct);
-        var candidatos = (await (
-            from transacao in db.OpenFinanceTransactions
-            join conta in db.OpenFinanceAccounts on transacao.AccountId equals conta.Id
-            where transacao.PersonId == pessoa.Id && conta.PersonId == pessoa.Id
-                && !transacao.CounterpartRejected && transacao.Review != "descartada"
-            select new TransferCandidate(
-                transacao.Id, transacao.AccountId, conta.Type, transacao.Date, transacao.SignedAmount, transacao.Currency))
-            .ToListAsync(ct))
-            .Where(x => !investimentos.Contains(x.Id))
+        var investments = await RecognizeInvestmentsAsync(ct);
+        var candidates = (await LoadCandidatesAsync(ct))
+            .Where(x => !investments.Contains(x.Id))
             .ToList();
 
-        var esperados = InternalTransferMatcher.FindPairs(candidatos).ToHashSet();
-        var pareadas = await db.OpenFinanceTransactions
-            .Where(x => x.PersonId == pessoa.Id && x.CounterpartId != null)
+        var expectedPairs = InternalTransferMatcher.FindPairs(candidates).ToHashSet();
+        var paired = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == person.Id && x.CounterpartId != null)
             .ToDictionaryAsync(x => x.Id, ct);
-        var atuais = pareadas.Values
+        var currentPairs = paired.Values
             .Where(x => x.SignedAmount < 0m)
             .Select(x => new TransferPair(x.Id, x.CounterpartId!.Value))
             .ToHashSet();
 
-        var desfazer = atuais.Except(esperados).ToList();
-        var formar = esperados.Except(atuais).ToList();
+        var pairsToUndo = currentPairs.Except(expectedPairs).ToList();
+        var pairsToForm = expectedPairs.Except(currentPairs).ToList();
 
-        // Separa antes de formar: uma transação pode trocar de par na mesma rodada.
-        foreach (var par in desfazer)
-            OpenFinanceTransaction.Unpair(pareadas[par.OutgoingId], pareadas[par.IncomingId]);
+        // Undo before forming: a transaction may switch pairs in the same round.
+        foreach (var pair in pairsToUndo)
+            OpenFinanceTransaction.Unpair(paired[pair.OutgoingId], paired[pair.IncomingId]);
 
-        var ids = formar.SelectMany(par => new[] { par.OutgoingId, par.IncomingId }).ToList();
-        var livres = await db.OpenFinanceTransactions
-            .Where(x => x.PersonId == pessoa.Id && ids.Contains(x.Id))
+        var idsToPair = pairsToForm.SelectMany(pair => new[] { pair.OutgoingId, pair.IncomingId }).ToList();
+        var unpaired = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == person.Id && idsToPair.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, ct);
-        foreach (var par in formar)
-            OpenFinanceTransaction.Pair(livres[par.OutgoingId], livres[par.IncomingId]);
+        foreach (var pair in pairsToForm)
+            OpenFinanceTransaction.Pair(unpaired[pair.OutgoingId], unpaired[pair.IncomingId]);
 
         await db.SaveChangesAsync(ct);
-        return new(formar.Count, desfazer.Count);
+        return new(pairsToForm.Count, pairsToUndo.Count);
     }
 
     /// <summary>
-    /// Marca aplicações e resgates nas contas bancárias (no cartão, as mesmas palavras não
-    /// significam investimento). Devolve os ids que ficaram marcados; grava junto com os pares.
+    /// The person says the movement is not internal: rejects the pair (both ends) or the
+    /// investment recognition, permanently. False when the transaction does not exist for the
+    /// current person or is not an internal movement.
     /// </summary>
-    private async Task<HashSet<Guid>> MarcarInvestimentosAsync(CancellationToken ct)
+    public async Task<bool> RejectInternalMovementAsync(Guid transactionId, CancellationToken ct)
     {
-        var contasBancarias = (await db.OpenFinanceAccounts
-            .Where(x => x.PersonId == pessoa.Id && x.Type == "BANK")
-            .Select(x => x.Id)
-            .ToListAsync(ct)).ToHashSet();
-        var transacoes = await db.OpenFinanceTransactions
-            .Where(x => x.PersonId == pessoa.Id && (contasBancarias.Contains(x.AccountId) || x.IsInvestment))
-            .ToListAsync(ct);
+        var transaction = await db.OpenFinanceTransactions
+            .SingleOrDefaultAsync(x => x.Id == transactionId && x.PersonId == person.Id, ct);
+        if (transaction is null) return false;
 
-        var marcadas = new HashSet<Guid>();
-        foreach (var transacao in transacoes)
+        if (transaction.CounterpartId is { } counterpartId)
         {
-            var naConta = contasBancarias.Contains(transacao.AccountId);
-            transacao.ApplyInvestmentRecognition(naConta && InvestmentDescription.DescribesInvestmentMovement(transacao.Description));
-            if (transacao.IsInvestment) marcadas.Add(transacao.Id);
+            var counterpart = await db.OpenFinanceTransactions
+                .SingleAsync(x => x.Id == counterpartId && x.PersonId == person.Id, ct);
+            OpenFinanceTransaction.RejectPair(transaction, counterpart);
         }
-        return marcadas;
-    }
-
-    /// <summary>
-    /// A pessoa diz que a movimentação não é interna: desfaz o par (as duas pontas) ou tira a
-    /// marcação de investimento, de forma permanente. Falso quando a transação não existe para
-    /// a pessoa atual ou não é uma movimentação interna.
-    /// </summary>
-    public async Task<bool> DesfazerAsync(Guid transacaoId, CancellationToken ct)
-    {
-        var transacao = await db.OpenFinanceTransactions
-            .SingleOrDefaultAsync(x => x.Id == transacaoId && x.PersonId == pessoa.Id, ct);
-        if (transacao is null) return false;
-
-        if (transacao.CounterpartId is { } contrapartidaId)
-        {
-            var contrapartida = await db.OpenFinanceTransactions
-                .SingleAsync(x => x.Id == contrapartidaId && x.PersonId == pessoa.Id, ct);
-            OpenFinanceTransaction.RejectPair(transacao, contrapartida);
-        }
-        else if (transacao.IsInvestment)
-            transacao.RejectInvestment();
+        else if (transaction.IsInvestment)
+            transaction.RejectInvestment();
         else
             return false;
 
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    private Task<List<TransferCandidate>> LoadCandidatesAsync(CancellationToken ct) => (
+        from transaction in db.OpenFinanceTransactions
+        join account in db.OpenFinanceAccounts on transaction.AccountId equals account.Id
+        where transaction.PersonId == person.Id && account.PersonId == person.Id
+            && !transaction.CounterpartRejected && transaction.Review != ReviewStates.Discarded
+        select new TransferCandidate(
+            transaction.Id, transaction.AccountId, account.Type, transaction.Date, transaction.SignedAmount, transaction.Currency))
+        .ToListAsync(ct);
+
+    /// <summary>
+    /// Marks deposits and redemptions on bank accounts and returns the ids that ended up
+    /// marked. Saved together with the pairs.
+    /// </summary>
+    private async Task<HashSet<Guid>> RecognizeInvestmentsAsync(CancellationToken ct)
+    {
+        var bankAccounts = (await db.OpenFinanceAccounts
+            .Where(x => x.PersonId == person.Id && x.Type == BankAccountType)
+            .Select(x => x.Id)
+            .ToListAsync(ct)).ToHashSet();
+        // Also loads transactions marked earlier, so a mark that no longer applies is removed.
+        var transactions = await db.OpenFinanceTransactions
+            .Where(x => x.PersonId == person.Id && (bankAccounts.Contains(x.AccountId) || x.IsInvestment))
+            .ToListAsync(ct);
+
+        var investments = new HashSet<Guid>();
+        foreach (var transaction in transactions)
+        {
+            var isOnBankAccount = bankAccounts.Contains(transaction.AccountId);
+            transaction.ApplyInvestmentRecognition(
+                isOnBankAccount && InvestmentDescription.DescribesInvestmentMovement(transaction.Description));
+            if (transaction.IsInvestment) investments.Add(transaction.Id);
+        }
+        return investments;
     }
 }

@@ -1,4 +1,4 @@
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 
 namespace Finance.Api.Assistente;
 
@@ -15,10 +15,10 @@ public static partial class PluggyEndpoints
         grupo.MapDelete("/transacoes/{transacaoId:guid}/movimentacao-interna", DesfazerMovimentacaoInternaAsync);
     }
 
-    private static async Task<IResult> ConciliarAsync(ConciliacaoService conciliacao, CancellationToken ct)
+    private static async Task<IResult> ConciliarAsync(ReconciliationService conciliacao, CancellationToken ct)
     {
-        var resultado = await conciliacao.ConciliarAsync(ct);
-        return Results.Ok(new { pares = resultado.Formados, desfeitos = resultado.Desfeitos });
+        var resultado = await conciliacao.ReconcileAsync(ct);
+        return Results.Ok(new { pares = resultado.PairsFormed, desfeitos = resultado.PairsUndone });
     }
 
     /// <summary>
@@ -26,8 +26,8 @@ public static partial class PluggyEndpoints
     /// volta aos totais e não é marcado de novo.
     /// </summary>
     private static async Task<IResult> DesfazerMovimentacaoInternaAsync(
-        Guid transacaoId, ConciliacaoService conciliacao, HttpContext context, CancellationToken ct)
-        => await conciliacao.DesfazerAsync(transacaoId, ct)
+        Guid transacaoId, ReconciliationService conciliacao, HttpContext context, CancellationToken ct)
+        => await conciliacao.RejectInternalMovementAsync(transacaoId, ct)
             ? Results.NoContent()
             : NaoEncontrado(context, "A transação não foi encontrada ou não é uma movimentação interna.");
 }

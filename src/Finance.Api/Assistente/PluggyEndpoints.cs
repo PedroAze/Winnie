@@ -1,4 +1,4 @@
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Finance.Infrastructure.Pluggy;
 
 namespace Finance.Api.Assistente;
@@ -8,7 +8,7 @@ namespace Finance.Api.Assistente;
 /// Conexoes, Sincronizacao, Historico, Categorias e Conciliacao.
 /// </summary>
 /// <remarks>
-/// O isolamento entre pessoas vem do filtro global do <see cref="AssistenteDbContext"/>;
+/// O isolamento entre pessoas vem do filtro global do <see cref="AssistantDbContext"/>;
 /// a posse da conexão no provedor é revalidada pelo <see cref="PropriedadeOpenFinanceFilter"/>.
 /// </remarks>
 public static partial class PluggyEndpoints

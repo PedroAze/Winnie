@@ -98,7 +98,7 @@ public sealed class HistoricoTransacoesTests
         return transacao;
     }
 
-    private static OpenFinanceAccount AdicionarConta(Finance.Infrastructure.Assistente.AssistenteDbContext db, Guid pessoa, string banco, string nome, string tipo = "BANK")
+    private static OpenFinanceAccount AdicionarConta(Finance.Infrastructure.Assistant.AssistantDbContext db, Guid pessoa, string banco, string nome, string tipo = "BANK")
     {
         var conexao = new OpenFinanceConnection(Guid.NewGuid(), pessoa, Guid.NewGuid().ToString("N"), banco, "UPDATED", DateTimeOffset.UtcNow);
         var conta = new OpenFinanceAccount(Guid.NewGuid(), pessoa, conexao.Id, Guid.NewGuid().ToString("N"), tipo, null, "1234", nome, null, 0m, "BRL", DateTimeOffset.UtcNow);

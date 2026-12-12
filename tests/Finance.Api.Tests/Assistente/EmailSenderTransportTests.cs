@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using Finance.Infrastructure.Assistente;
+using Finance.Infrastructure.Assistant;
 using Microsoft.Extensions.Configuration;
 namespace Finance.Api.Tests.Assistente;
 public class EmailSenderTransportTests
@@ -21,8 +21,8 @@ public class EmailSenderTransportTests
         }).Build();
         var sender = new EmailSender(config);
         const string link="https://localhost:5081/confirmEmail?userId=pessoa&amp;code=teste%2Bcodigo";
-        if(recuperar) await sender.SendPasswordResetLinkAsync(new UsuarioIdentity(), "pessoa@example.test",link);
-        else await sender.SendConfirmationLinkAsync(new UsuarioIdentity(), "pessoa@example.test",link);
+        if(recuperar) await sender.SendPasswordResetLinkAsync(new ApplicationUser(), "pessoa@example.test",link);
+        else await sender.SendConfirmationLinkAsync(new ApplicationUser(), "pessoa@example.test",link);
         var mime = (await receber).Replace("=\r\n", "").Replace("=\n", "");
         Assert.Contains("text/plain",mime);
         Assert.DoesNotContain("&amp;",mime);
