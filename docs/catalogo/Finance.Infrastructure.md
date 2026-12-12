@@ -1,113 +1,190 @@
 # Catálogo: Finance.Infrastructure
 
-Revisão do código: 05/12/2026. [Índice](README.md) · [Guia explicado](../entenda-o-winnie.md).
+Revisão do código: 12/12/2026. [Índice](README.md) · [Guia explicado](../entenda-o-winnie.md).
 
 Cada entrada aponta ao arquivo original. Assinaturas, membros e chamadas foram extraídos da sintaxe C# (Roslyn); as explicações descrevem o papel dos componentes. Chamadas listadas não representam necessariamente ordem de execução: podem estar em ramos, lambdas ou condições. `public` é acesso externo; `private` restringe ao tipo; `protected` permite classes derivadas.
 
-- [Assistente/AssistenteDbContext.cs](#arquivo-1)
-- [Assistente/AssistenteDbContextFactory.cs](#arquivo-2)
-- [Assistente/AssistentePostgreSqlDbContext.cs](#arquivo-3)
-- [Assistente/AssistentePostgreSqlDbContextFactory.cs](#arquivo-4)
-- [Assistente/EmailSender.cs](#arquivo-5)
-- [Assistente/ErrosPersistenciaAssistente.cs](#arquivo-6)
-- [Assistente/ExpiracaoPendenciasService.cs](#arquivo-7)
-- [Assistente/ImportacaoService.cs](#arquivo-8)
-- [Assistente/Migrations/20261004005958_CriarAssistentePessoal.cs](#arquivo-9)
-- [Assistente/Migrations/20261004005958_CriarAssistentePessoal.Designer.cs](#arquivo-10)
-- [Assistente/Migrations/20261004154339_AutorizarCaptura.cs](#arquivo-11)
-- [Assistente/Migrations/20261004154339_AutorizarCaptura.Designer.cs](#arquivo-12)
-- [Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.cs](#arquivo-13)
-- [Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.Designer.cs](#arquivo-14)
-- [Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.cs](#arquivo-15)
-- [Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.Designer.cs](#arquivo-16)
-- [Assistente/Migrations/20261006184000_MarcarDecisoesConciliacaoLegadas.cs](#arquivo-17)
-- [Assistente/Migrations/20261006184000_MarcarDecisoesConciliacaoLegadas.Designer.cs](#arquivo-18)
-- [Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.cs](#arquivo-19)
-- [Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.Designer.cs](#arquivo-20)
-- [Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.cs](#arquivo-21)
-- [Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.Designer.cs](#arquivo-22)
-- [Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.cs](#arquivo-23)
-- [Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.Designer.cs](#arquivo-24)
-- [Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.cs](#arquivo-25)
-- [Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.Designer.cs](#arquivo-26)
-- [Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.cs](#arquivo-27)
-- [Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.Designer.cs](#arquivo-28)
-- [Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.cs](#arquivo-29)
-- [Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.Designer.cs](#arquivo-30)
-- [Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.cs](#arquivo-31)
-- [Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.Designer.cs](#arquivo-32)
-- [Assistente/Migrations/AssistenteDbContextModelSnapshot.cs](#arquivo-33)
-- [Assistente/OpenFinanceService.cs](#arquivo-34)
-- [Assistente/Persistence/MovimentacaoRegistro.cs](#arquivo-35)
-- [Assistente/PersistenciaAssistente.cs](#arquivo-36)
-- [Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.cs](#arquivo-37)
-- [Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.Designer.cs](#arquivo-38)
-- [Assistente/PostgreSqlMigrations/AssistentePostgreSqlDbContextModelSnapshot.cs](#arquivo-39)
-- [Assistente/PropriedadeOpenFinance.cs](#arquivo-40)
-- [Assistente/ProtecaoObservacoes.cs](#arquivo-41)
-- [Assistente/RevisaoService.cs](#arquivo-42)
-- [Assistente/UsuarioIdentity.cs](#arquivo-43)
-- [Contracts/ConsultaContas.cs](#arquivo-44)
-- [Contracts/ContaArmazenada.cs](#arquivo-45)
-- [Contracts/ContinuacaoExtrato.cs](#arquivo-46)
-- [Contracts/ExtratoArmazenado.cs](#arquivo-47)
-- [Contracts/PaginaContasArmazenada.cs](#arquivo-48)
-- [Exceptions/ConcorrenciaPersistenteException.cs](#arquivo-49)
-- [Exceptions/ContinuacaoExtratoInvalidaException.cs](#arquivo-50)
-- [Exceptions/EstadoPersistidoInvalidoException.cs](#arquivo-51)
-- [Exceptions/PersistenciaIndisponivelException.cs](#arquivo-52)
-- [Migrations/20261002021738_CriarContas.cs](#arquivo-53)
-- [Migrations/20261002021738_CriarContas.Designer.cs](#arquivo-54)
-- [Migrations/20261002124337_AdicionarMovimentacoesEReferencia.cs](#arquivo-55)
-- [Migrations/20261002124337_AdicionarMovimentacoesEReferencia.Designer.cs](#arquivo-56)
-- [Migrations/FinanceDbContextModelSnapshot.cs](#arquivo-57)
-- [Persistence/ContaRegistro.cs](#arquivo-58)
-- [Persistence/ContaRegistroConfiguration.cs](#arquivo-59)
-- [Persistence/ContaRegistroMapper.cs](#arquivo-60)
-- [Persistence/FinanceDbContext.cs](#arquivo-61)
-- [Persistence/MovimentacaoRegistro.cs](#arquivo-62)
-- [Persistence/MovimentacaoRegistroConfiguration.cs](#arquivo-63)
-- [Persistence/ValorMonetarioPersistido.cs](#arquivo-64)
-- [Pluggy/IPluggyClient.cs](#arquivo-65)
-- [Pluggy/LeitorTransacoesPluggy.cs](#arquivo-66)
-- [Pluggy/PluggyClient.cs](#arquivo-67)
-- [Pluggy/PluggyContracts.cs](#arquivo-68)
-- [Pluggy/PluggyOptions.cs](#arquivo-69)
-- [Services/ContasSqlServer.cs](#arquivo-70)
-- [Services/ExtratosSqlServer.cs](#arquivo-71)
-- [Services/ListagemContasSqlServer.cs](#arquivo-72)
+- [Assistant/ApplicationUser.cs](#arquivo-1)
+- [Assistant/AssistantDatabase.cs](#arquivo-2)
+- [Assistant/AssistantDbContext.cs](#arquivo-3)
+- [Assistant/AssistantDbContextFactory.cs](#arquivo-4)
+- [Assistant/EmailSender.cs](#arquivo-5)
+- [Assistant/ICurrentPerson.cs](#arquivo-6)
+- [Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.cs](#arquivo-7)
+- [Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.Designer.cs](#arquivo-8)
+- [Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.cs](#arquivo-9)
+- [Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.Designer.cs](#arquivo-10)
+- [Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.cs](#arquivo-11)
+- [Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.Designer.cs](#arquivo-12)
+- [Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.cs](#arquivo-13)
+- [Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.Designer.cs](#arquivo-14)
+- [Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.cs](#arquivo-15)
+- [Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.Designer.cs](#arquivo-16)
+- [Assistant/Migrations/AssistantDbContextModelSnapshot.cs](#arquivo-17)
+- [Assistant/NotificationImportService.cs](#arquivo-18)
+- [Assistant/NotificationTextProtector.cs](#arquivo-19)
+- [Assistant/OpenFinanceOwnership.cs](#arquivo-20)
+- [Assistant/OpenFinanceService.cs](#arquivo-21)
+- [Assistant/PendingReviewExpirationService.cs](#arquivo-22)
+- [Assistant/Persistence/PersonalTransactionRecord.cs](#arquivo-23)
+- [Assistant/PostgresErrors.cs](#arquivo-24)
+- [Assistant/ReconciliationService.cs](#arquivo-25)
+- [Assistant/ReviewService.cs](#arquivo-26)
+- [Contracts/AccountQuery.cs](#arquivo-27)
+- [Contracts/StatementContinuation.cs](#arquivo-28)
+- [Contracts/StoredAccount.cs](#arquivo-29)
+- [Contracts/StoredAccountPage.cs](#arquivo-30)
+- [Contracts/StoredStatement.cs](#arquivo-31)
+- [Exceptions/InvalidPersistedStateException.cs](#arquivo-32)
+- [Exceptions/InvalidStatementContinuationException.cs](#arquivo-33)
+- [Exceptions/PersistenceUnavailableException.cs](#arquivo-34)
+- [Exceptions/PersistentConcurrencyException.cs](#arquivo-35)
+- [Migrations/20261002021738_CriarContas.cs](#arquivo-36)
+- [Migrations/20261002021738_CriarContas.Designer.cs](#arquivo-37)
+- [Migrations/20261002124337_AdicionarMovimentacoesEReferencia.cs](#arquivo-38)
+- [Migrations/20261002124337_AdicionarMovimentacoesEReferencia.Designer.cs](#arquivo-39)
+- [Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs](#arquivo-40)
+- [Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.Designer.cs](#arquivo-41)
+- [Migrations/FinanceDbContextModelSnapshot.cs](#arquivo-42)
+- [Persistence/AccountRecord.cs](#arquivo-43)
+- [Persistence/AccountRecordConfiguration.cs](#arquivo-44)
+- [Persistence/AccountRecordMapper.cs](#arquivo-45)
+- [Persistence/FinanceDbContext.cs](#arquivo-46)
+- [Persistence/MovementRecord.cs](#arquivo-47)
+- [Persistence/MovementRecordConfiguration.cs](#arquivo-48)
+- [Persistence/PersistedMoney.cs](#arquivo-49)
+- [Pluggy/IPluggyClient.cs](#arquivo-50)
+- [Pluggy/PluggyClient.cs](#arquivo-51)
+- [Pluggy/PluggyContracts.cs](#arquivo-52)
+- [Pluggy/PluggyOptions.cs](#arquivo-53)
+- [Pluggy/PluggyTransactionReader.cs](#arquivo-54)
+- [Services/AccountListingSqlServer.cs](#arquivo-55)
+- [Services/AccountsSqlServer.cs](#arquivo-56)
+- [Services/StatementsSqlServer.cs](#arquivo-57)
 
 <a id="arquivo-1"></a>
-## AssistenteDbContext.cs
+## ApplicationUser.cs
 
-Arquivo: [src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/ApplicationUser.cs](../../src/Finance.Infrastructure/Assistant/ApplicationUser.cs)
+
+Usuário de autenticação do Identity; o ID dele é o ID da pessoa (Person).
+
+### `ApplicationUser` — classe
+
+Herda/implementa: `: IdentityUser<Guid>`.
+
+#### [ApplicationUser.ApplicationUser](../../src/Finance.Infrastructure/Assistant/ApplicationUser.cs#L7)
+
+Constrói o objeto e estabelece seu estado inicial. Verifique validações e dependências abaixo; construtor não retorna um valor separado do objeto criado.
+
+Assinatura: `public ApplicationUser()`.
+
+Operações/dependências chamadas: `Guid.NewGuid`.
+
+
+<a id="arquivo-2"></a>
+## AssistantDatabase.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/AssistantDatabase.cs](../../src/Finance.Infrastructure/Assistant/AssistantDatabase.cs)
+
+Conexão validada com o banco pessoal PostgreSQL; recusa catálogos reservados (FinanceEstudos e os do sistema) e configuração antiga com SqlServer.
+
+### `AssistantDatabase` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `AssistantDatabase(string ConnectionString, string DatabaseName)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+#### [AssistantDatabase.Configure](../../src/Finance.Infrastructure/Assistant/AssistantDatabase.cs#L10)
+
+Define estado de autorização, origens e permissão da instalação.
+
+Assinatura: `public void Configure(DbContextOptionsBuilder options)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `options.UseNpgsql`.
+
+### `AssistantDatabaseConfiguration` — classe
+
+**Estado interno / constantes:**
+
+- `private static readonly string[] ReservedDatabases = ["FinanceEstudos", "postgres", "template0", "template1"];`
+
+#### [AssistantDatabaseConfiguration.Create](../../src/Finance.Infrastructure/Assistant/AssistantDatabase.cs#L19)
+
+Monta o objeto de erro HTTP com o status e detalhes permitidos.
+
+Assinatura: `public static AssistantDatabase Create(IConfiguration configuration)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `Create`, `configuration.GetConnectionString`.
+
+#### [AssistantDatabaseConfiguration.Create](../../src/Finance.Infrastructure/Assistant/AssistantDatabase.cs#L26)
+
+Monta o objeto de erro HTTP com o status e detalhes permitidos.
+
+Assinatura: `public static AssistantDatabase Create(string? connectionString, string? providerName)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `EnsurePostgreSql`, `ReservedDatabases.Contains`.
+
+Rejeições explícitas no corpo: `throw new InvalidOperationException("Configure ConnectionStrings:Assistente to use the personal mode.");`; `throw new InvalidOperationException("Use a separate personal database.");`; `throw new InvalidOperationException("The personal database configuration is invalid. Inform host and database.");`.
+
+#### [AssistantDatabaseConfiguration.CreateForMigrations](../../src/Finance.Infrastructure/Assistant/AssistantDatabase.cs#L47)
+
+Configuração usada pelo dotnet ef: lê a conexão do ambiente e aplica as mesmas validações da API.
+
+Assinatura: `public static AssistantDatabase CreateForMigrations()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `Create`, `Environment.GetEnvironmentVariable`.
+
+#### [AssistantDatabaseConfiguration.EnsurePostgreSql](../../src/Finance.Infrastructure/Assistant/AssistantDatabase.cs#L51)
+
+Aceita só PostgreSql como provedor; configuração antiga com SqlServer falha na subida em vez de ser ignorada.
+
+Assinatura: `private static void EnsurePostgreSql(string? providerName)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `.Trim`.
+
+Rejeições explícitas no corpo: `throw new InvalidOperationException( "The assistant uses only PostgreSQL since 2026-12-06. Remove Assistente:Banco:Provedor=SqlServer and point ConnectionStrings:Assistente to PostgreSQL.");`; `throw new InvalidOperationException("Assistente:Banco:Provedor, when set, must be PostgreSql.");`.
+
+
+<a id="arquivo-3"></a>
+## AssistantDbContext.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/AssistantDbContext.cs](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs)
 
 Contexto EF Core do assistente e Identity; mapeia entidades, índices, relacionamentos e filtros por pessoa.
 
-### `AssistenteDbContext` — classe
+### `AssistantDbContext` — classe
 
-Herda/implementa: `: IdentityDbContext<UsuarioIdentity, IdentityRole<Guid>, Guid>(options)`.
+Herda/implementa: `: IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)`.
 
-**Construtor primário / dados posicionais:** `AssistenteDbContext(DbContextOptions options, IPessoaAtual? pessoa = null)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `AssistantDbContext(DbContextOptions<AssistantDbContext> options, ICurrentPerson? person = null)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 **Propriedades:**
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [PessoaId](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L13) | `public Guid PessoaId => pessoa?.Id ?? Guid.Empty;` |
-| [Pessoas](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L14) | `public DbSet<Pessoa> Pessoas => Set<Pessoa>();` |
-| [Instalacoes](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L15) | `public DbSet<Instalacao> Instalacoes => Set<Instalacao>();` |
-| [Observacoes](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L16) | `public DbSet<Observacao> Observacoes => Set<Observacao>();` |
-| [Movimentacoes](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L17) | `public DbSet<MovimentacaoRegistro> Movimentacoes => Set<MovimentacaoRegistro>();` |
-| [ConexoesOpenFinance](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L18) | `public DbSet<ConexaoOpenFinance> ConexoesOpenFinance => Set<ConexaoOpenFinance>();` |
-| [ContasOpenFinance](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L19) | `public DbSet<ContaOpenFinance> ContasOpenFinance => Set<ContaOpenFinance>();` |
-| [TransacoesOpenFinance](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L20) | `public DbSet<TransacaoOpenFinance> TransacoesOpenFinance => Set<TransacaoOpenFinance>();` |
-| [EstabelecimentosCnpj](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L21) | `public DbSet<EstabelecimentoCnpj> EstabelecimentosCnpj => Set<EstabelecimentoCnpj>();` |
-| [RegrasCategoriaEstabelecimento](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L22) | `public DbSet<RegraCategoriaEstabelecimento> RegrasCategoriaEstabelecimento => Set<RegraCategoriaEstabelecimento>();` |
+| [CurrentPersonId](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L14) | `public Guid CurrentPersonId => person?.Id ?? Guid.Empty;` |
+| [People](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L15) | `public DbSet<Person> People => Set<Person>();` |
+| [Installations](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L16) | `public DbSet<Installation> Installations => Set<Installation>();` |
+| [CapturedNotifications](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L17) | `public DbSet<CapturedNotification> CapturedNotifications => Set<CapturedNotification>();` |
+| [PersonalTransactions](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L18) | `public DbSet<PersonalTransactionRecord> PersonalTransactions => Set<PersonalTransactionRecord>();` |
+| [OpenFinanceConnections](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L19) | `public DbSet<OpenFinanceConnection> OpenFinanceConnections => Set<OpenFinanceConnection>();` |
+| [OpenFinanceAccounts](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L20) | `public DbSet<OpenFinanceAccount> OpenFinanceAccounts => Set<OpenFinanceAccount>();` |
+| [OpenFinanceTransactions](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L21) | `public DbSet<OpenFinanceTransaction> OpenFinanceTransactions => Set<OpenFinanceTransaction>();` |
+| [CnpjCompanies](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L22) | `public DbSet<CnpjCompany> CnpjCompanies => Set<CnpjCompany>();` |
+| [MerchantCategoryRules](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L23) | `public DbSet<MerchantCategoryRule> MerchantCategoryRules => Set<MerchantCategoryRule>();` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
-#### [AssistenteDbContext.OnModelCreating](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L23)
+#### [AssistantDbContext.OnModelCreating](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L24)
 
 Configura como os tipos e relacionamentos viram tabelas, índices, constraints e filtros EF.
 
@@ -115,1126 +192,175 @@ Assinatura: `protected override void OnModelCreating(ModelBuilder model)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `base.OnModelCreating`, `string.Equals`, `model.Entity<UsuarioIdentity>().HasIndex(x => x.NormalizedEmail).IsUnique() .HasFilter`, `model.Entity<UsuarioIdentity>().HasIndex(x => x.NormalizedEmail).IsUnique`, `model.Entity<UsuarioIdentity>().HasIndex`, `model.Entity<UsuarioIdentity>`, `Coluna`, `model.Entity<Pessoa>`, `e.ToTable`, `e.HasKey`, `e.Property(x => x.NomeExibicao).HasMaxLength(100).IsRequired`, `e.Property(x => x.NomeExibicao).HasMaxLength`, `e.Property`, `e.HasOne<UsuarioIdentity>().WithOne().HasForeignKey<Pessoa>(x => x.Id).OnDelete` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `base.OnModelCreating`, `model.Entity<ApplicationUser>().HasIndex(x => x.NormalizedEmail).IsUnique() .HasFilter`, `model.Entity<ApplicationUser>().HasIndex(x => x.NormalizedEmail).IsUnique`, `model.Entity<ApplicationUser>().HasIndex`, `model.Entity<ApplicationUser>`, `model.Entity<Person>`, `e.ToTable`, `e.HasKey`, `e.Property(x => x.DisplayName).HasMaxLength(100).IsRequired`, `e.Property(x => x.DisplayName).HasMaxLength`, `e.Property`, `e.HasOne<ApplicationUser>().WithOne().HasForeignKey<Person>(x => x.Id).OnDelete`, `e.HasOne<ApplicationUser>().WithOne().HasForeignKey<Person>`, `e.HasOne<ApplicationUser>().WithOne` (lista parcial; o link mostra o corpo completo).
 
-#### [AssistenteDbContext.SaveChanges](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L158)
+#### [AssistantDbContext.SaveChanges](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L149)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Gera nova versão das linhas alteradas antes de salvar (controle de concorrência otimista).
 
 Assinatura: `public override int SaveChanges(bool acceptAllChangesOnSuccess)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `PrepararVersoesPostgreSql`, `base.SaveChanges`.
+Operações/dependências chamadas: `AssignNewVersions`, `base.SaveChanges`.
 
-#### [AssistenteDbContext.SaveChangesAsync](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L164)
+#### [AssistantDbContext.SaveChangesAsync](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L155)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Versão assíncrona de SaveChanges, com a mesma geração de versão.
 
 Assinatura: `public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `PrepararVersoesPostgreSql`, `base.SaveChangesAsync`.
+Operações/dependências chamadas: `AssignNewVersions`, `base.SaveChangesAsync`.
 
-#### [AssistenteDbContext.PrepararVersoesPostgreSql](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L170)
+#### [AssistantDbContext.AssignNewVersions](../../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs#L163)
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+Atribui bytes aleatórios como nova versão a toda linha versionada adicionada ou alterada.
 
-Assinatura: `private void PrepararVersoesPostgreSql()`.
+Assinatura: `private void AssignNewVersions()`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `string.Equals`, `ChangeTracker.Entries<MovimentacaoRegistro>() .Where`, `ChangeTracker.Entries<MovimentacaoRegistro>`, `RandomNumberGenerator.GetBytes`, `ChangeTracker.Entries<Observacao>() .Where`, `ChangeTracker.Entries<Observacao>`, `entrada.Property<byte[]>`.
-
-### Funções locais
-
-São auxiliares declarados dentro de outro método/fluxo, não endpoints independentes.
-
-- [Coluna](../../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs#L29): `string Coluna(string nome)`. Auxilia o fluxo que a contém; consulte o corpo no link para a regra específica.
-
-<a id="arquivo-2"></a>
-## AssistenteDbContextFactory.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/AssistenteDbContextFactory.cs](../../src/Finance.Infrastructure/Assistente/AssistenteDbContextFactory.cs)
-
-Cria contexto em tempo de desenvolvimento para comandos de migrations, exigindo catálogo pessoal separado.
-
-### `AssistenteDbContextFactory` — classe
-
-Herda/implementa: `: IDesignTimeDbContextFactory<AssistenteDbContext>`.
-
-#### [AssistenteDbContextFactory.CreateDbContext](../../src/Finance.Infrastructure/Assistente/AssistenteDbContextFactory.cs#L7)
-
-Cria o contexto para ferramentas de migrations a partir da configuração permitida.
-
-Assinatura: `public AssistenteDbContext CreateDbContext(string[] args)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `ConfiguracaoPersistenciaAssistente.CriarParaMigrations`, `persistencia.Configurar`.
-
-
-<a id="arquivo-3"></a>
-## AssistentePostgreSqlDbContext.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/AssistentePostgreSqlDbContext.cs](../../src/Finance.Infrastructure/Assistente/AssistentePostgreSqlDbContext.cs)
-
-Subclasse vazia do AssistenteDbContext que existe só para manter um histórico de migrations PostgreSQL separado do SQL Server.
-
-### `AssistentePostgreSqlDbContext` — classe
-
-Herda/implementa: `: AssistenteDbContext(options, pessoa)`.
-
-**Construtor primário / dados posicionais:** `AssistentePostgreSqlDbContext( DbContextOptions<AssistentePostgreSqlDbContext> options, IPessoaAtual? pessoa = null)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+Operações/dependências chamadas: `ChangeTracker.Entries<PersonalTransactionRecord>() .Where`, `ChangeTracker.Entries<PersonalTransactionRecord>`, `RandomNumberGenerator.GetBytes`, `ChangeTracker.Entries<CapturedNotification>() .Where`, `ChangeTracker.Entries<CapturedNotification>`, `entry.Property<byte[]>`.
 
 
 <a id="arquivo-4"></a>
-## AssistentePostgreSqlDbContextFactory.cs
+## AssistantDbContextFactory.cs
 
-Arquivo: [src/Finance.Infrastructure/Assistente/AssistentePostgreSqlDbContextFactory.cs](../../src/Finance.Infrastructure/Assistente/AssistentePostgreSqlDbContextFactory.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/AssistantDbContextFactory.cs](../../src/Finance.Infrastructure/Assistant/AssistantDbContextFactory.cs)
 
-Cria o contexto PostgreSQL em tempo de design (dotnet ef), exigindo Assistente__Banco__Provedor=PostgreSql.
+Cria contexto em tempo de desenvolvimento para comandos de migrations, exigindo catálogo pessoal separado.
 
-### `AssistentePostgreSqlDbContextFactory` — classe
+### `AssistantDbContextFactory` — classe
 
-Herda/implementa: `: IDesignTimeDbContextFactory<AssistentePostgreSqlDbContext>`.
+Herda/implementa: `: IDesignTimeDbContextFactory<AssistantDbContext>`.
 
-#### [AssistentePostgreSqlDbContextFactory.CreateDbContext](../../src/Finance.Infrastructure/Assistente/AssistentePostgreSqlDbContextFactory.cs#L8)
+#### [AssistantDbContextFactory.CreateDbContext](../../src/Finance.Infrastructure/Assistant/AssistantDbContextFactory.cs#L11)
 
 Cria o contexto para ferramentas de migrations a partir da configuração permitida.
 
-Assinatura: `public AssistentePostgreSqlDbContext CreateDbContext(string[] args)`.
+Assinatura: `public AssistantDbContext CreateDbContext(string[] args)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `ConfiguracaoPersistenciaAssistente.CriarParaMigrations`, `persistencia.Configurar`.
-
-Rejeições explícitas no corpo: `throw new InvalidOperationException("Defina Assistente__Banco__Provedor=PostgreSql antes de criar migrations PostgreSQL.");`.
+Operações/dependências chamadas: `AssistantDatabaseConfiguration.CreateForMigrations().Configure`, `AssistantDatabaseConfiguration.CreateForMigrations`.
 
 
 <a id="arquivo-5"></a>
 ## EmailSender.cs
 
-Arquivo: [src/Finance.Infrastructure/Assistente/EmailSender.cs](../../src/Finance.Infrastructure/Assistente/EmailSender.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/EmailSender.cs](../../src/Finance.Infrastructure/Assistant/EmailSender.cs)
 
 Implementa envio SMTP das mensagens de identidade; falha de transporte vira exceção controlada.
 
-### `EnvioEmailIndisponivelException` — classe
+### `EmailUnavailableException` — classe
 
 Herda/implementa: `: Exception`.
 
-#### [EnvioEmailIndisponivelException.EnvioEmailIndisponivelException](../../src/Finance.Infrastructure/Assistente/EmailSender.cs#L9)
+#### [EmailUnavailableException.EmailUnavailableException](../../src/Finance.Infrastructure/Assistant/EmailSender.cs#L10)
 
 Constrói o objeto e estabelece seu estado inicial. Verifique validações e dependências abaixo; construtor não retorna um valor separado do objeto criado.
 
-Assinatura: `public EnvioEmailIndisponivelException()`.
+Assinatura: `public EmailUnavailableException()`.
 
 ### `EmailSender` — classe
 
-Herda/implementa: `: IEmailSender<UsuarioIdentity>`.
+Herda/implementa: `: IEmailSender<ApplicationUser>`.
 
 **Construtor primário / dados posicionais:** `EmailSender(IConfiguration configuration)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
-#### [EmailSender.SendConfirmationLinkAsync](../../src/Finance.Infrastructure/Assistente/EmailSender.cs#L14)
+**Estado interno / constantes:**
+
+- `private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);`
+
+#### [EmailSender.SendConfirmationLinkAsync](../../src/Finance.Infrastructure/Assistant/EmailSender.cs#L18)
 
 Envia link de confirmação de email por meio do transporte configurado.
 
-Assinatura: `public Task SendConfirmationLinkAsync(UsuarioIdentity user, string email, string confirmationLink)`.
+Assinatura: `public Task SendConfirmationLinkAsync(ApplicationUser user, string email, string confirmationLink)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `Enviar`, `WebUtility.HtmlDecode`.
+Operações/dependências chamadas: `SendAsync`, `WebUtility.HtmlDecode`.
 
-#### [EmailSender.SendPasswordResetLinkAsync](../../src/Finance.Infrastructure/Assistente/EmailSender.cs#L16)
+#### [EmailSender.SendPasswordResetLinkAsync](../../src/Finance.Infrastructure/Assistant/EmailSender.cs#L21)
 
 Envia link de recuperação de senha.
 
-Assinatura: `public Task SendPasswordResetLinkAsync(UsuarioIdentity user, string email, string resetLink)`.
+Assinatura: `public Task SendPasswordResetLinkAsync(ApplicationUser user, string email, string resetLink)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `Enviar`, `WebUtility.HtmlDecode`.
+Operações/dependências chamadas: `SendAsync`, `WebUtility.HtmlDecode`.
 
-#### [EmailSender.SendPasswordResetCodeAsync](../../src/Finance.Infrastructure/Assistente/EmailSender.cs#L18)
+#### [EmailSender.SendPasswordResetCodeAsync](../../src/Finance.Infrastructure/Assistant/EmailSender.cs#L24)
 
 Envia código de recuperação de senha.
 
-Assinatura: `public Task SendPasswordResetCodeAsync(UsuarioIdentity user, string email, string resetCode)`.
+Assinatura: `public Task SendPasswordResetCodeAsync(ApplicationUser user, string email, string resetCode)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `Enviar`.
+Operações/dependências chamadas: `SendAsync`.
 
-#### [EmailSender.Enviar](../../src/Finance.Infrastructure/Assistente/EmailSender.cs#L21)
+#### [EmailSender.SendAsync](../../src/Finance.Infrastructure/Assistant/EmailSender.cs#L27)
 
-Envia os dados pelo transporte deste componente: HTTP no cliente móvel, SMTP no EmailSender ou fila no JobService.
+Envia uma mensagem SMTP; falha de transporte vira EmailUnavailableException.
 
-Assinatura: `private async Task Enviar(string email, string assunto, string mensagem)`.
+Assinatura: `private async Task SendAsync(string email, string subject, string body)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `configuration.GetValue`, `string.IsNullOrEmpty`, `TimeSpan.FromSeconds`, `client.SendMailAsync`.
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `CreateSmtpClient`, `client.SendMailAsync`.
 
-Rejeições explícitas no corpo: `throw new EnvioEmailIndisponivelException();`; `throw new EnvioEmailIndisponivelException();`.
+Rejeições explícitas no corpo: `throw new EmailUnavailableException();`; `throw new EmailUnavailableException();`.
+
+#### [EmailSender.CreateSmtpClient](../../src/Finance.Infrastructure/Assistant/EmailSender.cs#L45)
+
+Cria o cliente SMTP com host, porta, TLS e credenciais da configuração.
+
+Assinatura: `private SmtpClient CreateSmtpClient(string host)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `configuration.GetValue`, `string.IsNullOrEmpty`.
+
+Estado atribuído diretamente: `EnableSsl`, `UseDefaultCredentials`.
 
 
 <a id="arquivo-6"></a>
-## ErrosPersistenciaAssistente.cs
+## ICurrentPerson.cs
 
-Arquivo: [src/Finance.Infrastructure/Assistente/ErrosPersistenciaAssistente.cs](../../src/Finance.Infrastructure/Assistente/ErrosPersistenciaAssistente.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/ICurrentPerson.cs](../../src/Finance.Infrastructure/Assistant/ICurrentPerson.cs)
 
-Reconhece violação de unicidade tanto no SQL Server (2601/2627) quanto no PostgreSQL (23505).
+Contrato que dá à infraestrutura o ID da pessoa atual sem depender de HTTP; usado nos filtros globais do EF.
 
-### `ErrosPersistenciaAssistente` — classe
+### `ICurrentPerson` — interface (contrato de implementação)
 
-#### [ErrosPersistenciaAssistente.EhViolacaoDeUnicidade](../../src/Finance.Infrastructure/Assistente/ErrosPersistenciaAssistente.cs#L9)
+**Propriedades:**
 
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
+| Membro | Declaração / comportamento visível |
+| --- | --- |
+| [Id](../../src/Finance.Infrastructure/Assistant/ICurrentPerson.cs#L5) | `Guid Id { get; }` |
 
-Assinatura: `public static bool EhViolacaoDeUnicidade(DbUpdateException exception)`.
+`get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
 <a id="arquivo-7"></a>
-## ExpiracaoPendenciasService.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/ExpiracaoPendenciasService.cs](../../src/Finance.Infrastructure/Assistente/ExpiracaoPendenciasService.cs)
-
-Serviço em segundo plano que expira lotes de observações pendentes conforme a política de retenção.
-
-### `ExpiracaoPendenciasService` — classe
-
-Herda/implementa: `: BackgroundService`.
-
-**Construtor primário / dados posicionais:** `ExpiracaoPendenciasService(IServiceScopeFactory scopes, TimeProvider clock, ILogger<ExpiracaoPendenciasService> logger)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-#### [ExpiracaoPendenciasService.ExpirarLote](../../src/Finance.Infrastructure/Assistente/ExpiracaoPendenciasService.cs#L9)
-
-Seleciona e expira um lote de pendências, persistindo as alterações.
-
-Assinatura: `public async Task<int> ExpirarLote(CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `scopes.CreateScope`, `scope.ServiceProvider.GetRequiredService<AssistenteDbContext>`, `clock.GetUtcNow`, `agora.AddDays`, `db.Observacoes.IgnoreQueryFilters().Where(x => x.Estado == "pendente" && x.CriadaEm <= limite) .OrderBy(x => x.CriadaEm).Take(100).ToListAsync`, `db.Observacoes.IgnoreQueryFilters().Where(x => x.Estado == "pendente" && x.CriadaEm <= limite) .OrderBy(x => x.CriadaEm).Take`, `db.Observacoes.IgnoreQueryFilters().Where(x => x.Estado == "pendente" && x.CriadaEm <= limite) .OrderBy`, `db.Observacoes.IgnoreQueryFilters().Where`, `db.Observacoes.IgnoreQueryFilters`, `obs.Expirar`, `db.Entry(obs).Property<string?>`, `db.Entry`, `db.SaveChangesAsync`.
-
-#### [ExpiracaoPendenciasService.ExecuteAsync](../../src/Finance.Infrastructure/Assistente/ExpiracaoPendenciasService.cs#L26)
-
-Laço do serviço hospedado que agenda/aguarda expiração e respeita cancelamento.
-
-Assinatura: `protected override async Task ExecuteAsync(CancellationToken stoppingToken)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `TimeSpan.FromMinutes`, `timer.WaitForNextTickAsync`, `ExpirarLote`, `logger.LogWarning`.
-
-
-<a id="arquivo-8"></a>
-## ImportacaoService.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/ImportacaoService.cs](../../src/Finance.Infrastructure/Assistente/ImportacaoService.cs)
-
-Importa envelopes de notificações, valida pessoa/instalação/origem e trata reentregas idempotentes.
-
-### `EnvelopeObservacao` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `EnvelopeObservacao(Guid EventoId, Guid InstalacaoId, string Banco, string Pacote, string ChaveNotificacao, long PostTime, DateTimeOffset PrimeiroRecebimento, DateOnly DataLocalRecebimento, string Titulo, string Texto, Guid? EventoRelacionadoId = null)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `ResultadoImportacao` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `ResultadoImportacao(Guid EventoId, Guid ObservacaoId, string Estado, bool Nova)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `ImportacaoException` — classe
-
-Herda/implementa: `: Exception("Importacao rejeitada.")`.
-
-**Construtor primário / dados posicionais:** `ImportacaoException(int status)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-**Propriedades:**
-
-| Membro | Declaração / comportamento visível |
-| --- | --- |
-| [Status](../../src/Finance.Infrastructure/Assistente/ImportacaoService.cs#L12) | `public int Status { get; } = status;` |
-
-`get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `CatalogoOrigens` — classe
-
-**Propriedades:**
-
-| Membro | Declaração / comportamento visível |
-| --- | --- |
-| [Pacotes](../../src/Finance.Infrastructure/Assistente/ImportacaoService.cs#L16) | `public static IReadOnlyDictionary<string, string> Pacotes { get; } = new Dictionary<string, string> { ["nubank"] = "com.nu.production", ["itau"] = "com.itau", ["bradesco"] = "com.bradesco" };` |
-
-`get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `ImportacaoService` — classe
-
-**Construtor primário / dados posicionais:** `ImportacaoService(AssistenteDbContext db, IPessoaAtual pessoa, TimeProvider clock, ProtecaoObservacoes protecao, IConfiguration config)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-#### [ImportacaoService.Importar](../../src/Finance.Infrastructure/Assistente/ImportacaoService.cs#L21)
-
-Valida o envelope e autorização de captura; cria observação ou reconhece reentrega.
-
-Assinatura: `public async Task<ResultadoImportacao> Importar(EnvelopeObservacao e, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `DateOnly.FromDateTime`, `db.Instalacoes.SingleOrDefaultAsync`, `instalacao.Autoriza`, `CatalogoOrigens.Pacotes.TryGetValue`, `db.Observacoes.AnyAsync`, `Convert.FromBase64String`, `Convert.ToHexString`, `HMACSHA256.HashData`, `Encoding.UTF8.GetBytes`, `JsonSerializer.Serialize`, `CryptographicOperations.ZeroMemory`, `Existente`, `Reentrega` (lista parcial; o link mostra o corpo completo).
-
-Rejeições explícitas no corpo: `throw new ImportacaoException(400);`; `throw new ImportacaoException(413);`; `throw new ImportacaoException(403);`; `throw new ImportacaoException(400);`; `throw new ImportacaoException(503);`.
-
-#### [ImportacaoService.Existente](../../src/Finance.Infrastructure/Assistente/ImportacaoService.cs#L54)
-
-Consulta o resultado já conhecido para a identidade de observação.
-
-Assinatura: `private Task<Observacao?> Existente(EnvelopeObservacao e, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `db.Observacoes.SingleOrDefaultAsync`.
-
-#### [ImportacaoService.Reentrega](../../src/Finance.Infrastructure/Assistente/ImportacaoService.cs#L55)
-
-Trata reenvio da mesma ocorrência preservando idempotência.
-
-Assinatura: `private static ResultadoImportacao Reentrega(Observacao obs, string hmac)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `CryptographicOperations.FixedTimeEquals`, `Encoding.ASCII.GetBytes`.
-
-Rejeições explícitas no corpo: `throw new ImportacaoException(409);`.
-
-
-<a id="arquivo-9"></a>
-## 20261004005958_CriarAssistentePessoal.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261004005958_CriarAssistentePessoal.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261004005958_CriarAssistentePessoal.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `CriarAssistentePessoal` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [CriarAssistentePessoal.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261004005958_CriarAssistentePessoal.cs#L12)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.CreateTable`, `table.Column<Guid>`, `table.Column<string>`, `table.PrimaryKey`, `table.Column<bool>`, `table.Column<DateTimeOffset>`, `table.Column<int>`, `table.Column<int>(type: "int", nullable: false) .Annotation`, `table.ForeignKey`, `table.UniqueConstraint`, `table.Column<DateOnly>`, `table.Column<byte[]>`, `table.Column<decimal>`, `table.Column<byte>` (lista parcial; o link mostra o corpo completo).
-
-Estado atribuído diretamente: `Id`, `Name`, `NormalizedName`, `ConcurrencyStamp`, `UserName`, `NormalizedUserName`, `Email`, `NormalizedEmail`, `EmailConfirmed`, `PasswordHash`, `SecurityStamp`, `PhoneNumber`, `PhoneNumberConfirmed`, `TwoFactorEnabled`, `LockoutEnd`, `LockoutEnabled`, `AccessFailedCount`, `RoleId`, `ClaimType`, `ClaimValue`, `UserId`, `LoginProvider`, `ProviderKey`, `ProviderDisplayName`, `Value`, `NomeExibicao`, `PessoaId`, `Ativa`, `InstalacaoId`, `EventoId`, `Banco`, `Pacote`, `PrimeiroRecebimento`, `DataLocalRecebimento`, `CriadaEm`, `Hmac`, `Parser`, `VersaoParser`, `Estado`, `Motivo`, `TextoProtegido`, `Versao`, `ObservacaoId`, `ValorInteiro`, `ValorCentavos`, `Tipo`, `Moeda`, `Data`, `ProcedenciaData`, `Confirmacao`, `Categoria`, `Fonte`, `Descricao`.
-
-#### [CriarAssistentePessoal.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261004005958_CriarAssistentePessoal.cs#L331)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.DropTable`.
-
-
-<a id="arquivo-10"></a>
-## 20261004005958_CriarAssistentePessoal.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261004005958_CriarAssistentePessoal.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261004005958_CriarAssistentePessoal.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `CriarAssistentePessoal` — classe
-
-#### [CriarAssistentePessoal.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261004005958_CriarAssistentePessoal.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<bool>("Ativa") .HasColumnType`, `b.Property<bool>`, `b.Property<Guid>("PessoaId") .HasColumnType`, `b.HasKey`, `b.HasIndex`, `b.ToTable`, `b.Property<string>("Banco") .IsRequired() .HasMaxLength(20) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-11"></a>
-## 20261004154339_AutorizarCaptura.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261004154339_AutorizarCaptura.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261004154339_AutorizarCaptura.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `AutorizarCaptura` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [AutorizarCaptura.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261004154339_AutorizarCaptura.cs#L12)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.AddColumn<DateTimeOffset>`, `migrationBuilder.AddColumn<string>`.
-
-#### [AutorizarCaptura.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261004154339_AutorizarCaptura.cs#L30)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.DropColumn`.
-
-
-<a id="arquivo-12"></a>
-## 20261004154339_AutorizarCaptura.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261004154339_AutorizarCaptura.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261004154339_AutorizarCaptura.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `AutorizarCaptura` — classe
-
-#### [AutorizarCaptura.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261004154339_AutorizarCaptura.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<bool>("Ativa") .HasColumnType`, `b.Property<bool>`, `b.Property<DateTimeOffset?>("ConsentimentoEm") .HasColumnType`, `b.Property<DateTimeOffset?>`, `b.Property<string>("Origens") .IsRequired() .HasMaxLength(100) .HasColumnType`, `b.Property<string>("Origens") .IsRequired() .HasMaxLength`, `b.Property<string>("Origens") .IsRequired` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-13"></a>
-## 20261006171111_RegistrarConexoesOpenFinance.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `RegistrarConexoesOpenFinance` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [RegistrarConexoesOpenFinance.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.cs#L12)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.CreateTable`, `table.Column<Guid>`, `table.Column<string>`, `table.Column<DateTimeOffset>`, `table.PrimaryKey`, `table.ForeignKey`, `migrationBuilder.CreateIndex`.
-
-Estado atribuído diretamente: `Id`, `PessoaId`, `Provedor`, `ItemId`, `Instituicao`, `Estado`, `UltimaAtualizacaoExterna`, `CriadaEm`.
-
-#### [RegistrarConexoesOpenFinance.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.cs#L45)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.DropTable`.
-
-
-<a id="arquivo-14"></a>
-## 20261006171111_RegistrarConexoesOpenFinance.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `RegistrarConexoesOpenFinance` — classe
-
-#### [RegistrarConexoesOpenFinance.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261006171111_RegistrarConexoesOpenFinance.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-15"></a>
-## 20261006182013_RegistrarContasOpenFinance.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `RegistrarContasOpenFinance` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [RegistrarContasOpenFinance.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.cs#L12)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.AddUniqueConstraint`, `migrationBuilder.CreateTable`, `table.Column<Guid>`, `table.Column<string>`, `table.Column<decimal>`, `table.Column<DateTimeOffset>`, `table.PrimaryKey`, `table.ForeignKey`, `migrationBuilder.CreateIndex`.
-
-Estado atribuído diretamente: `Id`, `PessoaId`, `ConexaoId`, `AccountId`, `Tipo`, `Subtipo`, `Numero`, `Nome`, `NomeComercial`, `Saldo`, `Moeda`, `AtualizadaEm`.
-
-#### [RegistrarContasOpenFinance.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.cs#L69)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.DropTable`, `migrationBuilder.DropUniqueConstraint`.
-
-
-<a id="arquivo-16"></a>
-## 20261006182013_RegistrarContasOpenFinance.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `RegistrarContasOpenFinance` — classe
-
-#### [RegistrarContasOpenFinance.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261006182013_RegistrarContasOpenFinance.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-17"></a>
-## 20261006184000_MarcarDecisoesConciliacaoLegadas.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006184000_MarcarDecisoesConciliacaoLegadas.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006184000_MarcarDecisoesConciliacaoLegadas.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `MarcarDecisoesConciliacaoLegadas` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [MarcarDecisoesConciliacaoLegadas.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261006184000_MarcarDecisoesConciliacaoLegadas.cs#L11)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.Sql`.
-
-#### [MarcarDecisoesConciliacaoLegadas.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261006184000_MarcarDecisoesConciliacaoLegadas.cs#L27)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.Sql`.
-
-
-<a id="arquivo-18"></a>
-## 20261006184000_MarcarDecisoesConciliacaoLegadas.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006184000_MarcarDecisoesConciliacaoLegadas.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006184000_MarcarDecisoesConciliacaoLegadas.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `MarcarDecisoesConciliacaoLegadas` — classe
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-
-<a id="arquivo-19"></a>
-## 20261006202453_RegistrarTransacoesOpenFinance.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `RegistrarTransacoesOpenFinance` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [RegistrarTransacoesOpenFinance.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.cs#L12)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.AddUniqueConstraint`, `migrationBuilder.CreateTable`, `table.Column<Guid>`, `table.Column<string>`, `table.Column<DateTimeOffset>`, `table.Column<decimal>`, `table.PrimaryKey`, `table.ForeignKey`, `migrationBuilder.CreateIndex`.
-
-Estado atribuído diretamente: `Id`, `PessoaId`, `ContaId`, `TransactionId`, `Data`, `Descricao`, `Valor`, `Moeda`, `Estado`, `Tipo`, `AtualizadaEm`.
-
-#### [RegistrarTransacoesOpenFinance.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.cs#L68)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.DropTable`, `migrationBuilder.DropUniqueConstraint`.
-
-
-<a id="arquivo-20"></a>
-## 20261006202453_RegistrarTransacoesOpenFinance.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `RegistrarTransacoesOpenFinance` — classe
-
-#### [RegistrarTransacoesOpenFinance.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261006202453_RegistrarTransacoesOpenFinance.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-21"></a>
-## 20261006205002_AdicionarRevisaoTransacoesOpenFinance.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `AdicionarRevisaoTransacoesOpenFinance` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [AdicionarRevisaoTransacoesOpenFinance.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.cs#L11)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.AddColumn<string>`, `migrationBuilder.AddColumn<bool>`.
-
-#### [AdicionarRevisaoTransacoesOpenFinance.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.cs#L44)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.DropColumn`.
-
-
-<a id="arquivo-22"></a>
-## 20261006205002_AdicionarRevisaoTransacoesOpenFinance.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `AdicionarRevisaoTransacoesOpenFinance` — classe
-
-#### [AdicionarRevisaoTransacoesOpenFinance.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205002_AdicionarRevisaoTransacoesOpenFinance.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-23"></a>
-## 20261006205031_NormalizarRevisaoTransacoes.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `NormalizarRevisaoTransacoes` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [NormalizarRevisaoTransacoes.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.cs#L11)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.Sql`.
-
-#### [NormalizarRevisaoTransacoes.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.cs#L18)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-
-<a id="arquivo-24"></a>
-## 20261006205031_NormalizarRevisaoTransacoes.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `NormalizarRevisaoTransacoes` — classe
-
-#### [NormalizarRevisaoTransacoes.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205031_NormalizarRevisaoTransacoes.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-25"></a>
-## 20261006205056_ClassificarConciliacaoInicial.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `ClassificarConciliacaoInicial` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [ClassificarConciliacaoInicial.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.cs#L11)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.Sql`.
-
-#### [ClassificarConciliacaoInicial.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.cs#L18)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-
-<a id="arquivo-26"></a>
-## 20261006205056_ClassificarConciliacaoInicial.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `ClassificarConciliacaoInicial` — classe
-
-#### [ClassificarConciliacaoInicial.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261006205056_ClassificarConciliacaoInicial.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-27"></a>
-## 20261006210816_PreservarDecisaoConciliacao.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `PreservarDecisaoConciliacao` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [PreservarDecisaoConciliacao.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.cs#L11)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.AddColumn<bool>`, `migrationBuilder.Sql`.
-
-#### [PreservarDecisaoConciliacao.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.cs#L31)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.DropColumn`.
-
-
-<a id="arquivo-28"></a>
-## 20261006210816_PreservarDecisaoConciliacao.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `PreservarDecisaoConciliacao` — classe
-
-#### [PreservarDecisaoConciliacao.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261006210816_PreservarDecisaoConciliacao.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-29"></a>
-## 20261017135518_AdicionarEstabelecimentosCnpj.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `AdicionarEstabelecimentosCnpj` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [AdicionarEstabelecimentosCnpj.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.cs#L11)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-#### [AdicionarEstabelecimentosCnpj.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.cs#L17)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-
-<a id="arquivo-30"></a>
-## 20261017135518_AdicionarEstabelecimentosCnpj.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `AdicionarEstabelecimentosCnpj` — classe
-
-#### [AdicionarEstabelecimentosCnpj.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261017135518_AdicionarEstabelecimentosCnpj.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-31"></a>
-## 20261017174313_AdicionarRegrasCategoriaEstabelecimento.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.cs)
-
-Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
-
-### `AdicionarRegrasCategoriaEstabelecimento` — classe
-
-Herda/implementa: `: Migration`.
-
-#### [AdicionarRegrasCategoriaEstabelecimento.Up](../../src/Finance.Infrastructure/Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.cs#L12)
-
-Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
-
-Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.CreateTable`, `table.Column<string>`, `table.Column<int>`, `table.Column<DateTimeOffset>`, `table.PrimaryKey`, `table.Column<Guid>`, `migrationBuilder.CreateIndex`.
-
-Estado atribuído diretamente: `Cnpj`, `NomeFantasia`, `RazaoSocial`, `Cnae`, `Atividade`, `ConsultadoEm`, `Id`, `PessoaId`, `ChaveEstabelecimento`, `Categoria`.
-
-#### [AdicionarRegrasCategoriaEstabelecimento.Down](../../src/Finance.Infrastructure/Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.cs#L52)
-
-Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
-
-Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `migrationBuilder.DropTable`.
-
-
-<a id="arquivo-32"></a>
-## 20261017174313_AdicionarRegrasCategoriaEstabelecimento.Designer.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.Designer.cs](../../src/Finance.Infrastructure/Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.Designer.cs)
-
-Metadados de modelo gerados pelo Entity Framework para esta migration.
-
-### `AdicionarRegrasCategoriaEstabelecimento` — classe
-
-#### [AdicionarRegrasCategoriaEstabelecimento.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/Migrations/20261017174313_AdicionarRegrasCategoriaEstabelecimento.Designer.cs#L19)
-
-Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
-
-Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-33"></a>
-## AssistenteDbContextModelSnapshot.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Migrations/AssistenteDbContextModelSnapshot.cs](../../src/Finance.Infrastructure/Assistente/Migrations/AssistenteDbContextModelSnapshot.cs)
-
-Snapshot do modelo do contexto, utilizado para gerar novas migrations.
-
-### `AssistenteDbContextModelSnapshot` — classe
-
-Herda/implementa: `: ModelSnapshot`.
-
-#### [AssistenteDbContextModelSnapshot.BuildModel](../../src/Finance.Infrastructure/Assistente/Migrations/AssistenteDbContextModelSnapshot.cs#L16)
-
-Snapshot do modelo EF usado para comparar a próxima mudança de esquema.
-
-Assinatura: `protected override void BuildModel(ModelBuilder modelBuilder)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
-
-
-<a id="arquivo-34"></a>
-## OpenFinanceService.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/OpenFinanceService.cs](../../src/Finance.Infrastructure/Assistente/OpenFinanceService.cs)
-
-Consulta itens do provedor e retorna somente os vinculados à pessoa, com total já filtrado.
-
-### `OpenFinanceService` — classe
-
-**Construtor primário / dados posicionais:** `OpenFinanceService(IPluggyClient pluggy, IPessoaAtual pessoa, PropriedadeOpenFinance propriedade)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-#### [OpenFinanceService.ConsultarConexoesAsync](../../src/Finance.Infrastructure/Assistente/OpenFinanceService.cs#L7)
-
-Consulta itens Pluggy e filtra pela propriedade antes de calcular o total retornado.
-
-Assinatura: `public async Task<OpenFinanceConnectionsResult> ConsultarConexoesAsync( CancellationToken cancellationToken)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `pluggy.ListItemsAsync`, `items.Results.Where(propriedade.PertenceAPessoa).ToArray`, `items.Results.Where`, `permitidos.Select(item => new OpenFinanceConnection( item.Id, item.Connector?.Name, item.Status, item.LastUpdatedAt, "MeuPluggy")).ToArray`, `permitidos.Select`.
-
-Rejeições explícitas no corpo: `throw new InvalidOperationException("A pessoa autenticada é obrigatória.");`.
-
-### `OpenFinanceConnectionsResult` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `OpenFinanceConnectionsResult( int Total, IReadOnlyList<OpenFinanceConnection> Connections)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `OpenFinanceConnection` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `OpenFinanceConnection( string Id, string? Institution, string? Status, DateTimeOffset? LastUpdatedAt, string Origin)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-
-<a id="arquivo-35"></a>
-## MovimentacaoRegistro.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs)
-
-Registro EF de movimentação pessoal e conversões com o domínio.
-
-### `MovimentacaoRegistro` — classe
-
-**Propriedades:**
-
-| Membro | Declaração / comportamento visível |
-| --- | --- |
-| [Id](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L8) | `public Guid Id { get; set; }` |
-| [PessoaId](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L9) | `public Guid PessoaId { get; set; }` |
-| [ObservacaoId](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L10) | `public Guid ObservacaoId { get; set; }` |
-| [Banco](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L11) | `public string Banco { get; set; } = "";` |
-| [ValorInteiro](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L12) | `public decimal ValorInteiro { get; set; }` |
-| [ValorCentavos](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L13) | `public byte ValorCentavos { get; set; }` |
-| [Tipo](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L14) | `public string Tipo { get; set; } = "";` |
-| [Moeda](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L15) | `public string Moeda { get; set; } = "BRL";` |
-| [Data](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L16) | `public DateOnly Data { get; set; }` |
-| [ProcedenciaData](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L17) | `public string ProcedenciaData { get; set; } = "";` |
-| [Confirmacao](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L18) | `public string Confirmacao { get; set; } = "";` |
-| [Categoria](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L19) | `public string Categoria { get; set; } = "nao_identificada";` |
-| [Fonte](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L20) | `public string? Fonte { get; set; }` |
-| [Descricao](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L21) | `public string? Descricao { get; set; }` |
-| [Versao](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L22) | `public byte[] Versao { get; set; } = [];` |
-
-`get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
-
-#### [MovimentacaoRegistro.Dominio](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L23)
-
-Reconstitui a movimentação pessoal de domínio a partir do registro SQL.
-
-Assinatura: `public MovimentacaoPessoal Dominio()`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `ValorMonetarioPersistido.Restaurar`.
-
-#### [MovimentacaoRegistro.De](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L25)
-
-Cria um contrato/registro a partir de outro objeto, sem tornar a representação externa a entidade de negócio.
-
-Assinatura: `public static MovimentacaoRegistro De(MovimentacaoPessoal movimento)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `registro.Aplicar`.
-
-#### [MovimentacaoRegistro.Aplicar](../../src/Finance.Infrastructure/Assistente/Persistence/MovimentacaoRegistro.cs#L30)
-
-Copia os dados validados/de domínio para o estado deste objeto/registro.
-
-Assinatura: `public void Aplicar(MovimentacaoPessoal movimento)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `ValorMonetarioPersistido.Separar`.
-
-Rejeições explícitas no corpo: `throw new InvalidOperationException("Origem imutavel.");`.
-
-Estado atribuído diretamente: `Tipo`, `ProcedenciaData`, `Categoria`.
-
-
-<a id="arquivo-36"></a>
-## PersistenciaAssistente.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/PersistenciaAssistente.cs](../../src/Finance.Infrastructure/Assistente/PersistenciaAssistente.cs)
-
-Escolhe o provedor do banco pessoal (SqlServer ou PostgreSql) a partir da configuração e configura o EF Core de acordo.
-
-### `ProvedorBancoAssistente` — enum (opções nomeadas)
-
-Valores: `SqlServer`, `PostgreSql`.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `PersistenciaAssistente` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `PersistenciaAssistente( ProvedorBancoAssistente Provedor, string ConnectionString, string NomeBanco)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-#### [PersistenciaAssistente.Configurar](../../src/Finance.Infrastructure/Assistente/PersistenciaAssistente.cs#L19)
-
-Define estado de autorização, origens e permissão da instalação.
-
-Assinatura: `public void Configurar(DbContextOptionsBuilder options)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `options.UseNpgsql`, `options.UseSqlServer`.
-
-### `ConfiguracaoPersistenciaAssistente` — classe
-
-#### [ConfiguracaoPersistenciaAssistente.Criar](../../src/Finance.Infrastructure/Assistente/PersistenciaAssistente.cs#L30)
-
-Monta o objeto de erro HTTP com o status e detalhes permitidos.
-
-Assinatura: `public static PersistenciaAssistente Criar(IConfiguration configuration)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Criar`, `configuration.GetConnectionString`.
-
-#### [ConfiguracaoPersistenciaAssistente.Criar](../../src/Finance.Infrastructure/Assistente/PersistenciaAssistente.cs#L33)
-
-Monta o objeto de erro HTTP com o status e detalhes permitidos.
-
-Assinatura: `public static PersistenciaAssistente Criar(string? connectionString, string? nomeProvedor)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `.Trim`, `new[] { "FinanceEstudos", "master", "tempdb", "model", "msdb", "postgres", "template0", "template1" } .Contains`.
-
-Rejeições explícitas no corpo: `throw new InvalidOperationException("Configure ConnectionStrings:Assistente para usar o modo pessoal.");`; `throw new InvalidOperationException("Informe um catalogo pessoal separado.");`; `throw new InvalidOperationException("A configuracao de persistencia pessoal e invalida. Informe servidor e banco.");`.
-
-#### [ConfiguracaoPersistenciaAssistente.CriarParaMigrations](../../src/Finance.Infrastructure/Assistente/PersistenciaAssistente.cs#L66)
-
-Função auxiliar deste componente; veja parâmetros, retorno e operações chamadas abaixo, e o corpo no link.
-
-Assinatura: `public static PersistenciaAssistente CriarParaMigrations()`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Criar`, `Environment.GetEnvironmentVariable`.
-
-
-<a id="arquivo-37"></a>
 ## 20261023141750_CriarAssistentePostgreSql.cs
 
-Arquivo: [src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.cs](../../src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.cs)
 
-Declara os tipos abaixo; seus membros e contratos estão detalhados nesta entrada.
+Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
 
 ### `CriarAssistentePostgreSql` — classe
 
 Herda/implementa: `: Migration`.
 
-#### [CriarAssistentePostgreSql.Up](../../src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.cs#L13)
+#### [CriarAssistentePostgreSql.Up](../../src/Finance.Infrastructure/Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.cs#L13)
 
 Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
 
@@ -1246,7 +372,7 @@ Operações/dependências chamadas: `migrationBuilder.CreateTable`, `table.Colum
 
 Estado atribuído diretamente: `Id`, `Name`, `NormalizedName`, `ConcurrencyStamp`, `UserName`, `NormalizedUserName`, `Email`, `NormalizedEmail`, `EmailConfirmed`, `PasswordHash`, `SecurityStamp`, `PhoneNumber`, `PhoneNumberConfirmed`, `TwoFactorEnabled`, `LockoutEnd`, `LockoutEnabled`, `AccessFailedCount`, `Cnpj`, `NomeFantasia`, `RazaoSocial`, `Cnae`, `Atividade`, `ConsultadoEm`, `PessoaId`, `ChaveEstabelecimento`, `Categoria`, `RoleId`, `ClaimType`, `ClaimValue`, `UserId`, `LoginProvider`, `ProviderKey`, `ProviderDisplayName`, `Value`, `NomeExibicao`, `Provedor`, `ItemId`, `Instituicao`, `Estado`, `UltimaAtualizacaoExterna`, `CriadaEm`, `Ativa`, `Origens`, `ConsentimentoEm`, `ConexaoId`, `AccountId`, `Tipo`, `Subtipo`, `Numero`, `Nome`, `NomeComercial`, `Saldo`, `Moeda`, `AtualizadaEm`, `InstalacaoId`, `EventoId`, `Banco`, `Pacote`, `PrimeiroRecebimento`, `DataLocalRecebimento`, `Hmac`, `Parser`, `VersaoParser`, `Motivo`, `TextoProtegido`, `Versao`, `ContaId`, `TransactionId`, `Data`, `Descricao`, `Valor`, `CategoriaPessoal`, `DescricaoPessoal`, `Revisao`, `RequerConciliacao`, `ConciliacaoDefinidaPelaPessoa`, `ObservacaoId`, `ValorInteiro`, `ValorCentavos`, `ProcedenciaData`, `Confirmacao`, `Fonte`.
 
-#### [CriarAssistentePostgreSql.Down](../../src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.cs#L499)
+#### [CriarAssistentePostgreSql.Down](../../src/Finance.Infrastructure/Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.cs#L499)
 
 Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
 
@@ -1257,16 +383,16 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 Operações/dependências chamadas: `migrationBuilder.DropTable`.
 
 
-<a id="arquivo-38"></a>
+<a id="arquivo-8"></a>
 ## 20261023141750_CriarAssistentePostgreSql.Designer.cs
 
-Arquivo: [src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.Designer.cs](../../src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.Designer.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.Designer.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.Designer.cs)
 
-Declara os tipos abaixo; seus membros e contratos estão detalhados nesta entrada.
+Metadados de modelo gerados pelo Entity Framework para esta migration.
 
 ### `CriarAssistentePostgreSql` — classe
 
-#### [CriarAssistentePostgreSql.BuildTargetModel](../../src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/20261023141750_CriarAssistentePostgreSql.Designer.cs#L19)
+#### [CriarAssistentePostgreSql.BuildTargetModel](../../src/Finance.Infrastructure/Assistant/Migrations/20261023141750_CriarAssistentePostgreSql.Designer.cs#L19)
 
 Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
 
@@ -1277,18 +403,269 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
 
 
-<a id="arquivo-39"></a>
-## AssistentePostgreSqlDbContextModelSnapshot.cs
+<a id="arquivo-9"></a>
+## 20261206160428_ConciliarMovimentacoesInternas.cs
 
-Arquivo: [src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/AssistentePostgreSqlDbContextModelSnapshot.cs](../../src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/AssistentePostgreSqlDbContextModelSnapshot.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.cs)
 
-Declara os tipos abaixo; seus membros e contratos estão detalhados nesta entrada.
+Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
 
-### `AssistentePostgreSqlDbContextModelSnapshot` — classe
+### `ConciliarMovimentacoesInternas` — classe
+
+Herda/implementa: `: Migration`.
+
+#### [ConciliarMovimentacoesInternas.Up](../../src/Finance.Infrastructure/Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.cs#L12)
+
+Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
+
+Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.AddColumn<Guid>`, `migrationBuilder.AddColumn<bool>`, `migrationBuilder.AddColumn<decimal>`, `migrationBuilder.Sql`.
+
+#### [ConciliarMovimentacoesInternas.Down](../../src/Finance.Infrastructure/Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.cs#L49)
+
+Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
+
+Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.DropColumn`.
+
+
+<a id="arquivo-10"></a>
+## 20261206160428_ConciliarMovimentacoesInternas.Designer.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.Designer.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.Designer.cs)
+
+Metadados de modelo gerados pelo Entity Framework para esta migration.
+
+### `ConciliarMovimentacoesInternas` — classe
+
+#### [ConciliarMovimentacoesInternas.BuildTargetModel](../../src/Finance.Infrastructure/Assistant/Migrations/20261206160428_ConciliarMovimentacoesInternas.Designer.cs#L19)
+
+Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
+
+Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
+
+
+<a id="arquivo-11"></a>
+## 20261212135706_MarcarInvestimentosComoMovimentacaoInterna.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.cs)
+
+Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
+
+### `MarcarInvestimentosComoMovimentacaoInterna` — classe
+
+Herda/implementa: `: Migration`.
+
+#### [MarcarInvestimentosComoMovimentacaoInterna.Up](../../src/Finance.Infrastructure/Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.cs#L11)
+
+Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
+
+Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.AddColumn<bool>`.
+
+#### [MarcarInvestimentosComoMovimentacaoInterna.Down](../../src/Finance.Infrastructure/Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.cs#L29)
+
+Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
+
+Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.DropColumn`.
+
+
+<a id="arquivo-12"></a>
+## 20261212135706_MarcarInvestimentosComoMovimentacaoInterna.Designer.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.Designer.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.Designer.cs)
+
+Metadados de modelo gerados pelo Entity Framework para esta migration.
+
+### `MarcarInvestimentosComoMovimentacaoInterna` — classe
+
+#### [MarcarInvestimentosComoMovimentacaoInterna.BuildTargetModel](../../src/Finance.Infrastructure/Assistant/Migrations/20261212135706_MarcarInvestimentosComoMovimentacaoInterna.Designer.cs#L19)
+
+Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
+
+Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
+
+
+<a id="arquivo-13"></a>
+## 20261212143243_TraduzirEsquemaParaIngles.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.cs)
+
+Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
+
+### `TraduzirEsquemaParaIngles` — classe
+
+Herda/implementa: `: Migration`.
+
+#### [TraduzirEsquemaParaIngles.Up](../../src/Finance.Infrastructure/Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.cs#L15)
+
+Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
+
+Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.RenameTable`, `migrationBuilder.RenameColumn`, `migrationBuilder.Sql`, `migrationBuilder.RenameIndex`.
+
+#### [TraduzirEsquemaParaIngles.Down](../../src/Finance.Infrastructure/Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.cs#L144)
+
+Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
+
+Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.RenameIndex`, `migrationBuilder.Sql`, `migrationBuilder.RenameColumn`, `migrationBuilder.RenameTable`.
+
+
+<a id="arquivo-14"></a>
+## 20261212143243_TraduzirEsquemaParaIngles.Designer.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.Designer.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.Designer.cs)
+
+Metadados de modelo gerados pelo Entity Framework para esta migration.
+
+### `TraduzirEsquemaParaIngles` — classe
+
+#### [TraduzirEsquemaParaIngles.BuildTargetModel](../../src/Finance.Infrastructure/Assistant/Migrations/20261212143243_TraduzirEsquemaParaIngles.Designer.cs#L19)
+
+Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
+
+Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<string>("Bank") .IsRequired() .HasMaxLength(20) .HasColumnType`, `b.Property<string>("Bank") .IsRequired() .HasMaxLength`, `b.Property<string>("Bank") .IsRequired`, `b.Property<string>`, `b.Property<DateTimeOffset>("CreatedAt") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<Guid>("EventId") .HasColumnType` (lista parcial; o link mostra o corpo completo).
+
+
+<a id="arquivo-15"></a>
+## 20261212192924_TraduzirValoresGravadosParaIngles.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.cs)
+
+Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
+
+### `TraduzirValoresGravadosParaIngles` — classe
+
+Herda/implementa: `: Migration`.
+
+**Estado interno / constantes:**
+
+- `private static readonly (string Old, string New)[] NotificationStates = [ ("recebida", "received"), ("ignorada", "ignored"), ("pendente", "pending"), ("confirmada", "confirmed"), ("descartada", "…`
+- `private static readonly (string Old, string New)[] NotificationReasons = [ ("prazo_expirado", "review_window_expired"), ("formato_nao_homologado", "unsupported_format"), ("atualizacao_possivelmen…`
+- `private static readonly (string Old, string New)[] ReviewStates = [ ("pendente", "pending"), ("confirmada", "confirmed"), ("descartada", "discarded"), ("requer_conciliacao", "needs_reconciliation…`
+- `private static readonly (string Old, string New)[] TransactionTypes = [("entrada", "inflow"), ("saida", "outflow")];`
+- `private static readonly (string Old, string New)[] PersonalCategories = [ ("alimentacao", "food"), ("moradia", "housing"), ("transporte", "transport"), ("saude", "health"), ("lazer", "leisure"), …`
+- `private static readonly (string Old, string New)[] Confirmations = [("automatica", "automatic"), ("pessoa", "person")];`
+- `private static readonly (string Old, string New)[] DateSources = [ ("notificacao", "notification"), ("estimada_recebimento", "estimated_from_receipt"), ("pessoa", "person"), ];`
+- `private static readonly (string Old, string New)[] ConnectionStatuses = [("desconhecido", "unknown"), ("autorizada", "authorized")];`
+- `private static readonly (string Old, string New)[] AccountTypes = [("desconhecido", "unknown")];`
+- `private static readonly (string Label, string WithoutAccents, string Code)[] OpenFinanceCategories = [ ("Alimentação", "alimentacao", "food"), ("Moradia", "moradia", "housing"), ("Transporte", "t…`
+
+#### [TraduzirValoresGravadosParaIngles.Up](../../src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.cs#L67)
+
+Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
+
+Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.DropCheckConstraint`, `Rename`, `label.ToLowerInvariant`, `Update`, `migrationBuilder.AddCheckConstraint`.
+
+#### [TraduzirValoresGravadosParaIngles.Down](../../src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.cs#L95)
+
+Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
+
+Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.DropCheckConstraint`, `Rename`, `Reversed`, `Update`, `migrationBuilder.AddCheckConstraint`.
+
+#### [TraduzirValoresGravadosParaIngles.Rename](../../src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.cs#L121)
+
+Valida e altera o nome de exibição da pessoa.
+
+Assinatura: `private static void Rename(MigrationBuilder migrationBuilder, string table, string column, (string Old, string New)[] values)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `Update`.
+
+#### [TraduzirValoresGravadosParaIngles.Update](../../src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.cs#L127)
+
+Atualiza os campos externos/armazenados da entidade. Confira o código para quais campos pessoais permanecem intactos.
+
+Assinatura: `private static void Update(MigrationBuilder migrationBuilder, string table, string column, string newValue, string condition)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.Sql`, `string.Format`.
+
+#### [TraduzirValoresGravadosParaIngles.Reversed](../../src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.cs#L134)
+
+Inverte os pares (antigo, novo) para o Down usar a mesma tabela de valores do Up.
+
+Assinatura: `private static (string Old, string New)[] Reversed((string Old, string New)[] values)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `values.Select(x => (x.New, x.Old)).ToArray`, `values.Select`.
+
+
+<a id="arquivo-16"></a>
+## 20261212192924_TraduzirValoresGravadosParaIngles.Designer.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.Designer.cs](../../src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.Designer.cs)
+
+Metadados de modelo gerados pelo Entity Framework para esta migration.
+
+### `TraduzirValoresGravadosParaIngles` — classe
+
+#### [TraduzirValoresGravadosParaIngles.BuildTargetModel](../../src/Finance.Infrastructure/Assistant/Migrations/20261212192924_TraduzirValoresGravadosParaIngles.Designer.cs#L19)
+
+Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
+
+Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<string>("Bank") .IsRequired() .HasMaxLength(20) .HasColumnType`, `b.Property<string>("Bank") .IsRequired() .HasMaxLength`, `b.Property<string>("Bank") .IsRequired`, `b.Property<string>`, `b.Property<DateTimeOffset>("CreatedAt") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<Guid>("EventId") .HasColumnType` (lista parcial; o link mostra o corpo completo).
+
+
+<a id="arquivo-17"></a>
+## AssistantDbContextModelSnapshot.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Migrations/AssistantDbContextModelSnapshot.cs](../../src/Finance.Infrastructure/Assistant/Migrations/AssistantDbContextModelSnapshot.cs)
+
+Snapshot do modelo do contexto, utilizado para gerar novas migrations.
+
+### `AssistantDbContextModelSnapshot` — classe
 
 Herda/implementa: `: ModelSnapshot`.
 
-#### [AssistentePostgreSqlDbContextModelSnapshot.BuildModel](../../src/Finance.Infrastructure/Assistente/PostgreSqlMigrations/AssistentePostgreSqlDbContextModelSnapshot.cs#L16)
+#### [AssistantDbContextModelSnapshot.BuildModel](../../src/Finance.Infrastructure/Assistant/Migrations/AssistantDbContextModelSnapshot.cs#L16)
 
 Snapshot do modelo EF usado para comparar a próxima mudança de esquema.
 
@@ -1296,437 +673,826 @@ Assinatura: `protected override void BuildModel(ModelBuilder modelBuilder)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<DateTimeOffset>("CriadaEm") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength(50) .HasColumnType`, `b.Property<string>("Estado") .IsRequired() .HasMaxLength`, `b.Property<string>("Estado") .IsRequired`, `b.Property<string>`, `b.Property<string>("Instituicao") .HasMaxLength(200) .HasColumnType` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd() .HasColumnType`, `b.Property<Guid>("Id") .ValueGeneratedOnAdd`, `b.Property<Guid>`, `b.Property<string>("Bank") .IsRequired() .HasMaxLength(20) .HasColumnType`, `b.Property<string>("Bank") .IsRequired() .HasMaxLength`, `b.Property<string>("Bank") .IsRequired`, `b.Property<string>`, `b.Property<DateTimeOffset>("CreatedAt") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<Guid>("EventId") .HasColumnType` (lista parcial; o link mostra o corpo completo).
 
 
-<a id="arquivo-40"></a>
-## PropriedadeOpenFinance.cs
+<a id="arquivo-18"></a>
+## NotificationImportService.cs
 
-Arquivo: [src/Finance.Infrastructure/Assistente/PropriedadeOpenFinance.cs](../../src/Finance.Infrastructure/Assistente/PropriedadeOpenFinance.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/NotificationImportService.cs](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs)
 
-Regra de autorização de item externo: clientUserId do provedor ou vínculo legado administrativo quando ele está ausente.
+Importa envelopes de notificações, valida pessoa/instalação/origem e trata reentregas idempotentes.
 
-### `PropriedadeOpenFinance` — classe
+### `NotificationEnvelope` — record (contrato de dados)
 
-**Construtor primário / dados posicionais:** `PropriedadeOpenFinance(IOptions<PluggyOptions> options, IPessoaAtual pessoa)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `NotificationEnvelope(Guid EventId, Guid InstallationId, string Bank, string Package, string NotificationKey, long PostTime, DateTimeOffset FirstReceivedAt, DateOnly LocalReceivedDate, string Title, string Text, Guid? RelatedEventId = null)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
-#### [PropriedadeOpenFinance.PertenceAPessoa](../../src/Finance.Infrastructure/Assistente/PropriedadeOpenFinance.cs#L8)
+#### [NotificationEnvelope.CanonicalForm](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L19)
 
-Confere clientUserId autenticado pelo provedor; somente na ausência usa o mapa legado administrativo.
+Valores do envelope em ordem fixa, sem nomes de propriedade; é a base do HMAC.
 
-Assinatura: `public bool PertenceAPessoa(PluggyItem item)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `Guid.TryParse`, `options.Value.ProprietariosLegados.TryGetValue`.
-
-
-<a id="arquivo-41"></a>
-## ProtecaoObservacoes.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/ProtecaoObservacoes.cs](../../src/Finance.Infrastructure/Assistente/ProtecaoObservacoes.cs)
-
-Protege e recupera texto de observação com Data Protection e finalidade vinculada à pessoa/observação.
-
-### `ProtecaoObservacoes` — classe
-
-**Construtor primário / dados posicionais:** `ProtecaoObservacoes(IDataProtectionProvider provider)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-#### [ProtecaoObservacoes.Protetor](../../src/Finance.Infrastructure/Assistente/ProtecaoObservacoes.cs#L6)
-
-Obtém protetor de dados com finalidade vinculada aos identificadores informados.
-
-Assinatura: `private IDataProtector Protetor(Guid pessoa, Guid observacao)`.
+Assinatura: `public string CanonicalForm()`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `provider.CreateProtector`, `pessoa.ToString`, `observacao.ToString`.
+Operações/dependências chamadas: `JsonSerializer.Serialize`.
 
-#### [ProtecaoObservacoes.Proteger](../../src/Finance.Infrastructure/Assistente/ProtecaoObservacoes.cs#L7)
+### `ImportResult` — record (contrato de dados)
 
-Protege o texto antes de persistir.
-
-Assinatura: `public string Proteger(Guid pessoa, Guid observacao, string texto)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Protetor(pessoa, observacao).Protect`, `Protetor`.
-
-#### [ProtecaoObservacoes.Abrir](../../src/Finance.Infrastructure/Assistente/ProtecaoObservacoes.cs#L8)
-
-Recupera o conteúdo protegido; em TelaBase é a navegação genérica para outra Activity.
-
-Assinatura: `public string Abrir(Guid pessoa, Guid observacao, string textoProtegido)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `Protetor(pessoa, observacao).Unprotect`, `Protetor`.
-
-
-<a id="arquivo-42"></a>
-## RevisaoService.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/RevisaoService.cs](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs)
-
-Coordena consulta e revisão das observações capturadas, valida versão e persiste confirmação/correção/exclusão.
-
-### `FalhaRevisao` — enum (opções nomeadas)
-
-Valores: `NaoEncontrado`, `Expirada`, `SemVersao`, `VersaoInvalida`, `Desatualizada`, `EstadoInvalido`.
+**Construtor primário / dados posicionais:** `ImportResult(Guid EventId, Guid NotificationId, string Status, bool IsNew)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
-### `RevisaoException` — classe
+### `ImportRejectedException` — classe
 
-Herda/implementa: `: Exception("Operacao de revisao rejeitada.")`.
+Herda/implementa: `: Exception("Notification import rejected.")`.
 
-**Construtor primário / dados posicionais:** `RevisaoException(FalhaRevisao falha)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `ImportRejectedException(int status)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 **Propriedades:**
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [Falha](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L10) | `public FalhaRevisao Falha { get; } = falha;` |
+| [Status](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L30) | `public int Status { get; } = status;` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
-### `MovimentoDto` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `MovimentoDto(Guid Id, string Banco, string Tipo, string Valor, string Moeda, DateOnly Data, string ProcedenciaData, string ModoConfirmacao, string Categoria, string? Fonte, string? Descricao, string Versao)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `PendenciaDto` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `PendenciaDto(Guid Id, string Banco, string Estado, string? Motivo, DateTimeOffset PrimeiroRecebimento, DateOnly DataLocalRecebimento, string? Texto, string Versao)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `RevisaoService` — classe
-
-**Construtor primário / dados posicionais:** `RevisaoService(AssistenteDbContext db, IPessoaAtual pessoa, TimeProvider clock, ProtecaoObservacoes protecao)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-#### [RevisaoService.Listar](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L18)
-
-Lista pendências visíveis da pessoa com a política de paginação do serviço.
-
-Assinatura: `public async Task<(PendenciaDto[] Itens, int? ProximaPagina)> Listar(int pagina, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `clock.GetUtcNow().AddDays`, `clock.GetUtcNow`, `db.Observacoes.Where(x => x.PessoaId == pessoa.Id && x.Estado == "pendente" && x.CriadaEm > limite) .OrderByDescending(x => x.CriadaEm).ThenBy(x => x.Id).Skip(checked((pagina - 1) * 20)).Take(21).ToListAsync`, `db.Observacoes.Where(x => x.PessoaId == pessoa.Id && x.Estado == "pendente" && x.CriadaEm > limite) .OrderByDescending(x => x.CriadaEm).ThenBy(x => x.Id).Skip(checked((pagina - 1) * 20)).Take`, `db.Observacoes.Where(x => x.PessoaId == pessoa.Id && x.Estado == "pendente" && x.CriadaEm > limite) .OrderByDescending(x => x.CriadaEm).ThenBy(x => x.Id).Skip`, `db.Observacoes.Where(x => x.PessoaId == pessoa.Id && x.Estado == "pendente" && x.CriadaEm > limite) .OrderByDescending(x => x.CriadaEm).ThenBy`, `db.Observacoes.Where(x => x.PessoaId == pessoa.Id && x.Estado == "pendente" && x.CriadaEm > limite) .OrderByDescending`, `db.Observacoes.Where`, `registros.Take(20).Select(x => Pendencia(x, incluirTexto: false)).ToArray`, `registros.Take(20).Select`, `registros.Take`, `Pendencia`.
-
-#### [RevisaoService.DetalharPendencia](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L25)
-
-Busca detalhes e versão de uma pendência da pessoa.
-
-Assinatura: `public async Task<PendenciaDto> DetalharPendencia(Guid id, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `Pendencia`, `ObterPendencia`.
-
-#### [RevisaoService.DetalharMovimento](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L26)
-
-Busca detalhes e versão de uma movimentação pessoal.
-
-Assinatura: `public async Task<MovimentoDto> DetalharMovimento(Guid id, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `Dto`, `ObterMovimento`.
-
-#### [RevisaoService.Confirmar](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L27)
-
-Confirma a observação; no serviço cria a movimentação e salva a transição com verificação de versão.
-
-Assinatura: `public async Task<MovimentoDto> Confirmar(Guid id, DadosMovimentacao dados, string? versao, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `ObterPendencia`, `ValidarVersao`, `db.Entry(obs).Property<byte[]>`, `db.Entry`, `obs.Confirmar`, `clock.GetUtcNow`, `MovimentacaoRegistro.De`, `db.Movimentacoes.Add`, `db.Entry(obs).Property<string?>`, `Salvar`, `Dto`.
-
-#### [RevisaoService.Corrigir](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L38)
-
-Aplica correção validada; no serviço de revisão também exige versão e persiste a mudança.
-
-Assinatura: `public async Task<MovimentoDto> Corrigir(Guid id, DadosMovimentacao dados, string? versao, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `ObterMovimento`, `ValidarVersao`, `registro.Dominio`, `movimento.Corrigir`, `registro.Aplicar`, `db.Entry(registro).Property`, `db.Entry`, `Salvar`, `Dto`.
-
-#### [RevisaoService.Descartar](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L50)
-
-Descarta o item/observação solicitado segundo o escopo e validações do componente.
-
-Assinatura: `public async Task Descartar(Guid id, string? versao, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `ObterPendencia`, `ValidarVersao`, `db.Entry(obs).Property<byte[]>`, `db.Entry`, `obs.Descartar`, `db.Entry(obs).Property<string?>`, `Salvar`.
-
-#### [RevisaoService.Excluir](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L58)
-
-Exclui a movimentação confirmada e ajusta sua observação respeitando versão/estado.
-
-Assinatura: `public async Task Excluir(Guid id, string? versao, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `ObterMovimento`, `ValidarVersao`, `db.Observacoes.SingleAsync`, `obs.ExcluirMovimentacao`, `db.Entry(obs).Property<string?>`, `db.Entry`, `db.Movimentacoes.Remove`, `Salvar`.
-
-#### [RevisaoService.ObterPendencia](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L68)
-
-Busca uma pendência válida e falha quando ausente ou não revisável.
-
-Assinatura: `private async Task<Observacao> ObterPendencia(Guid id, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `db.Observacoes.SingleOrDefaultAsync`, `obs.Expirar`, `clock.GetUtcNow`, `db.Entry(obs).Property<string?>`, `db.Entry`, `Salvar`.
-
-Rejeições explícitas no corpo: `throw new RevisaoException(FalhaRevisao.Expirada);`; `throw new RevisaoException(FalhaRevisao.NaoEncontrado);`.
-
-#### [RevisaoService.ObterMovimento](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L81)
-
-Busca movimentação visível ao usuário ou comunica ausência.
-
-Assinatura: `private async Task<MovimentacaoRegistro> ObterMovimento(Guid id, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `db.Movimentacoes.SingleOrDefaultAsync`.
-
-#### [RevisaoService.Pendencia](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L84)
-
-Converte a observação para o contrato de pendência, incluindo o tratamento do texto protegido.
-
-Assinatura: `private PendenciaDto Pendencia(Observacao obs, bool incluirTexto)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `db.Entry(obs).Property<string?>`, `db.Entry`, `protecao.Abrir`, `Convert.ToBase64String`, `db.Entry(obs).Property<byte[]>`.
-
-#### [RevisaoService.Dto](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L91)
-
-Converte registro para contrato de dados de movimentação.
-
-Assinatura: `private static MovimentoDto Dto(MovimentacaoRegistro registro)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `registro.Dominio`, `m.Valor.ToString`, `Convert.ToBase64String`.
-
-#### [RevisaoService.ValidarVersao](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L97)
-
-Compara a versão recebida com a atual, evitando sobrescrita de edição concorrente.
-
-Assinatura: `private static void ValidarVersao(string? versao, byte[] atual)`.
-
-Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
-
-Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `Convert.FromBase64String`, `informada.SequenceEqual`.
-
-Rejeições explícitas no corpo: `throw new RevisaoException(FalhaRevisao.SemVersao);`; `throw new RevisaoException(FalhaRevisao.VersaoInvalida);`; `throw new RevisaoException(FalhaRevisao.VersaoInvalida);`; `throw new RevisaoException(FalhaRevisao.VersaoInvalida);`; `throw new RevisaoException(FalhaRevisao.Desatualizada);`.
-
-#### [RevisaoService.Salvar](../../src/Finance.Infrastructure/Assistente/RevisaoService.cs#L107)
-
-Persiste os dados sob responsabilidade deste componente; em RevisaoService também traduz conflitos de concorrência.
-
-Assinatura: `private async Task Salvar(CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `db.SaveChangesAsync`, `ErrosPersistenciaAssistente.EhViolacaoDeUnicidade`.
-
-Rejeições explícitas no corpo: `throw new RevisaoException(FalhaRevisao.Desatualizada);`; `throw new RevisaoException(FalhaRevisao.Desatualizada);`.
-
-
-<a id="arquivo-43"></a>
-## UsuarioIdentity.cs
-
-Arquivo: [src/Finance.Infrastructure/Assistente/UsuarioIdentity.cs](../../src/Finance.Infrastructure/Assistente/UsuarioIdentity.cs)
-
-Usuário de autenticação baseado em Identity e interface que fornece o ID da pessoa atual.
-
-### `UsuarioIdentity` — classe
-
-Herda/implementa: `: IdentityUser<Guid>`.
-
-#### [UsuarioIdentity.UsuarioIdentity](../../src/Finance.Infrastructure/Assistente/UsuarioIdentity.cs#L5)
-
-Constrói o objeto e estabelece seu estado inicial. Verifique validações e dependências abaixo; construtor não retorna um valor separado do objeto criado.
-
-Assinatura: `public UsuarioIdentity()`.
-
-Operações/dependências chamadas: `Guid.NewGuid`.
-
-### `IPessoaAtual` — interface (contrato de implementação)
+### `SourcePackages` — classe
 
 **Propriedades:**
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [Id](../../src/Finance.Infrastructure/Assistente/UsuarioIdentity.cs#L7) | `Guid Id { get; }` |
+| [ByBank](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L36) | `public static IReadOnlyDictionary<string, string> ByBank { get; } = new Dictionary<string, string> { ["nubank"] = "com.nu.production", ["itau"] = "com.itau", ["bradesco"] = "com.bradesco", };` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
+### `NotificationImportService` — classe
 
-<a id="arquivo-44"></a>
-## ConsultaContas.cs
-
-Arquivo: [src/Finance.Infrastructure/Contracts/ConsultaContas.cs](../../src/Finance.Infrastructure/Contracts/ConsultaContas.cs)
-
-Parâmetros tipados da consulta paginada de contas do laboratório.
-
-### `ConsultaContas` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `ConsultaContas(string Busca = "", int Pagina = 1, Guid? VerificarId = null)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `NotificationImportService( AssistantDbContext db, ICurrentPerson person, TimeProvider clock, NotificationTextProtector protector, IConfiguration config)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 **Estado interno / constantes:**
 
-- `public const int TamanhoPagina = 20;`
-- `public const int PaginaMaxima = 107374183;`
+- `private const int MaxNotificationKeyLength = 512;`
+- `private const int MaxTitleLength = 256;`
+- `private const int MaxTextLength = 12000;`
+- `private const int MinHmacKeyBytes = 32;`
+- `private const string UnsupportedFormatReason = "unsupported_format";`
+- `private const string PossiblyRelatedUpdateReason = "possibly_related_update";`
+
+#### [NotificationImportService.ImportAsync](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L55)
+
+Valida o envelope e autorização de captura; cria observação ou reconhece reentrega.
+
+Assinatura: `public async Task<ImportResult> ImportAsync(NotificationEnvelope envelope, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `EnsureComplete`, `EnsureWithinSizeLimits`, `EnsureAuthorizedSourceAsync`, `EnsureRelatedEventExistsAsync`, `ComputeHmac`, `FindExistingAsync`, `Redelivery`, `Guid.NewGuid`, `clock.GetUtcNow`, `notification.AwaitReview`, `db.CapturedNotifications.Add`, `db.Entry(notification).Property<string>`, `db.Entry`, `protector.Protect` (lista parcial; o link mostra o corpo completo).
+
+#### [NotificationImportService.EnsureComplete](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L85)
+
+Recusa envelope sem algum campo obrigatório.
+
+Assinatura: `private static void EnsureComplete(NotificationEnvelope e)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `DateOnly.FromDateTime`.
+
+Rejeições explícitas no corpo: `throw new ImportRejectedException(400);`.
+
+#### [NotificationImportService.EnsureWithinSizeLimits](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L95)
+
+Recusa envelope com campos acima dos tamanhos máximos.
+
+Assinatura: `private static void EnsureWithinSizeLimits(NotificationEnvelope e)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Rejeições explícitas no corpo: `throw new ImportRejectedException(413);`.
+
+#### [NotificationImportService.EnsureAuthorizedSourceAsync](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L100)
+
+Confere se a instalação está ativa e autoriza o banco/pacote da notificação.
+
+Assinatura: `private async Task EnsureAuthorizedSourceAsync(NotificationEnvelope e, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `db.Installations.SingleOrDefaultAsync`, `installation.Authorizes`, `SourcePackages.ByBank.TryGetValue`.
+
+Rejeições explícitas no corpo: `throw new ImportRejectedException(403);`.
+
+#### [NotificationImportService.EnsureRelatedEventExistsAsync](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L108)
+
+Se o envelope cita um evento relacionado, exige que ele exista para a mesma pessoa e instalação.
+
+Assinatura: `private async Task EnsureRelatedEventExistsAsync(NotificationEnvelope e, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `db.CapturedNotifications.AnyAsync`.
+
+Rejeições explícitas no corpo: `throw new ImportRejectedException(400);`.
+
+#### [NotificationImportService.ComputeHmac](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L116)
+
+Calcula o HMAC do envelope sobre a forma canônica, para reconhecer reentregas.
+
+Assinatura: `private string ComputeHmac(NotificationEnvelope envelope)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `ReadHmacKey`, `Convert.ToHexString`, `HMACSHA256.HashData`, `Encoding.UTF8.GetBytes`, `envelope.CanonicalForm`, `CryptographicOperations.ZeroMemory`.
+
+#### [NotificationImportService.ReadHmacKey](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L129)
+
+Lê a chave do HMAC da configuração; ausente, inválida ou curta vira 503.
+
+Assinatura: `private byte[] ReadHmacKey()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `Convert.FromBase64String`.
+
+Rejeições explícitas no corpo: `throw new ImportRejectedException(503);`; `throw new ImportRejectedException(503);`; `throw new ImportRejectedException(503);`.
+
+#### [NotificationImportService.FindExistingAsync](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L140)
+
+Consulta o resultado já conhecido para a identidade de observação.
+
+Assinatura: `private Task<CapturedNotification?> FindExistingAsync(NotificationEnvelope e, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `db.CapturedNotifications.SingleOrDefaultAsync`.
+
+#### [NotificationImportService.Redelivery](../../src/Finance.Infrastructure/Assistant/NotificationImportService.cs#L145)
+
+Trata reenvio da mesma ocorrência preservando idempotência.
+
+Assinatura: `private static ImportResult Redelivery(CapturedNotification existing, string hmac)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `CryptographicOperations.FixedTimeEquals`, `Encoding.ASCII.GetBytes`.
+
+Rejeições explícitas no corpo: `throw new ImportRejectedException(409);`.
+
+
+<a id="arquivo-19"></a>
+## NotificationTextProtector.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/NotificationTextProtector.cs](../../src/Finance.Infrastructure/Assistant/NotificationTextProtector.cs)
+
+Protege e recupera o texto da notificação com Data Protection, com finalidade vinculada à pessoa e à notificação.
+
+### `NotificationTextProtector` — classe
+
+**Construtor primário / dados posicionais:** `NotificationTextProtector(IDataProtectionProvider provider)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+**Estado interno / constantes:**
+
+- `private const string Purpose = "Finance.Observacao.v1";`
+
+#### [NotificationTextProtector.Protect](../../src/Finance.Infrastructure/Assistant/NotificationTextProtector.cs#L11)
+
+Protege o texto antes de persistir.
+
+Assinatura: `public string Protect(Guid personId, Guid notificationId, string text)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `ProtectorFor(personId, notificationId).Protect`, `ProtectorFor`.
+
+#### [NotificationTextProtector.Unprotect](../../src/Finance.Infrastructure/Assistant/NotificationTextProtector.cs#L14)
+
+Recupera o texto protegido da notificação.
+
+Assinatura: `public string Unprotect(Guid personId, Guid notificationId, string protectedText)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `ProtectorFor(personId, notificationId).Unprotect`, `ProtectorFor`.
+
+#### [NotificationTextProtector.ProtectorFor](../../src/Finance.Infrastructure/Assistant/NotificationTextProtector.cs#L17)
+
+Obtém protetor de dados com finalidade vinculada aos identificadores informados.
+
+Assinatura: `private IDataProtector ProtectorFor(Guid personId, Guid notificationId)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `provider.CreateProtector`, `personId.ToString`, `notificationId.ToString`.
+
+
+<a id="arquivo-20"></a>
+## OpenFinanceOwnership.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/OpenFinanceOwnership.cs](../../src/Finance.Infrastructure/Assistant/OpenFinanceOwnership.cs)
+
+Regra de autorização de item externo: clientUserId do provedor ou vínculo legado administrativo quando ele está ausente.
+
+### `OpenFinanceOwnership` — classe
+
+**Construtor primário / dados posicionais:** `OpenFinanceOwnership(IOptions<PluggyOptions> options, ICurrentPerson person)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+#### [OpenFinanceOwnership.BelongsToCurrentPerson](../../src/Finance.Infrastructure/Assistant/OpenFinanceOwnership.cs#L8)
+
+Confere clientUserId autenticado pelo provedor; somente na ausência usa o mapa legado administrativo.
+
+Assinatura: `public bool BelongsToCurrentPerson(PluggyItem item)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `Guid.TryParse`, `options.Value.LegacyItemOwners.TryGetValue`.
+
+
+<a id="arquivo-21"></a>
+## OpenFinanceService.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/OpenFinanceService.cs](../../src/Finance.Infrastructure/Assistant/OpenFinanceService.cs)
+
+Consulta itens do provedor e retorna somente os vinculados à pessoa, com total já filtrado.
+
+### `OpenFinanceService` — classe
+
+**Construtor primário / dados posicionais:** `OpenFinanceService(IPluggyClient pluggy, ICurrentPerson person, OpenFinanceOwnership ownership)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+#### [OpenFinanceService.ListConnectionsAsync](../../src/Finance.Infrastructure/Assistant/OpenFinanceService.cs#L7)
+
+Consulta itens Pluggy e filtra pela propriedade antes de calcular o total retornado.
+
+Assinatura: `public async Task<OpenFinanceConnectionsResult> ListConnectionsAsync( CancellationToken cancellationToken)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `pluggy.ListItemsAsync`, `items.Results.Where(ownership.BelongsToCurrentPerson).ToArray`, `items.Results.Where`, `owned.Select(item => new PluggyItemSummary( item.Id, item.Connector?.Name, item.Status, item.LastUpdatedAt, "MeuPluggy")).ToArray`, `owned.Select`.
+
+Rejeições explícitas no corpo: `throw new InvalidOperationException("An authenticated person is required.");`.
+
+### `OpenFinanceConnectionsResult` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `OpenFinanceConnectionsResult( int Total, IReadOnlyList<PluggyItemSummary> Connections)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+### `PluggyItemSummary` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `PluggyItemSummary( string Id, string? Institution, string? Status, DateTimeOffset? LastUpdatedAt, string Origin)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-45"></a>
-## ContaArmazenada.cs
+<a id="arquivo-22"></a>
+## PendingReviewExpirationService.cs
 
-Arquivo: [src/Finance.Infrastructure/Contracts/ContaArmazenada.cs](../../src/Finance.Infrastructure/Contracts/ContaArmazenada.cs)
+Arquivo: [src/Finance.Infrastructure/Assistant/PendingReviewExpirationService.cs](../../src/Finance.Infrastructure/Assistant/PendingReviewExpirationService.cs)
 
-Resultado de leitura/escrita de conta do laboratório, separado do contrato HTTP.
+Serviço em segundo plano que expira lotes de notificações pendentes conforme a política de retenção.
 
-### `ContaArmazenada` — record (contrato de dados)
+### `PendingReviewExpirationService` — classe
 
-**Construtor primário / dados posicionais:** `ContaArmazenada(Guid Id, Conta Conta)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+Herda/implementa: `: BackgroundService`.
+
+**Construtor primário / dados posicionais:** `PendingReviewExpirationService( IServiceScopeFactory scopes, TimeProvider clock, ILogger<PendingReviewExpirationService> logger)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+**Estado interno / constantes:**
+
+- `private const int BatchSize = 100;`
+- `private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);`
+
+#### [PendingReviewExpirationService.ExpireBatchAsync](../../src/Finance.Infrastructure/Assistant/PendingReviewExpirationService.cs#L15)
+
+Seleciona e expira um lote de pendências, persistindo as alterações.
+
+Assinatura: `public async Task<int> ExpireBatchAsync(CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `scopes.CreateScope`, `scope.ServiceProvider.GetRequiredService<AssistantDbContext>`, `clock.GetUtcNow`, `db.CapturedNotifications.IgnoreQueryFilters() .Where(x => x.Status == CapturedNotification.States.Pending && x.CreatedAt <= deadline) .OrderBy(x => x.CreatedAt).Take(BatchSize).ToListAsync`, `db.CapturedNotifications.IgnoreQueryFilters() .Where(x => x.Status == CapturedNotification.States.Pending && x.CreatedAt <= deadline) .OrderBy(x => x.CreatedAt).Take`, `db.CapturedNotifications.IgnoreQueryFilters() .Where(x => x.Status == CapturedNotification.States.Pending && x.CreatedAt <= deadline) .OrderBy`, `db.CapturedNotifications.IgnoreQueryFilters() .Where`, `db.CapturedNotifications.IgnoreQueryFilters`, `notification.Expire`, `db.Entry(notification).Property<string?>`, `db.Entry`, `db.SaveChangesAsync`.
+
+#### [PendingReviewExpirationService.ExecuteAsync](../../src/Finance.Infrastructure/Assistant/PendingReviewExpirationService.cs#L34)
+
+Laço do serviço hospedado que agenda/aguarda expiração e respeita cancelamento.
+
+Assinatura: `protected override async Task ExecuteAsync(CancellationToken stoppingToken)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `timer.WaitForNextTickAsync`, `ExpireBatchAsync`, `logger.LogWarning`.
+
+
+<a id="arquivo-23"></a>
+## PersonalTransactionRecord.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs)
+
+Linha da tabela de movimentações pessoais; separa o valor em inteiro e centavos para a check constraint garantir exatidão.
+
+### `PersonalTransactionRecord` — classe
+
+**Propriedades:**
+
+| Membro | Declaração / comportamento visível |
+| --- | --- |
+| [Id](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L12) | `public Guid Id { get; set; }` |
+| [PersonId](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L13) | `public Guid PersonId { get; set; }` |
+| [NotificationId](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L14) | `public Guid NotificationId { get; set; }` |
+| [Bank](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L15) | `public string Bank { get; set; } = "";` |
+| [AmountWhole](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L16) | `public decimal AmountWhole { get; set; }` |
+| [AmountCents](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L17) | `public byte AmountCents { get; set; }` |
+| [Type](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L18) | `public string Type { get; set; } = "";` |
+| [Currency](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L19) | `public string Currency { get; set; } = "BRL";` |
+| [Date](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L20) | `public DateOnly Date { get; set; }` |
+| [DateSource](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L21) | `public string DateSource { get; set; } = "";` |
+| [Confirmation](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L22) | `public string Confirmation { get; set; } = "";` |
+| [Category](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L23) | `public string Category { get; set; } = PersonalTransaction.UnidentifiedCategory;` |
+| [Source](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L24) | `public string? Source { get; set; }` |
+| [Description](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L25) | `public string? Description { get; set; }` |
+| [Version](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L26) | `public byte[] Version { get; set; } = [];` |
+
+`get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
+
+#### [PersonalTransactionRecord.ToDomain](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L28)
+
+Reconstitui a movimentação pessoal de domínio a partir do registro SQL.
+
+Assinatura: `public PersonalTransaction ToDomain()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `PersistedMoney.Restore`.
+
+#### [PersonalTransactionRecord.From](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L32)
+
+Cria um contrato/registro a partir de outro objeto, sem tornar a representação externa a entidade de negócio.
+
+Assinatura: `public static PersonalTransactionRecord From(PersonalTransaction transaction)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `record.Apply`.
+
+Estado atribuído diretamente: `Id`.
+
+#### [PersonalTransactionRecord.Apply](../../src/Finance.Infrastructure/Assistant/Persistence/PersonalTransactionRecord.cs#L42)
+
+Copia os dados validados/de domínio para o estado deste objeto/registro.
+
+Assinatura: `public void Apply(PersonalTransaction transaction)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `PersistedMoney.Split`.
+
+Rejeições explícitas no corpo: `throw new InvalidOperationException("The origin of a personal transaction cannot change.");`.
+
+Estado atribuído diretamente: `Type`, `Currency`, `Date`, `DateSource`, `Confirmation`, `Category`, `Source`, `Description`.
+
+
+<a id="arquivo-24"></a>
+## PostgresErrors.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/PostgresErrors.cs](../../src/Finance.Infrastructure/Assistant/PostgresErrors.cs)
+
+Reconhece violação de unicidade do PostgreSQL (23505) vinda do EF Core.
+
+### `PostgresErrors` — classe
+
+#### [PostgresErrors.IsUniqueViolation](../../src/Finance.Infrastructure/Assistant/PostgresErrors.cs#L8)
+
+Informa se a falha do EF é violação de unicidade do PostgreSQL.
+
+Assinatura: `public static bool IsUniqueViolation(DbUpdateException exception)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+
+<a id="arquivo-25"></a>
+## ReconciliationService.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/ReconciliationService.cs](../../src/Finance.Infrastructure/Assistant/ReconciliationService.cs)
+
+Carrega as transações da pessoa, roda InternalTransferMatcher e InvestmentDescription e grava os pares; refaz tudo para o resultado não depender da ordem de sincronização.
+
+### `ReconciliationResult` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `ReconciliationResult(int PairsFormed, int PairsUndone)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+### `ReconciliationService` — classe
+
+**Construtor primário / dados posicionais:** `ReconciliationService(AssistantDbContext db, ICurrentPerson person)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+**Estado interno / constantes:**
+
+- `private const string BankAccountType = "BANK";`
+
+#### [ReconciliationService.ReconcileAsync](../../src/Finance.Infrastructure/Assistant/ReconciliationService.cs#L24)
+
+Recalcula os pares de movimentação interna da pessoa e informa quantos pares foram formados e desfeitos.
+
+Assinatura: `public async Task<ReconciliationResult> ReconcileAsync(CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `RecognizeInvestmentsAsync`, `(await LoadCandidatesAsync(ct)) .Where(x => !investments.Contains(x.Id)) .ToList`, `(await LoadCandidatesAsync(ct)) .Where`, `LoadCandidatesAsync`, `investments.Contains`, `InternalTransferMatcher.FindPairs(candidates).ToHashSet`, `InternalTransferMatcher.FindPairs`, `db.OpenFinanceTransactions .Where(x => x.PersonId == person.Id && x.CounterpartId != null) .ToDictionaryAsync`, `db.OpenFinanceTransactions .Where`, `paired.Values .Where(x => x.SignedAmount < 0m) .Select(x => new TransferPair(x.Id, x.CounterpartId!.Value)) .ToHashSet`, `paired.Values .Where(x => x.SignedAmount < 0m) .Select`, `paired.Values .Where`, `currentPairs.Except(expectedPairs).ToList`, `currentPairs.Except` (lista parcial; o link mostra o corpo completo).
+
+#### [ReconciliationService.RejectInternalMovementAsync](../../src/Finance.Infrastructure/Assistant/ReconciliationService.cs#L63)
+
+A pessoa diz que não é movimentação interna: desfaz o par (as duas pontas) ou o investimento, que nunca mais é marcado.
+
+Assinatura: `public async Task<bool> RejectInternalMovementAsync(Guid transactionId, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `db.OpenFinanceTransactions .SingleOrDefaultAsync`, `db.OpenFinanceTransactions .SingleAsync`, `OpenFinanceTransaction.RejectPair`, `transaction.RejectInvestment`, `db.SaveChangesAsync`.
+
+#### [ReconciliationService.LoadCandidatesAsync](../../src/Finance.Infrastructure/Assistant/ReconciliationService.cs#L84)
+
+Carrega as transações da pessoa que podem formar par (sem descartadas nem pares recusados).
+
+Assinatura: `private Task<List<TransferCandidate>> LoadCandidatesAsync(CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `( from transaction in db.OpenFinanceTransactions join account in db.OpenFinanceAccounts on transaction.AccountId equals account.Id where transaction.PersonId == person.Id && account.PersonId == person.Id && !transaction.CounterpartRejected && transaction.Review != ReviewStates.Discarded select new TransferCandidate( transaction.Id, transaction.AccountId, account.Type, transaction.Date, transaction.SignedAmount, transaction.Currency)) .ToListAsync`.
+
+#### [ReconciliationService.RecognizeInvestmentsAsync](../../src/Finance.Infrastructure/Assistant/ReconciliationService.cs#L97)
+
+Marca como investimento as transações de conta bancária cuja descrição indica aplicação/resgate.
+
+Assinatura: `private async Task<HashSet<Guid>> RecognizeInvestmentsAsync(CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `(await db.OpenFinanceAccounts .Where(x => x.PersonId == person.Id && x.Type == BankAccountType) .Select(x => x.Id) .ToListAsync(ct)).ToHashSet`, `db.OpenFinanceAccounts .Where(x => x.PersonId == person.Id && x.Type == BankAccountType) .Select(x => x.Id) .ToListAsync`, `db.OpenFinanceAccounts .Where(x => x.PersonId == person.Id && x.Type == BankAccountType) .Select`, `db.OpenFinanceAccounts .Where`, `db.OpenFinanceTransactions .Where(x => x.PersonId == person.Id && (bankAccounts.Contains(x.AccountId) \|\| x.IsInvestment)) .ToListAsync`, `db.OpenFinanceTransactions .Where`, `bankAccounts.Contains`, `transaction.ApplyInvestmentRecognition`, `InvestmentDescription.DescribesInvestmentMovement`, `investments.Add`.
+
+
+<a id="arquivo-26"></a>
+## ReviewService.cs
+
+Arquivo: [src/Finance.Infrastructure/Assistant/ReviewService.cs](../../src/Finance.Infrastructure/Assistant/ReviewService.cs)
+
+Coordena consulta e revisão das notificações capturadas, valida versão e persiste confirmação/correção/exclusão.
+
+### `ReviewFailure` — enum (opções nomeadas)
+
+Valores: `NotFound`, `Expired`, `MissingVersion`, `InvalidVersion`, `Stale`.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+### `ReviewException` — classe
+
+Herda/implementa: `: Exception("Review operation rejected.")`.
+
+**Construtor primário / dados posicionais:** `ReviewException(ReviewFailure failure)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+**Propriedades:**
+
+| Membro | Declaração / comportamento visível |
+| --- | --- |
+| [Failure](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L13) | `public ReviewFailure Failure { get; } = failure;` |
+
+`get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+### `TransactionDto` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `TransactionDto(Guid Id, string Bank, string Type, string Amount, string Currency, DateOnly Date, string DateSource, string Confirmation, string Category, string? Source, string? Description, string Version)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+### `PendingReviewDto` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `PendingReviewDto(Guid Id, string Bank, string Status, string? Reason, DateTimeOffset FirstReceivedAt, DateOnly LocalReceivedDate, string? Text, string Version)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+### `ReviewService` — classe
+
+**Construtor primário / dados posicionais:** `ReviewService(AssistantDbContext db, ICurrentPerson person, TimeProvider clock, NotificationTextProtector protector)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+**Estado interno / constantes:**
+
+- `private const int PageSize = 20;`
+- `private const int VersionLength = 8;`
+
+#### [ReviewService.ListPendingAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L31)
+
+Lista pendências visíveis da pessoa com a política de paginação do serviço.
+
+Assinatura: `public async Task<(PendingReviewDto[] Items, int? NextPage)> ListPendingAsync(int page, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `clock.GetUtcNow`, `db.CapturedNotifications .Where(x => x.PersonId == person.Id && x.Status == States.Pending && x.CreatedAt > oldestStillOpen) .OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id) .Skip(checked((page - 1) * PageSize)).Take(PageSize + 1) .ToListAsync`, `db.CapturedNotifications .Where(x => x.PersonId == person.Id && x.Status == States.Pending && x.CreatedAt > oldestStillOpen) .OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id) .Skip(checked((page - 1) * PageSize)).Take`, `db.CapturedNotifications .Where(x => x.PersonId == person.Id && x.Status == States.Pending && x.CreatedAt > oldestStillOpen) .OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id) .Skip`, `db.CapturedNotifications .Where(x => x.PersonId == person.Id && x.Status == States.Pending && x.CreatedAt > oldestStillOpen) .OrderByDescending(x => x.CreatedAt).ThenBy`, `db.CapturedNotifications .Where(x => x.PersonId == person.Id && x.Status == States.Pending && x.CreatedAt > oldestStillOpen) .OrderByDescending`, `db.CapturedNotifications .Where`, `notifications.Take(PageSize).Select(x => ToPendingDto(x, includeText: false)).ToArray`, `notifications.Take(PageSize).Select`, `notifications.Take`, `ToPendingDto`.
+
+#### [ReviewService.GetPendingAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L44)
+
+Busca detalhes e versão de uma pendência da pessoa.
+
+Assinatura: `public async Task<PendingReviewDto> GetPendingAsync(Guid id, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `ToPendingDto`, `LoadPendingAsync`.
+
+#### [ReviewService.GetTransactionAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L47)
+
+Busca detalhes e versão de uma movimentação pessoal.
+
+Assinatura: `public async Task<TransactionDto> GetTransactionAsync(Guid id, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `ToTransactionDto`, `LoadTransactionAsync`.
+
+#### [ReviewService.ConfirmAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L50)
+
+Confirma a pendência criando a movimentação pessoal, com verificação de versão.
+
+Assinatura: `public async Task<TransactionDto> ConfirmAsync(Guid id, PersonalTransactionData data, string? version, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `LoadPendingAsync`, `EnsureCurrentVersion`, `VersionOf`, `notification.Confirm`, `clock.GetUtcNow`, `PersonalTransactionRecord.From`, `db.PersonalTransactions.Add`, `DiscardText`, `SaveAsync`, `ToTransactionDto`.
+
+#### [ReviewService.CorrectAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L62)
+
+Corrige uma movimentação confirmada, com verificação de versão.
+
+Assinatura: `public async Task<TransactionDto> CorrectAsync(Guid id, PersonalTransactionData data, string? version, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `LoadTransactionAsync`, `EnsureCurrentVersion`, `record.ToDomain`, `transaction.Correct`, `record.Apply`, `db.Entry(record).Property`, `db.Entry`, `SaveAsync`, `ToTransactionDto`.
+
+#### [ReviewService.DiscardAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L75)
+
+Descarta a pendência e apaga o texto protegido.
+
+Assinatura: `public async Task DiscardAsync(Guid id, string? version, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `LoadPendingAsync`, `EnsureCurrentVersion`, `VersionOf`, `notification.Discard`, `DiscardText`, `SaveAsync`.
+
+#### [ReviewService.DeleteAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L84)
+
+Exclui a movimentação confirmada e ajusta sua observação respeitando versão/estado.
+
+Assinatura: `public async Task DeleteAsync(Guid id, string? version, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `LoadTransactionAsync`, `EnsureCurrentVersion`, `db.CapturedNotifications.SingleAsync`, `notification.DeleteTransaction`, `DiscardText`, `db.PersonalTransactions.Remove`, `SaveAsync`.
+
+#### [ReviewService.LoadPendingAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L95)
+
+Busca uma pendência válida e falha quando ausente ou não revisável.
+
+Assinatura: `private async Task<CapturedNotification> LoadPendingAsync(Guid id, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `db.CapturedNotifications.SingleOrDefaultAsync`, `notification.Expire`, `clock.GetUtcNow`, `DiscardText`, `SaveAsync`.
+
+Rejeições explícitas no corpo: `throw new ReviewException(ReviewFailure.Expired);`; `throw new ReviewException(ReviewFailure.NotFound);`.
+
+#### [ReviewService.LoadTransactionAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L109)
+
+Busca movimentação visível ao usuário ou comunica ausência.
+
+Assinatura: `private async Task<PersonalTransactionRecord> LoadTransactionAsync(Guid id, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `db.PersonalTransactions.SingleOrDefaultAsync`.
+
+#### [ReviewService.DiscardText](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L114)
+
+Apaga o texto protegido da notificação (não é mais necessário depois da decisão).
+
+Assinatura: `private void DiscardText(CapturedNotification notification)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `db.Entry(notification).Property<string?>`, `db.Entry`.
+
+#### [ReviewService.VersionOf](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L117)
+
+Lê a versão atual da notificação no rastreador do EF.
+
+Assinatura: `private byte[] VersionOf(CapturedNotification notification)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `db.Entry(notification).Property<byte[]>`, `db.Entry`.
+
+#### [ReviewService.ToPendingDto](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L120)
+
+Converte a observação para o contrato de pendência, incluindo o tratamento do texto protegido.
+
+Assinatura: `private PendingReviewDto ToPendingDto(CapturedNotification notification, bool includeText)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `db.Entry(notification).Property<string?>`, `db.Entry`, `protector.Unprotect`, `Convert.ToBase64String`, `VersionOf`.
+
+#### [ReviewService.ToTransactionDto](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L130)
+
+Converte registro para contrato de dados de movimentação.
+
+Assinatura: `private static TransactionDto ToTransactionDto(PersonalTransactionRecord record)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `record.ToDomain`, `t.Amount.ToString`, `Convert.ToBase64String`.
+
+#### [ReviewService.EnsureCurrentVersion](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L138)
+
+Compara a versão recebida com a atual, evitando sobrescrita de edição concorrente.
+
+Assinatura: `private static void EnsureCurrentVersion(string? etag, byte[] current)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `Convert.FromBase64String`, `informed.SequenceEqual`.
+
+Rejeições explícitas no corpo: `throw new ReviewException(ReviewFailure.MissingVersion);`; `throw new ReviewException(ReviewFailure.InvalidVersion);`; `throw new ReviewException(ReviewFailure.InvalidVersion);`; `throw new ReviewException(ReviewFailure.InvalidVersion);`; `throw new ReviewException(ReviewFailure.Stale);`.
+
+#### [ReviewService.SaveAsync](../../src/Finance.Infrastructure/Assistant/ReviewService.cs#L149)
+
+Salva e traduz conflito de concorrência em ReviewException.
+
+Assinatura: `private async Task SaveAsync(CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `db.SaveChangesAsync`, `PostgresErrors.IsUniqueViolation`.
+
+Rejeições explícitas no corpo: `throw new ReviewException(ReviewFailure.Stale);`; `throw new ReviewException(ReviewFailure.Stale);`.
+
+
+<a id="arquivo-27"></a>
+## AccountQuery.cs
+
+Arquivo: [src/Finance.Infrastructure/Contracts/AccountQuery.cs](../../src/Finance.Infrastructure/Contracts/AccountQuery.cs)
+
+Parâmetros tipados da consulta paginada de contas do laboratório.
+
+### `AccountQuery` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `AccountQuery(string Search = "", int Page = 1, Guid? VerifyId = null)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+**Estado interno / constantes:**
+
+- `public const int PageSize = 20;`
+- `public const int MaxPage = 107374183;`
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-46"></a>
-## ContinuacaoExtrato.cs
+<a id="arquivo-28"></a>
+## StatementContinuation.cs
 
-Arquivo: [src/Finance.Infrastructure/Contracts/ContinuacaoExtrato.cs](../../src/Finance.Infrastructure/Contracts/ContinuacaoExtrato.cs)
+Arquivo: [src/Finance.Infrastructure/Contracts/StatementContinuation.cs](../../src/Finance.Infrastructure/Contracts/StatementContinuation.cs)
 
 Dados que delimitam a continuação estável de uma consulta ao extrato.
 
-### `ContinuacaoExtrato` — record (contrato de dados)
+### `StatementContinuation` — record (contrato de dados)
 
-**Construtor primário / dados posicionais:** `ContinuacaoExtrato(Guid Posicao, Guid Antes)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-
-<a id="arquivo-47"></a>
-## ExtratoArmazenado.cs
-
-Arquivo: [src/Finance.Infrastructure/Contracts/ExtratoArmazenado.cs](../../src/Finance.Infrastructure/Contracts/ExtratoArmazenado.cs)
-
-Resultados de persistência do extrato e seus movimentos.
-
-### `MovimentoArmazenado` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `MovimentoArmazenado(Guid Id, Movimentacao Movimento)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `ExtratoArmazenado` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `ExtratoArmazenado(Guid ContaId, DateTimeOffset InicioAcompanhamento, bool HistoricoParcial, decimal SaldoReferencia, Guid? PosicaoId, decimal SaldoPosicao, IReadOnlyList<MovimentoArmazenado> Movimentos, ContinuacaoExtrato? Continuacao)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `StatementContinuation(Guid Position, Guid Before)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-48"></a>
-## PaginaContasArmazenada.cs
+<a id="arquivo-29"></a>
+## StoredAccount.cs
 
-Arquivo: [src/Finance.Infrastructure/Contracts/PaginaContasArmazenada.cs](../../src/Finance.Infrastructure/Contracts/PaginaContasArmazenada.cs)
+Arquivo: [src/Finance.Infrastructure/Contracts/StoredAccount.cs](../../src/Finance.Infrastructure/Contracts/StoredAccount.cs)
+
+Resultado de leitura/escrita de conta do laboratório, separado do contrato HTTP.
+
+### `StoredAccount` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `StoredAccount(Guid Id, Account Account)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+
+<a id="arquivo-30"></a>
+## StoredAccountPage.cs
+
+Arquivo: [src/Finance.Infrastructure/Contracts/StoredAccountPage.cs](../../src/Finance.Infrastructure/Contracts/StoredAccountPage.cs)
 
 Página de contas do laboratório e resultado de verificação de conta.
 
-### `VerificacaoConta` — record (contrato de dados)
+### `AccountVerification` — record (contrato de dados)
 
-**Construtor primário / dados posicionais:** `VerificacaoConta(Guid Id, bool CorrespondeBusca)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-### `PaginaContasArmazenada` — record (contrato de dados)
-
-**Construtor primário / dados posicionais:** `PaginaContasArmazenada(string Busca, int Pagina, IReadOnlyList<ContaArmazenada> Contas, bool TemProxima, VerificacaoConta? Verificacao)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `AccountVerification(Guid Id, bool MatchesSearch)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
+### `StoredAccountPage` — record (contrato de dados)
 
-<a id="arquivo-49"></a>
-## ConcorrenciaPersistenteException.cs
-
-Arquivo: [src/Finance.Infrastructure/Exceptions/ConcorrenciaPersistenteException.cs](../../src/Finance.Infrastructure/Exceptions/ConcorrenciaPersistenteException.cs)
-
-Sinaliza conflitos persistentes após tentativas controladas de atualização.
-
-### `ConcorrenciaPersistenteException` — classe
-
-Herda/implementa: `: Exception("Não foi possível concluir devido a alterações concorrentes.")`.
-
-**Construtor primário / dados posicionais:** `ConcorrenciaPersistenteException()`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `StoredAccountPage(string Search, int Page, IReadOnlyList<StoredAccount> Accounts, bool HasNext, AccountVerification? Verification)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-50"></a>
-## ContinuacaoExtratoInvalidaException.cs
+<a id="arquivo-31"></a>
+## StoredStatement.cs
 
-Arquivo: [src/Finance.Infrastructure/Exceptions/ContinuacaoExtratoInvalidaException.cs](../../src/Finance.Infrastructure/Exceptions/ContinuacaoExtratoInvalidaException.cs)
+Arquivo: [src/Finance.Infrastructure/Contracts/StoredStatement.cs](../../src/Finance.Infrastructure/Contracts/StoredStatement.cs)
+
+Resultados de persistência do extrato e seus movimentos.
+
+### `StoredMovement` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `StoredMovement(Guid Id, Movement Movement)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+### `StoredStatement` — record (contrato de dados)
+
+**Construtor primário / dados posicionais:** `StoredStatement(Guid AccountId, DateTimeOffset TrackingStartedAt, bool PartialHistory, decimal ReferenceBalance, Guid? PositionId, decimal PositionBalance, IReadOnlyList<StoredMovement> Movements, StatementContinuation? Continuation)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+
+<a id="arquivo-32"></a>
+## InvalidPersistedStateException.cs
+
+Arquivo: [src/Finance.Infrastructure/Exceptions/InvalidPersistedStateException.cs](../../src/Finance.Infrastructure/Exceptions/InvalidPersistedStateException.cs)
+
+Sinaliza dados do banco que violam as regras esperadas, sem corrigi-los silenciosamente.
+
+### `InvalidPersistedStateException` — classe
+
+Herda/implementa: `: Exception("The stored state is invalid.")`.
+
+**Construtor primário / dados posicionais:** `InvalidPersistedStateException()`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+
+<a id="arquivo-33"></a>
+## InvalidStatementContinuationException.cs
+
+Arquivo: [src/Finance.Infrastructure/Exceptions/InvalidStatementContinuationException.cs](../../src/Finance.Infrastructure/Exceptions/InvalidStatementContinuationException.cs)
 
 Sinaliza continuação de extrato inválida/incompatível.
 
-### `ContinuacaoExtratoInvalidaException` — classe
+### `InvalidStatementContinuationException` — classe
 
 Herda/implementa: `: Exception`.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-51"></a>
-## EstadoPersistidoInvalidoException.cs
+<a id="arquivo-34"></a>
+## PersistenceUnavailableException.cs
 
-Arquivo: [src/Finance.Infrastructure/Exceptions/EstadoPersistidoInvalidoException.cs](../../src/Finance.Infrastructure/Exceptions/EstadoPersistidoInvalidoException.cs)
-
-Sinaliza dados do banco que violam as regras esperadas, sem corrigi-los silenciosamente.
-
-### `EstadoPersistidoInvalidoException` — classe
-
-Herda/implementa: `: Exception("O estado armazenado é inválido.")`.
-
-**Construtor primário / dados posicionais:** `EstadoPersistidoInvalidoException()`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
-
-
-<a id="arquivo-52"></a>
-## PersistenciaIndisponivelException.cs
-
-Arquivo: [src/Finance.Infrastructure/Exceptions/PersistenciaIndisponivelException.cs](../../src/Finance.Infrastructure/Exceptions/PersistenciaIndisponivelException.cs)
+Arquivo: [src/Finance.Infrastructure/Exceptions/PersistenceUnavailableException.cs](../../src/Finance.Infrastructure/Exceptions/PersistenceUnavailableException.cs)
 
 Sinaliza indisponibilidade da persistência sem levar detalhes SQL ao contrato externo.
 
-### `PersistenciaIndisponivelException` — classe
+### `PersistenceUnavailableException` — classe
 
-Herda/implementa: `: Exception("Não foi possível confirmar a operação.")`.
+Herda/implementa: `: Exception("The operation could not be confirmed.")`.
 
-**Construtor primário / dados posicionais:** `PersistenciaIndisponivelException()`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `PersistenceUnavailableException()`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-53"></a>
+<a id="arquivo-35"></a>
+## PersistentConcurrencyException.cs
+
+Arquivo: [src/Finance.Infrastructure/Exceptions/PersistentConcurrencyException.cs](../../src/Finance.Infrastructure/Exceptions/PersistentConcurrencyException.cs)
+
+Sinaliza conflitos persistentes após tentativas controladas de atualização.
+
+### `PersistentConcurrencyException` — classe
+
+Herda/implementa: `: Exception("Could not complete because of concurrent changes.")`.
+
+**Construtor primário / dados posicionais:** `PersistentConcurrencyException()`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
+
+
+<a id="arquivo-36"></a>
 ## 20261002021738_CriarContas.cs
 
 Arquivo: [src/Finance.Infrastructure/Migrations/20261002021738_CriarContas.cs](../../src/Finance.Infrastructure/Migrations/20261002021738_CriarContas.cs)
@@ -1760,7 +1526,7 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 Operações/dependências chamadas: `migrationBuilder.DropTable`.
 
 
-<a id="arquivo-54"></a>
+<a id="arquivo-37"></a>
 ## 20261002021738_CriarContas.Designer.cs
 
 Arquivo: [src/Finance.Infrastructure/Migrations/20261002021738_CriarContas.Designer.cs](../../src/Finance.Infrastructure/Migrations/20261002021738_CriarContas.Designer.cs)
@@ -1780,7 +1546,7 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .HasColumnType`, `b.Property<Guid>`, `b.Property<byte>("SaldoCentavos") .HasColumnType`, `b.Property<byte>`, `b.Property<decimal>("SaldoInteiro") .HasPrecision(29) .HasColumnType`, `b.Property<decimal>("SaldoInteiro") .HasPrecision`, `b.Property<decimal>`, `b.Property<string>("Titular") .IsRequired() .HasColumnType`, `b.Property<string>("Titular") .IsRequired`, `b.Property<string>` (lista parcial; o link mostra o corpo completo).
 
 
-<a id="arquivo-55"></a>
+<a id="arquivo-38"></a>
 ## 20261002124337_AdicionarMovimentacoesEReferencia.cs
 
 Arquivo: [src/Finance.Infrastructure/Migrations/20261002124337_AdicionarMovimentacoesEReferencia.cs](../../src/Finance.Infrastructure/Migrations/20261002124337_AdicionarMovimentacoesEReferencia.cs)
@@ -1814,7 +1580,7 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 Operações/dependências chamadas: `migrationBuilder.DropTable`, `migrationBuilder.DropCheckConstraint`, `migrationBuilder.DropColumn`.
 
 
-<a id="arquivo-56"></a>
+<a id="arquivo-39"></a>
 ## 20261002124337_AdicionarMovimentacoesEReferencia.Designer.cs
 
 Arquivo: [src/Finance.Infrastructure/Migrations/20261002124337_AdicionarMovimentacoesEReferencia.Designer.cs](../../src/Finance.Infrastructure/Migrations/20261002124337_AdicionarMovimentacoesEReferencia.Designer.cs)
@@ -1834,7 +1600,144 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .HasColumnType`, `b.Property<Guid>`, `b.Property<bool>("HistoricoParcial") .HasColumnType`, `b.Property<bool>`, `b.Property<DateTimeOffset>("InicioAcompanhamento") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<byte>("SaldoCentavos") .HasColumnType`, `b.Property<byte>`, `b.Property<decimal>("SaldoInteiro") .HasPrecision(29) .HasColumnType`, `b.Property<decimal>("SaldoInteiro") .HasPrecision` (lista parcial; o link mostra o corpo completo).
 
 
-<a id="arquivo-57"></a>
+<a id="arquivo-40"></a>
+## 20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs
+
+Arquivo: [src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs)
+
+Mudança versionada do esquema/dados. O prefixo do arquivo define a ordenação, não o momento em que um usuário fez uma transação.
+
+### `TraduzirEsquemaLaboratorioParaIngles` — classe
+
+Herda/implementa: `: Migration`.
+
+**Estado interno / constantes:**
+
+- `private const string Schema = "dbo";`
+- `private const string MaxWhole = "79228162514264337593543950335";`
+- `private static readonly (string Old, string New)[] AccountColumns = [ ("Titular", "Holder"), ("SaldoInteiro", "BalanceWhole"), ("SaldoCentavos", "BalanceCents"), ("Versao", "Version"), ("SaldoRef…`
+- `private static readonly (string Old, string New)[] MovementColumns = [ ("ContaId", "AccountId"), ("Sequencia", "Sequence"), ("Tipo", "Type"), ("ValorInteiro", "AmountWhole"), ("ValorCentavos", "A…`
+
+#### [TraduzirEsquemaLaboratorioParaIngles.Up](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L46)
+
+Aplica as mudanças desta migration ao banco; veja operações abaixo para tabelas/colunas afetadas.
+
+Assinatura: `protected override void Up(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.DropForeignKey`, `DropChecks`, `OldAccountChecks`, `OldMovementChecks`, `migrationBuilder.RenameTable`, `migrationBuilder.RenameColumn`, `RenameObject`, `migrationBuilder.RenameIndex`, `migrationBuilder.AddForeignKey`, `AddChecks`, `NewAccountChecks`, `NewMovementChecks`.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.Down](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L70)
+
+Descreve reversão desta migration. Algumas migrations de dados não revertem a informação histórica.
+
+Assinatura: `protected override void Down(MigrationBuilder migrationBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.DropForeignKey`, `DropChecks`, `NewAccountChecks`, `NewMovementChecks`, `RenameObject`, `migrationBuilder.RenameIndex`, `migrationBuilder.RenameColumn`, `migrationBuilder.RenameTable`, `migrationBuilder.AddForeignKey`, `AddChecks`, `OldAccountChecks`, `OldMovementChecks`.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.RenameObject](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L93)
+
+Renomeia PK/objeto do SQL Server com sp_rename; o EF não tem operação própria para isso.
+
+Assinatura: `private static void RenameObject(MigrationBuilder migrationBuilder, string oldName, string newName)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.Sql`.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.DropChecks](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L96)
+
+Remove as check constraints antes de renomear as colunas que elas citam.
+
+Assinatura: `private static void DropChecks(MigrationBuilder migrationBuilder, string table, (string Name, string Sql)[] checks)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.DropCheckConstraint`.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.AddChecks](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L102)
+
+Recria as check constraints com os nomes e colunas da etapa.
+
+Assinatura: `private static void AddChecks(MigrationBuilder migrationBuilder, string table, (string Name, string Sql)[] checks)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `migrationBuilder.AddCheckConstraint`.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.MoneyCheck](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L108)
+
+Monta a expressão SQL que garante parte inteira e centavos válidos e o limite do decimal.
+
+Assinatura: `private static string MoneyCheck(string whole, string cents)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.OldAccountChecks](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L111)
+
+Constraints da tabela de contas com nomes em português (usadas no Down).
+
+Assinatura: `private static (string Name, string Sql)[] OldAccountChecks()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `MoneyCheck`.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.NewAccountChecks](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L121)
+
+Constraints da tabela de contas com nomes em inglês (usadas no Up).
+
+Assinatura: `private static (string Name, string Sql)[] NewAccountChecks()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `MoneyCheck`.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.OldMovementChecks](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L131)
+
+Constraints da tabela de movimentos com nomes em português (usadas no Down).
+
+Assinatura: `private static (string Name, string Sql)[] OldMovementChecks()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `MoneyCheck`.
+
+#### [TraduzirEsquemaLaboratorioParaIngles.NewMovementChecks](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.cs#L141)
+
+Constraints da tabela de movimentos com nomes em inglês (usadas no Up).
+
+Assinatura: `private static (string Name, string Sql)[] NewMovementChecks()`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `MoneyCheck`.
+
+
+<a id="arquivo-41"></a>
+## 20261212212215_TraduzirEsquemaLaboratorioParaIngles.Designer.cs
+
+Arquivo: [src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.Designer.cs](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.Designer.cs)
+
+Metadados de modelo gerados pelo Entity Framework para esta migration.
+
+### `TraduzirEsquemaLaboratorioParaIngles` — classe
+
+#### [TraduzirEsquemaLaboratorioParaIngles.BuildTargetModel](../../src/Finance.Infrastructure/Migrations/20261212212215_TraduzirEsquemaLaboratorioParaIngles.Designer.cs#L19)
+
+Metadados gerados pelo EF com o modelo da etapa; não é regra de negócio escrita para cada requisição.
+
+Assinatura: `protected override void BuildTargetModel(ModelBuilder modelBuilder)`.
+
+Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
+
+Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .HasColumnType`, `b.Property<Guid>`, `b.Property<byte>("BalanceCents") .HasColumnType`, `b.Property<byte>`, `b.Property<decimal>("BalanceWhole") .HasPrecision(29) .HasColumnType`, `b.Property<decimal>("BalanceWhole") .HasPrecision`, `b.Property<decimal>`, `b.Property<string>("Holder") .IsRequired() .HasColumnType`, `b.Property<string>("Holder") .IsRequired`, `b.Property<string>` (lista parcial; o link mostra o corpo completo).
+
+
+<a id="arquivo-42"></a>
 ## FinanceDbContextModelSnapshot.cs
 
 Arquivo: [src/Finance.Infrastructure/Migrations/FinanceDbContextModelSnapshot.cs](../../src/Finance.Infrastructure/Migrations/FinanceDbContextModelSnapshot.cs)
@@ -1853,93 +1756,93 @@ Assinatura: `protected override void BuildModel(ModelBuilder modelBuilder)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .HasColumnType`, `b.Property<Guid>`, `b.Property<bool>("HistoricoParcial") .HasColumnType`, `b.Property<bool>`, `b.Property<DateTimeOffset>("InicioAcompanhamento") .HasColumnType`, `b.Property<DateTimeOffset>`, `b.Property<byte>("SaldoCentavos") .HasColumnType`, `b.Property<byte>`, `b.Property<decimal>("SaldoInteiro") .HasPrecision(29) .HasColumnType`, `b.Property<decimal>("SaldoInteiro") .HasPrecision` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `modelBuilder .HasAnnotation("ProductVersion", "8.0.31") .HasAnnotation`, `modelBuilder .HasAnnotation`, `SqlServerModelBuilderExtensions.UseIdentityColumns`, `modelBuilder.Entity`, `b.Property<Guid>("Id") .HasColumnType`, `b.Property<Guid>`, `b.Property<byte>("BalanceCents") .HasColumnType`, `b.Property<byte>`, `b.Property<decimal>("BalanceWhole") .HasPrecision(29) .HasColumnType`, `b.Property<decimal>("BalanceWhole") .HasPrecision`, `b.Property<decimal>`, `b.Property<string>("Holder") .IsRequired() .HasColumnType`, `b.Property<string>("Holder") .IsRequired`, `b.Property<string>` (lista parcial; o link mostra o corpo completo).
 
 
-<a id="arquivo-58"></a>
-## ContaRegistro.cs
+<a id="arquivo-43"></a>
+## AccountRecord.cs
 
-Arquivo: [src/Finance.Infrastructure/Persistence/ContaRegistro.cs](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs)
+Arquivo: [src/Finance.Infrastructure/Persistence/AccountRecord.cs](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs)
 
 Modelo de armazenamento da conta fictícia, incluindo componentes monetários e controle de versão.
 
-### `ContaRegistro` — classe
+### `AccountRecord` — classe
 
 **Propriedades:**
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [Id](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L4) | `public Guid Id { get; set; }` |
-| [Titular](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L5) | `public string Titular { get; set; } = "";` |
-| [SaldoInteiro](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L6) | `public decimal SaldoInteiro { get; set; }` |
-| [SaldoCentavos](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L7) | `public byte SaldoCentavos { get; set; }` |
-| [Versao](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L8) | `public byte[] Versao { get; set; } = [];` |
-| [SaldoReferenciaInteiro](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L9) | `public decimal SaldoReferenciaInteiro { get; set; }` |
-| [SaldoReferenciaCentavos](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L10) | `public byte SaldoReferenciaCentavos { get; set; }` |
-| [InicioAcompanhamento](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L11) | `public DateTimeOffset InicioAcompanhamento { get; set; }` |
-| [HistoricoParcial](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L12) | `public bool HistoricoParcial { get; set; }` |
-| [UltimaSequencia](../../src/Finance.Infrastructure/Persistence/ContaRegistro.cs#L13) | `public long UltimaSequencia { get; set; }` |
+| [Id](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L4) | `public Guid Id { get; set; }` |
+| [Holder](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L5) | `public string Holder { get; set; } = "";` |
+| [BalanceWhole](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L6) | `public decimal BalanceWhole { get; set; }` |
+| [BalanceCents](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L7) | `public byte BalanceCents { get; set; }` |
+| [Version](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L8) | `public byte[] Version { get; set; } = [];` |
+| [ReferenceBalanceWhole](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L9) | `public decimal ReferenceBalanceWhole { get; set; }` |
+| [ReferenceBalanceCents](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L10) | `public byte ReferenceBalanceCents { get; set; }` |
+| [TrackingStartedAt](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L11) | `public DateTimeOffset TrackingStartedAt { get; set; }` |
+| [PartialHistory](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L12) | `public bool PartialHistory { get; set; }` |
+| [LastSequence](../../src/Finance.Infrastructure/Persistence/AccountRecord.cs#L13) | `public long LastSequence { get; set; }` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-59"></a>
-## ContaRegistroConfiguration.cs
+<a id="arquivo-44"></a>
+## AccountRecordConfiguration.cs
 
-Arquivo: [src/Finance.Infrastructure/Persistence/ContaRegistroConfiguration.cs](../../src/Finance.Infrastructure/Persistence/ContaRegistroConfiguration.cs)
+Arquivo: [src/Finance.Infrastructure/Persistence/AccountRecordConfiguration.cs](../../src/Finance.Infrastructure/Persistence/AccountRecordConfiguration.cs)
 
 Mapeamento EF da conta fictícia: campos, índices, precisão e constraints.
 
-### `ContaRegistroConfiguration` — classe
+### `AccountRecordConfiguration` — classe
 
-Herda/implementa: `: IEntityTypeConfiguration<ContaRegistro>`.
+Herda/implementa: `: IEntityTypeConfiguration<AccountRecord>`.
 
-#### [ContaRegistroConfiguration.Configure](../../src/Finance.Infrastructure/Persistence/ContaRegistroConfiguration.cs#L6)
+#### [AccountRecordConfiguration.Configure](../../src/Finance.Infrastructure/Persistence/AccountRecordConfiguration.cs#L6)
 
-Define mapeamento EF Core deste tipo de registro.
+Define estado de autorização, origens e permissão da instalação.
 
-Assinatura: `public void Configure(EntityTypeBuilder<ContaRegistro> builder)`.
+Assinatura: `public void Configure(EntityTypeBuilder<AccountRecord> builder)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `builder.ToTable`, `table.HasCheckConstraint`, `builder.Property(x => x.SaldoReferenciaInteiro).HasPrecision`, `builder.Property`, `builder.Property(x => x.InicioAcompanhamento).HasColumnType`, `builder.HasKey`, `builder.Property(x => x.Id).ValueGeneratedNever`, `builder.Property(x => x.Titular).HasColumnType("nvarchar(max)").IsRequired`, `builder.Property(x => x.Titular).HasColumnType`, `builder.Property(x => x.SaldoInteiro).HasPrecision`, `builder.Property(x => x.SaldoCentavos).HasColumnType`, `builder.Property(x => x.Versao).IsRowVersion`.
+Operações/dependências chamadas: `builder.ToTable`, `table.HasCheckConstraint`, `builder.HasKey`, `builder.Property(x => x.Id).ValueGeneratedNever`, `builder.Property`, `builder.Property(x => x.Holder).HasColumnType("nvarchar(max)").IsRequired`, `builder.Property(x => x.Holder).HasColumnType`, `builder.Property(x => x.BalanceWhole).HasPrecision`, `builder.Property(x => x.BalanceCents).HasColumnType`, `builder.Property(x => x.ReferenceBalanceWhole).HasPrecision`, `builder.Property(x => x.TrackingStartedAt).HasColumnType`, `builder.Property(x => x.Version).IsRowVersion`.
 
 
-<a id="arquivo-60"></a>
-## ContaRegistroMapper.cs
+<a id="arquivo-45"></a>
+## AccountRecordMapper.cs
 
-Arquivo: [src/Finance.Infrastructure/Persistence/ContaRegistroMapper.cs](../../src/Finance.Infrastructure/Persistence/ContaRegistroMapper.cs)
+Arquivo: [src/Finance.Infrastructure/Persistence/AccountRecordMapper.cs](../../src/Finance.Infrastructure/Persistence/AccountRecordMapper.cs)
 
-Faz a ponte entre registro SQL e entidade Conta, preservando validação/exatidão.
+Faz a ponte entre o registro SQL e a entidade Account, preservando validação/exatidão.
 
-### `ContaRegistroMapper` — classe
+### `AccountRecordMapper` — classe
 
-#### [ContaRegistroMapper.Restaurar](../../src/Finance.Infrastructure/Persistence/ContaRegistroMapper.cs#L6)
+#### [AccountRecordMapper.Restore](../../src/Finance.Infrastructure/Persistence/AccountRecordMapper.cs#L6)
 
 Reconstrói o objeto/valor a partir de dados persistidos, verificando validade/exatidão.
 
-Assinatura: `public static Conta Restaurar(ContaRegistro registro)`.
+Assinatura: `public static Account Restore(AccountRecord stored)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
-Operações/dependências chamadas: `Conta.Restaurar`, `ValorMonetarioPersistido.Restaurar`.
+Operações/dependências chamadas: `Account.Restore`, `PersistedMoney.Restore`.
 
-Rejeições explícitas no corpo: `throw new EstadoPersistidoInvalidoException();`; `throw new EstadoPersistidoInvalidoException();`.
+Rejeições explícitas no corpo: `throw new InvalidPersistedStateException();`; `throw new InvalidPersistedStateException();`.
 
-#### [ContaRegistroMapper.Atualizar](../../src/Finance.Infrastructure/Persistence/ContaRegistroMapper.cs#L17)
+#### [AccountRecordMapper.Update](../../src/Finance.Infrastructure/Persistence/AccountRecordMapper.cs#L17)
 
 Atualiza os campos externos/armazenados da entidade. Confira o código para quais campos pessoais permanecem intactos.
 
-Assinatura: `public static void Atualizar(ContaRegistro registro, Conta conta)`.
+Assinatura: `public static void Update(AccountRecord stored, Account account)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `ValorMonetarioPersistido.Separar`.
+Operações/dependências chamadas: `PersistedMoney.Split`.
 
 
-<a id="arquivo-61"></a>
+<a id="arquivo-46"></a>
 ## FinanceDbContext.cs
 
 Arquivo: [src/Finance.Infrastructure/Persistence/FinanceDbContext.cs](../../src/Finance.Infrastructure/Persistence/FinanceDbContext.cs)
@@ -1954,8 +1857,8 @@ Herda/implementa: `: DbContext`.
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [Contas](../../src/Finance.Infrastructure/Persistence/FinanceDbContext.cs#L9) | `public DbSet<ContaRegistro> Contas => Set<ContaRegistro>();` |
-| [Movimentacoes](../../src/Finance.Infrastructure/Persistence/FinanceDbContext.cs#L10) | `public DbSet<MovimentacaoRegistro> Movimentacoes => Set<MovimentacaoRegistro>();` |
+| [Accounts](../../src/Finance.Infrastructure/Persistence/FinanceDbContext.cs#L9) | `public DbSet<AccountRecord> Accounts => Set<AccountRecord>();` |
+| [Movements](../../src/Finance.Infrastructure/Persistence/FinanceDbContext.cs#L10) | `public DbSet<MovementRecord> Movements => Set<MovementRecord>();` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
@@ -1976,89 +1879,89 @@ Retorno: não devolve valor; o efeito está na alteração de estado/operação 
 Operações/dependências chamadas: `modelBuilder.ApplyConfiguration`.
 
 
-<a id="arquivo-62"></a>
-## MovimentacaoRegistro.cs
+<a id="arquivo-47"></a>
+## MovementRecord.cs
 
-Arquivo: [src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs)
+Arquivo: [src/Finance.Infrastructure/Persistence/MovementRecord.cs](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs)
 
-Registro EF do movimento fictício, com conta, tipo, valor, saldos, data e sequência.
+Registro EF do movimento fictício do laboratório, com conta, tipo, valor, saldos, data e sequência.
 
-### `MovimentacaoRegistro` — classe
+### `MovementRecord` — classe
 
 **Propriedades:**
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [Id](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L4) | `public Guid Id { get; set; }` |
-| [ContaId](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L5) | `public Guid ContaId { get; set; }` |
-| [Sequencia](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L6) | `public long Sequencia { get; set; }` |
-| [Tipo](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L7) | `public byte Tipo { get; set; }` |
-| [ValorInteiro](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L8) | `public decimal ValorInteiro { get; set; }` |
-| [ValorCentavos](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L9) | `public byte ValorCentavos { get; set; }` |
-| [SaldoResultanteInteiro](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L10) | `public decimal SaldoResultanteInteiro { get; set; }` |
-| [SaldoResultanteCentavos](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L11) | `public byte SaldoResultanteCentavos { get; set; }` |
-| [OcorridaEm](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistro.cs#L12) | `public DateTimeOffset OcorridaEm { get; set; }` |
+| [Id](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L4) | `public Guid Id { get; set; }` |
+| [AccountId](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L5) | `public Guid AccountId { get; set; }` |
+| [Sequence](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L6) | `public long Sequence { get; set; }` |
+| [Type](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L7) | `public byte Type { get; set; }` |
+| [AmountWhole](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L8) | `public decimal AmountWhole { get; set; }` |
+| [AmountCents](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L9) | `public byte AmountCents { get; set; }` |
+| [ResultingBalanceWhole](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L10) | `public decimal ResultingBalanceWhole { get; set; }` |
+| [ResultingBalanceCents](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L11) | `public byte ResultingBalanceCents { get; set; }` |
+| [OccurredAt](../../src/Finance.Infrastructure/Persistence/MovementRecord.cs#L12) | `public DateTimeOffset OccurredAt { get; set; }` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-63"></a>
-## MovimentacaoRegistroConfiguration.cs
+<a id="arquivo-48"></a>
+## MovementRecordConfiguration.cs
 
-Arquivo: [src/Finance.Infrastructure/Persistence/MovimentacaoRegistroConfiguration.cs](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistroConfiguration.cs)
+Arquivo: [src/Finance.Infrastructure/Persistence/MovementRecordConfiguration.cs](../../src/Finance.Infrastructure/Persistence/MovementRecordConfiguration.cs)
 
 Mapeamento EF e constraints dos movimentos do laboratório.
 
-### `MovimentacaoRegistroConfiguration` — classe
+### `MovementRecordConfiguration` — classe
 
-Herda/implementa: `: IEntityTypeConfiguration<MovimentacaoRegistro>`.
+Herda/implementa: `: IEntityTypeConfiguration<MovementRecord>`.
 
-#### [MovimentacaoRegistroConfiguration.Configure](../../src/Finance.Infrastructure/Persistence/MovimentacaoRegistroConfiguration.cs#L6)
+#### [MovementRecordConfiguration.Configure](../../src/Finance.Infrastructure/Persistence/MovementRecordConfiguration.cs#L6)
 
-Define mapeamento EF Core deste tipo de registro.
+Define estado de autorização, origens e permissão da instalação.
 
-Assinatura: `public void Configure(EntityTypeBuilder<MovimentacaoRegistro> b)`.
+Assinatura: `public void Configure(EntityTypeBuilder<MovementRecord> b)`.
 
 Retorno: não devolve valor; o efeito está na alteração de estado/operação executada.
 
-Operações/dependências chamadas: `b.ToTable`, `t.HasCheckConstraint`, `b.HasKey`, `b.Property(x => x.Id).ValueGeneratedNever`, `b.Property`, `b.HasOne<ContaRegistro>().WithMany().HasForeignKey(x => x.ContaId).OnDelete`, `b.HasOne<ContaRegistro>().WithMany().HasForeignKey`, `b.HasOne<ContaRegistro>().WithMany`, `b.HasOne<ContaRegistro>`, `b.HasIndex(x => new { x.ContaId, x.Sequencia }).IsUnique`, `b.HasIndex`, `b.Property(x => x.ValorInteiro).HasPrecision`, `b.Property(x => x.SaldoResultanteInteiro).HasPrecision`, `b.Property(x => x.OcorridaEm).HasColumnType`.
+Operações/dependências chamadas: `b.ToTable`, `t.HasCheckConstraint`, `b.HasKey`, `b.Property(x => x.Id).ValueGeneratedNever`, `b.Property`, `b.HasOne<AccountRecord>().WithMany().HasForeignKey(x => x.AccountId).OnDelete`, `b.HasOne<AccountRecord>().WithMany().HasForeignKey`, `b.HasOne<AccountRecord>().WithMany`, `b.HasOne<AccountRecord>`, `b.HasIndex(x => new { x.AccountId, x.Sequence }).IsUnique`, `b.HasIndex`, `b.Property(x => x.AmountWhole).HasPrecision`, `b.Property(x => x.ResultingBalanceWhole).HasPrecision`, `b.Property(x => x.OccurredAt).HasColumnType`.
 
 
-<a id="arquivo-64"></a>
-## ValorMonetarioPersistido.cs
+<a id="arquivo-49"></a>
+## PersistedMoney.cs
 
-Arquivo: [src/Finance.Infrastructure/Persistence/ValorMonetarioPersistido.cs](../../src/Finance.Infrastructure/Persistence/ValorMonetarioPersistido.cs)
+Arquivo: [src/Finance.Infrastructure/Persistence/PersistedMoney.cs](../../src/Finance.Infrastructure/Persistence/PersistedMoney.cs)
 
 Separa e recompõe parte inteira/centavos para persistir exatamente valores do laboratório.
 
-### `ValorMonetarioPersistido` — classe
+### `PersistedMoney` — classe
 
-#### [ValorMonetarioPersistido.Separar](../../src/Finance.Infrastructure/Persistence/ValorMonetarioPersistido.cs#L5)
+#### [PersistedMoney.Split](../../src/Finance.Infrastructure/Persistence/PersistedMoney.cs#L5)
 
 Separa o decimal em componentes persistíveis sem perder precisão do laboratório.
 
-Assinatura: `public static (decimal Inteiro, byte Centavos) Separar(decimal valor)`.
+Assinatura: `public static (decimal Whole, byte Cents) Split(decimal amount)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
 Operações/dependências chamadas: `decimal.Truncate`.
 
-#### [ValorMonetarioPersistido.Restaurar](../../src/Finance.Infrastructure/Persistence/ValorMonetarioPersistido.cs#L7)
+#### [PersistedMoney.Restore](../../src/Finance.Infrastructure/Persistence/PersistedMoney.cs#L7)
 
 Reconstrói o objeto/valor a partir de dados persistidos, verificando validade/exatidão.
 
-Assinatura: `public static decimal Restaurar(decimal inteiro, byte centavos)`.
+Assinatura: `public static decimal Restore(decimal whole, byte cents)`.
 
 Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
 
 Operações/dependências chamadas: `decimal.Truncate`.
 
-Rejeições explícitas no corpo: `throw new EstadoPersistidoInvalidoException();`; `throw new EstadoPersistidoInvalidoException();`; `throw new EstadoPersistidoInvalidoException();`.
+Rejeições explícitas no corpo: `throw new InvalidPersistedStateException();`; `throw new InvalidPersistedStateException();`; `throw new InvalidPersistedStateException();`.
 
 
-<a id="arquivo-65"></a>
+<a id="arquivo-50"></a>
 ## IPluggyClient.cs
 
 Arquivo: [src/Finance.Infrastructure/Pluggy/IPluggyClient.cs](../../src/Finance.Infrastructure/Pluggy/IPluggyClient.cs)
@@ -2069,7 +1972,7 @@ Interface da integração externa; testes substituem chamadas reais por implemen
 
 #### [IPluggyClient.CreateConnectTokenAsync](../../src/Finance.Infrastructure/Pluggy/IPluggyClient.cs#L5)
 
-Solicita token temporário para o widget com clientUserId determinado pelo servidor.
+POST /connect-token: pede ao Pluggy um token para abrir o widget, usando o ID da pessoa como clientUserId.
 
 Assinatura: `Task<PluggyConnectTokenResponse> CreateConnectTokenAsync( string? clientUserId, CancellationToken cancellationToken)`.
 
@@ -2099,7 +2002,7 @@ Sem corpo de implementação neste arquivo: a interface declara o contrato que o
 
 #### [IPluggyClient.ListAccountsAsync](../../src/Finance.Infrastructure/Pluggy/IPluggyClient.cs#L13)
 
-Consulta contas do item externo informado.
+GET /connections/{id}/accounts: contas importadas da conexão.
 
 Assinatura: `Task<PluggyAccountsResponse> ListAccountsAsync( string itemId, CancellationToken cancellationToken)`.
 
@@ -2118,29 +2021,7 @@ Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas
 Sem corpo de implementação neste arquivo: a interface declara o contrato que outro tipo deverá implementar.
 
 
-<a id="arquivo-66"></a>
-## LeitorTransacoesPluggy.cs
-
-Arquivo: [src/Finance.Infrastructure/Pluggy/LeitorTransacoesPluggy.cs](../../src/Finance.Infrastructure/Pluggy/LeitorTransacoesPluggy.cs)
-
-Percorre todas as páginas de transações; detecta cursor repetido e nunca apresenta o limite defensivo como sucesso.
-
-### `LeitorTransacoesPluggy` — classe
-
-#### [LeitorTransacoesPluggy.LerTodasAsync](../../src/Finance.Infrastructure/Pluggy/LeitorTransacoesPluggy.cs#L7)
-
-Percorre páginas até não haver nextCursor; detecta ciclos e falha se ultrapassar o limite defensivo.
-
-Assinatura: `public static async IAsyncEnumerable<PluggyTransaction> LerTodasAsync( IPluggyClient pluggy, string accountId, [EnumeratorCancellation] CancellationToken cancellationToken)`.
-
-Retorno: sequência assíncrona; consuma com await foreach.
-
-Operações/dependências chamadas: `cancellationToken.ThrowIfCancellationRequested`, `pluggy.ListTransactionsAsync`, `string.IsNullOrWhiteSpace`, `visitados.Add`.
-
-Rejeições explícitas no corpo: `throw new PluggyDependencyException("O provedor repetiu o cursor de transações.");`; `throw new PluggyDependencyException("O histórico excedeu o limite de páginas de uma sincronização.");`.
-
-
-<a id="arquivo-67"></a>
+<a id="arquivo-51"></a>
 ## PluggyClient.cs
 
 Arquivo: [src/Finance.Infrastructure/Pluggy/PluggyClient.cs](../../src/Finance.Infrastructure/Pluggy/PluggyClient.cs)
@@ -2162,7 +2043,7 @@ Herda/implementa: `: IPluggyClient`.
 
 #### [PluggyClient.CreateConnectTokenAsync](../../src/Finance.Infrastructure/Pluggy/PluggyClient.cs#L20)
 
-Solicita token temporário para o widget com clientUserId determinado pelo servidor.
+POST /connect-token: pede ao Pluggy um token para abrir o widget, usando o ID da pessoa como clientUserId.
 
 Assinatura: `public async Task<PluggyConnectTokenResponse> CreateConnectTokenAsync( string? clientUserId, CancellationToken cancellationToken)`.
 
@@ -2170,7 +2051,7 @@ Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas
 
 Operações/dependências chamadas: `SendWithAuthenticationAsync`, `JsonContent.Create`, `CreateDependencyExceptionAsync`, `response.Content.ReadFromJsonAsync<PluggyConnectTokenResponse>`.
 
-Rejeições explícitas no corpo: `throw await CreateDependencyExceptionAsync(response, "criar token de conexão", cancellationToken);`.
+Rejeições explícitas no corpo: `throw await CreateDependencyExceptionAsync(response, "create connect token", cancellationToken);`.
 
 Estado atribuído diretamente: `Content`.
 
@@ -2184,7 +2065,7 @@ Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas
 
 Operações/dependências chamadas: `SendWithAuthenticationAsync`, `CreateDependencyExceptionAsync`, `response.Content.ReadFromJsonAsync<PluggyItemsResponse>`.
 
-Rejeições explícitas no corpo: `throw await CreateDependencyExceptionAsync(response, "listar conexoes", cancellationToken);`.
+Rejeições explícitas no corpo: `throw await CreateDependencyExceptionAsync(response, "list items", cancellationToken);`.
 
 #### [PluggyClient.GetItemAsync](../../src/Finance.Infrastructure/Pluggy/PluggyClient.cs#L54)
 
@@ -2196,11 +2077,11 @@ Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas
 
 Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `nameof`, `SendWithAuthenticationAsync`, `Uri.EscapeDataString`, `itemId.Trim`, `CreateDependencyExceptionAsync`, `response.Content.ReadFromJsonAsync<PluggyItem>`.
 
-Rejeições explícitas no corpo: `throw new ArgumentException("O identificador do Item é obrigatório.", nameof(itemId));`; `throw await CreateDependencyExceptionAsync(response, "consultar conexao", cancellationToken);`.
+Rejeições explícitas no corpo: `throw new ArgumentException("The item id is required.", nameof(itemId));`; `throw await CreateDependencyExceptionAsync(response, "get item", cancellationToken);`.
 
 #### [PluggyClient.ListAccountsAsync](../../src/Finance.Infrastructure/Pluggy/PluggyClient.cs#L74)
 
-Consulta contas do item externo informado.
+GET /connections/{id}/accounts: contas importadas da conexão.
 
 Assinatura: `public async Task<PluggyAccountsResponse> ListAccountsAsync( string itemId, CancellationToken cancellationToken)`.
 
@@ -2208,7 +2089,7 @@ Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas
 
 Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `nameof`, `SendWithAuthenticationAsync`, `Uri.EscapeDataString`, `itemId.Trim`, `CreateDependencyExceptionAsync`, `response.Content.ReadFromJsonAsync<PluggyAccountsResponse>`.
 
-Rejeições explícitas no corpo: `throw new ArgumentException("O identificador do Item é obrigatório.", nameof(itemId));`; `throw await CreateDependencyExceptionAsync(response, "listar contas", cancellationToken);`.
+Rejeições explícitas no corpo: `throw new ArgumentException("The item id is required.", nameof(itemId));`; `throw await CreateDependencyExceptionAsync(response, "list accounts", cancellationToken);`.
 
 #### [PluggyClient.ListTransactionsAsync](../../src/Finance.Infrastructure/Pluggy/PluggyClient.cs#L94)
 
@@ -2220,7 +2101,7 @@ Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas
 
 Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `nameof`, `Uri.EscapeDataString`, `accountId.Trim`, `SendWithAuthenticationAsync`, `CreateDependencyExceptionAsync`, `response.Content.ReadFromJsonAsync<PluggyTransactionsResponse>`.
 
-Rejeições explícitas no corpo: `throw new ArgumentException("O identificador da conta é obrigatório.", nameof(accountId));`; `throw await CreateDependencyExceptionAsync(response, "listar transacoes", cancellationToken);`.
+Rejeições explícitas no corpo: `throw new ArgumentException("The account id is required.", nameof(accountId));`; `throw await CreateDependencyExceptionAsync(response, "list transactions", cancellationToken);`.
 
 #### [PluggyClient.SendWithAuthenticationAsync](../../src/Finance.Infrastructure/Pluggy/PluggyClient.cs#L117)
 
@@ -2232,7 +2113,7 @@ Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas
 
 Operações/dependências chamadas: `GetApiKeyAsync`, `requestFactory`, `request.Headers.Add`, `httpClient.SendAsync`, `response.Dispose`, `InvalidateApiKey`.
 
-Rejeições explícitas no corpo: `throw new InvalidOperationException("A autenticação Pluggy não foi concluída.");`.
+Rejeições explícitas no corpo: `throw new InvalidOperationException("Pluggy authentication did not complete.");`.
 
 #### [PluggyClient.GetApiKeyAsync](../../src/Finance.Infrastructure/Pluggy/PluggyClient.cs#L138)
 
@@ -2244,7 +2125,7 @@ Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas
 
 Operações/dependências chamadas: `string.IsNullOrWhiteSpace`, `timeProvider.GetUtcNow().AddMinutes`, `timeProvider.GetUtcNow`, `_authenticationLock.WaitAsync`, `JsonContent.Create`, `httpClient.SendAsync`, `CreateDependencyExceptionAsync`, `response.Content .ReadFromJsonAsync<PluggyAuthenticationResponse>`, `timeProvider.GetUtcNow().AddHours`, `_authenticationLock.Release`.
 
-Rejeições explícitas no corpo: `throw new PluggyDependencyException( "Configure Pluggy:ClientId e Pluggy:ClientSecret nos segredos locais.");`; `throw await CreateDependencyExceptionAsync(response, "autenticar", cancellationToken);`; `throw new PluggyDependencyException("A Pluggy devolveu uma API Key vazia.");`.
+Rejeições explícitas no corpo: `throw new PluggyDependencyException( "Configure Pluggy:ClientId and Pluggy:ClientSecret in the local secrets.");`; `throw await CreateDependencyExceptionAsync(response, "authenticate", cancellationToken);`; `throw new PluggyDependencyException("Pluggy returned an empty API key.");`.
 
 Estado atribuído diretamente: `Content`.
 
@@ -2287,7 +2168,7 @@ Herda/implementa: `: Exception(message)`.
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-68"></a>
+<a id="arquivo-52"></a>
 ## PluggyContracts.cs
 
 Arquivo: [src/Finance.Infrastructure/Pluggy/PluggyContracts.cs](../../src/Finance.Infrastructure/Pluggy/PluggyContracts.cs)
@@ -2349,7 +2230,7 @@ Não declara métodos próprios neste arquivo. Seu papel está nos dados, membro
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-69"></a>
+<a id="arquivo-53"></a>
 ## PluggyOptions.cs
 
 Arquivo: [src/Finance.Infrastructure/Pluggy/PluggyOptions.cs](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs)
@@ -2362,11 +2243,11 @@ Configuração do provedor, incluindo credenciais do servidor e mapa administrat
 
 | Membro | Declaração / comportamento visível |
 | --- | --- |
-| [ApiKey](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L6) | `public string ApiKey { get; set; } = "";` |
-| [ClientId](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L7) | `public string ClientId { get; set; } = "";` |
-| [ClientSecret](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L8) | `public string ClientSecret { get; set; } = "";` |
-| [BaseUrl](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L9) | `public string BaseUrl { get; set; } = "https://api.pluggy.ai/";` |
-| [ProprietariosLegados](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L11) | `public Dictionary<string, Guid> ProprietariosLegados { get; set; } = new(StringComparer.Ordinal);` |
+| [ApiKey](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L8) | `public string ApiKey { get; set; } = "";` |
+| [ClientId](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L9) | `public string ClientId { get; set; } = "";` |
+| [ClientSecret](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L10) | `public string ClientSecret { get; set; } = "";` |
+| [BaseUrl](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L11) | `public string BaseUrl { get; set; } = "https://api.pluggy.ai/";` |
+| [LegacyItemOwners](../../src/Finance.Infrastructure/Pluggy/PluggyOptions.cs#L15) | `[ConfigurationKeyName("ProprietariosLegados")] public Dictionary<string, Guid> LegacyItemOwners { get; set; } = new(StringComparer.Ordinal);` |
 
 `get; private set;` protege a atribuição externa; `=>` calcula o resultado ao consultar. `?` permite ausência. A propriedade não implica, por si só, uma coluna SQL: o mapeamento fica no DbContext.
 
@@ -2377,158 +2258,184 @@ Configuração do provedor, incluindo credenciais do servidor e mapa administrat
 Não declara métodos próprios neste arquivo. Seu papel está nos dados, membros herdados e/ou contrato acima.
 
 
-<a id="arquivo-70"></a>
-## ContasSqlServer.cs
+<a id="arquivo-54"></a>
+## PluggyTransactionReader.cs
 
-Arquivo: [src/Finance.Infrastructure/Services/ContasSqlServer.cs](../../src/Finance.Infrastructure/Services/ContasSqlServer.cs)
+Arquivo: [src/Finance.Infrastructure/Pluggy/PluggyTransactionReader.cs](../../src/Finance.Infrastructure/Pluggy/PluggyTransactionReader.cs)
 
-Persistência das contas fictícias: criação, leitura, alterações com concorrência e registro de movimentos.
+Percorre todas as páginas de transações; detecta cursor repetido e nunca apresenta o limite defensivo como sucesso.
 
-### `ContasSqlServer` — classe
+### `PluggyTransactionReader` — classe
 
-**Construtor primário / dados posicionais:** `ContasSqlServer(IDbContextFactory<FinanceDbContext> factory, TimeProvider relogio)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Estado interno / constantes:**
 
-#### [ContasSqlServer.CriarAsync](../../src/Finance.Infrastructure/Services/ContasSqlServer.cs#L10)
+- `private const int MaxPages = 1000;`
 
-Cria uma conta fictícia e persiste seu estado inicial.
+#### [PluggyTransactionReader.ReadAllAsync](../../src/Finance.Infrastructure/Pluggy/PluggyTransactionReader.cs#L10)
 
-Assinatura: `public Task<ContaArmazenada> CriarAsync(string titular, CancellationToken cancellationToken = default)`.
+Percorre páginas até não haver nextCursor; detecta ciclos e falha se ultrapassar o limite defensivo.
 
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+Assinatura: `public static async IAsyncEnumerable<PluggyTransaction> ReadAllAsync( IPluggyClient pluggy, string accountId, [EnumeratorCancellation] CancellationToken cancellationToken)`.
 
-Operações/dependências chamadas: `Executar`, `factory.CreateDbContextAsync`, `Guid.NewGuid`, `relogio.GetUtcNow().ToUniversalTime`, `relogio.GetUtcNow`, `ContaRegistroMapper.Atualizar`, `db.Contas.Add`, `db.SaveChangesAsync`.
+Retorno: sequência assíncrona; consuma com await foreach.
 
-#### [ContasSqlServer.ConsultarAsync](../../src/Finance.Infrastructure/Services/ContasSqlServer.cs#L23)
+Operações/dependências chamadas: `cancellationToken.ThrowIfCancellationRequested`, `pluggy.ListTransactionsAsync`, `string.IsNullOrWhiteSpace`, `seenCursors.Add`.
 
-Consulta dados no componente indicado; nos serviços SQL executa a leitura, na fachada delega para persistência.
+Rejeições explícitas no corpo: `throw new PluggyDependencyException("The provider repeated a transaction cursor.");`; `throw new PluggyDependencyException("The history exceeded the page limit of one sync.");`.
 
-Assinatura: `public Task<ContaArmazenada?> ConsultarAsync(Guid id, CancellationToken cancellationToken = default)`.
 
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+<a id="arquivo-55"></a>
+## AccountListingSqlServer.cs
 
-Operações/dependências chamadas: `Executar`, `factory.CreateDbContextAsync`, `Ler`, `ContaRegistroMapper.Restaurar`.
-
-#### [ContasSqlServer.MovimentarAsync](../../src/Finance.Infrastructure/Services/ContasSqlServer.cs#L30)
-
-Executa depósito/saque fictício preservando saldo e histórico conforme concorrência e validação.
-
-Assinatura: `public Task<ContaArmazenada?> MovimentarAsync(Guid id, TipoMovimentacao tipo, Func<decimal> obterValor, CancellationToken cancellationToken = default)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `Executar`, `factory.CreateDbContextAsync`, `Ler`, `ContaRegistroMapper.Restaurar`, `obterValor`, `conta.Depositar`, `conta.Sacar`, `nameof`, `ContaRegistroMapper.Atualizar`, `db.Database.BeginTransactionAsync`, `db.SaveChangesAsync`, `transaction.RollbackAsync`, `relogio.GetUtcNow`, `ValorMonetarioPersistido.Separar` (lista parcial; o link mostra o corpo completo).
-
-Rejeições explícitas no corpo: `throw new ArgumentOutOfRangeException(nameof(tipo));`; `throw new EstadoPersistidoInvalidoException();`; `throw new ConcorrenciaPersistenteException();`; `throw new ConcorrenciaPersistenteException();`.
-
-Estado atribuído diretamente: `Id`, `Tipo`, `SaldoResultanteInteiro`, `OcorridaEm`.
-
-#### [ContasSqlServer.Ler](../../src/Finance.Infrastructure/Services/ContasSqlServer.cs#L75)
-
-Lê e interpreta os dados do contrato/componente; parâmetros e chamadas abaixo mostram a fonte exata.
-
-Assinatura: `private static async Task<ContaRegistro?> Ler(FinanceDbContext db, Guid id, CancellationToken cancellationToken)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `db.Contas.SingleOrDefaultAsync`.
-
-Rejeições explícitas no corpo: `throw new EstadoPersistidoInvalidoException();`.
-
-#### [ContasSqlServer.Executar](../../src/Finance.Infrastructure/Services/ContasSqlServer.cs#L81)
-
-Executa a operação do componente, controlando recursos e/ou convertendo exceções conforme as chamadas e cláusulas do método.
-
-Assinatura: `internal static async Task<T> Executar<T>(Func<Task<T>> operacao)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `operacao`, `Indisponivel`.
-
-Rejeições explícitas no corpo: `throw new PersistenciaIndisponivelException();`; `throw new PersistenciaIndisponivelException();`.
-
-#### [ContasSqlServer.Indisponivel](../../src/Finance.Infrastructure/Services/ContasSqlServer.cs#L88)
-
-Classifica falhas SQL que devem ser apresentadas como indisponibilidade.
-
-Assinatura: `private static bool Indisponivel(SqlException erro)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `erro.Errors.Cast<SqlError>().Any`, `erro.Errors.Cast<SqlError>`.
-
-
-<a id="arquivo-71"></a>
-## ExtratosSqlServer.cs
-
-Arquivo: [src/Finance.Infrastructure/Services/ExtratosSqlServer.cs](../../src/Finance.Infrastructure/Services/ExtratosSqlServer.cs)
-
-Consulta do extrato fictício com validação, restauração e continuação.
-
-### `ExtratosSqlServer` — classe
-
-**Construtor primário / dados posicionais:** `ExtratosSqlServer(IDbContextFactory<FinanceDbContext> factory)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
-
-#### [ExtratosSqlServer.ConsultarAsync](../../src/Finance.Infrastructure/Services/ExtratosSqlServer.cs#L9)
-
-Consulta dados no componente indicado; nos serviços SQL executa a leitura, na fachada delega para persistência.
-
-Assinatura: `public Task<ExtratoArmazenado?> ConsultarAsync(Guid id, ContinuacaoExtrato? continuacao, CancellationToken ct = default)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `ContasSqlServer.Executar`, `Consultar`.
-
-Rejeições explícitas no corpo: `throw new EstadoPersistidoInvalidoException();`.
-
-#### [ExtratosSqlServer.Consultar](../../src/Finance.Infrastructure/Services/ExtratosSqlServer.cs#L16)
-
-Executa a consulta interna do extrato e constrói sua continuação.
-
-Assinatura: `private async Task<ExtratoArmazenado?> Consultar(Guid id, ContinuacaoExtrato? continuacao, CancellationToken ct)`.
-
-Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
-
-Operações/dependências chamadas: `factory.CreateDbContextAsync`, `db.Contas.AsNoTracking().SingleOrDefaultAsync`, `db.Contas.AsNoTracking`, `ContaRegistroMapper.Restaurar`, `ValorMonetarioPersistido.Restaurar`, `db.Movimentacoes.AsNoTracking().Where`, `db.Movimentacoes.AsNoTracking`, `query.SingleOrDefaultAsync`, `Restaurar`, `query.Where`, `pagina.Where`, `pagina.OrderByDescending(x => x.Sequencia).Take(21).ToListAsync`, `pagina.OrderByDescending(x => x.Sequencia).Take`, `pagina.OrderByDescending` (lista parcial; o link mostra o corpo completo).
-
-Rejeições explícitas no corpo: `throw new EstadoPersistidoInvalidoException();`; `throw new ContinuacaoExtratoInvalidaException();`; `throw new EstadoPersistidoInvalidoException();`; `throw new EstadoPersistidoInvalidoException();`.
-
-#### [ExtratosSqlServer.Restaurar](../../src/Finance.Infrastructure/Services/ExtratosSqlServer.cs#L59)
-
-Reconstrói o objeto/valor a partir de dados persistidos, verificando validade/exatidão.
-
-Assinatura: `private static Movimentacao Restaurar(MovimentacaoRegistro row)`.
-
-Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
-
-Operações/dependências chamadas: `ValorMonetarioPersistido.Restaurar`.
-
-Rejeições explícitas no corpo: `throw new EstadoPersistidoInvalidoException();`; `throw new EstadoPersistidoInvalidoException();`.
-
-
-<a id="arquivo-72"></a>
-## ListagemContasSqlServer.cs
-
-Arquivo: [src/Finance.Infrastructure/Services/ListagemContasSqlServer.cs](../../src/Finance.Infrastructure/Services/ListagemContasSqlServer.cs)
+Arquivo: [src/Finance.Infrastructure/Services/AccountListingSqlServer.cs](../../src/Finance.Infrastructure/Services/AccountListingSqlServer.cs)
 
 Consulta paginada e busca das contas fictícias no SQL Server.
 
-### `ListagemContasSqlServer` — classe
+### `AccountListingSqlServer` — classe
 
-**Construtor primário / dados posicionais:** `ListagemContasSqlServer(IDbContextFactory<FinanceDbContext> factory)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+**Construtor primário / dados posicionais:** `AccountListingSqlServer(IDbContextFactory<FinanceDbContext> factory)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
 
 **Estado interno / constantes:**
 
 - `public const string Collation = "Latin1_General_100_CI_AI_SC";`
 
-#### [ListagemContasSqlServer.ConsultarAsync](../../src/Finance.Infrastructure/Services/ListagemContasSqlServer.cs#L12)
+#### [AccountListingSqlServer.FindAsync](../../src/Finance.Infrastructure/Services/AccountListingSqlServer.cs#L12)
 
 Consulta dados no componente indicado; nos serviços SQL executa a leitura, na fachada delega para persistência.
 
-Assinatura: `public Task<PaginaContasArmazenada> ConsultarAsync(ConsultaContas consulta, CancellationToken ct = default)`.
+Assinatura: `public Task<StoredAccountPage> FindAsync(AccountQuery accountQuery, CancellationToken ct = default)`.
 
 Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
 
-Operações/dependências chamadas: `ContasSqlServer.Executar`, `factory.CreateDbContextAsync`, `db.Contas.AsNoTracking`, `db.Contas.FromSqlInterpolated($""" SELECT * FROM [Contas] WHERE CHARINDEX({consulta.Busca}, [Titular] COLLATE Latin1_General_100_CI_AI_SC) > 0 """).AsNoTracking`, `db.Contas.FromSqlInterpolated`, `query.OrderBy(x => EF.Functions.Collate(x.Titular, Collation)) .ThenBy(x => x.Id).Skip(offset).Take(ConsultaContas.TamanhoPagina + 1).ToListAsync`, `query.OrderBy(x => EF.Functions.Collate(x.Titular, Collation)) .ThenBy(x => x.Id).Skip(offset).Take`, `query.OrderBy(x => EF.Functions.Collate(x.Titular, Collation)) .ThenBy(x => x.Id).Skip`, `query.OrderBy(x => EF.Functions.Collate(x.Titular, Collation)) .ThenBy`, `query.OrderBy`, `EF.Functions.Collate`, `rows.Select(x => new ContaArmazenada(x.Id, ContaRegistroMapper.Restaurar(x))).ToArray`, `rows.Select`, `ContaRegistroMapper.Restaurar` (lista parcial; o link mostra o corpo completo).
+Operações/dependências chamadas: `AccountsSqlServer.Execute`, `factory.CreateDbContextAsync`, `db.Accounts.AsNoTracking`, `db.Accounts.FromSqlInterpolated($""" SELECT * FROM [Accounts] WHERE CHARINDEX({accountQuery.Search}, [Holder] COLLATE Latin1_General_100_CI_AI_SC) > 0 """).AsNoTracking`, `db.Accounts.FromSqlInterpolated`, `query.OrderBy(x => EF.Functions.Collate(x.Holder, Collation)) .ThenBy(x => x.Id).Skip(offset).Take(AccountQuery.PageSize + 1).ToListAsync`, `query.OrderBy(x => EF.Functions.Collate(x.Holder, Collation)) .ThenBy(x => x.Id).Skip(offset).Take`, `query.OrderBy(x => EF.Functions.Collate(x.Holder, Collation)) .ThenBy(x => x.Id).Skip`, `query.OrderBy(x => EF.Functions.Collate(x.Holder, Collation)) .ThenBy`, `query.OrderBy`, `EF.Functions.Collate`, `rows.Select(x => new StoredAccount(x.Id, AccountRecordMapper.Restore(x))).ToArray`, `rows.Select`, `AccountRecordMapper.Restore` (lista parcial; o link mostra o corpo completo).
 
-Rejeições explícitas no corpo: `throw new EstadoPersistidoInvalidoException();`.
+Rejeições explícitas no corpo: `throw new InvalidPersistedStateException();`.
+
+
+<a id="arquivo-56"></a>
+## AccountsSqlServer.cs
+
+Arquivo: [src/Finance.Infrastructure/Services/AccountsSqlServer.cs](../../src/Finance.Infrastructure/Services/AccountsSqlServer.cs)
+
+Persistência das contas fictícias: criação, leitura, alterações com concorrência e registro de movimentos.
+
+### `AccountsSqlServer` — classe
+
+**Construtor primário / dados posicionais:** `AccountsSqlServer(IDbContextFactory<FinanceDbContext> factory, TimeProvider clock)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+#### [AccountsSqlServer.CreateAsync](../../src/Finance.Infrastructure/Services/AccountsSqlServer.cs#L10)
+
+Cria uma conta fictícia e persiste seu estado inicial.
+
+Assinatura: `public Task<StoredAccount> CreateAsync(string holder, CancellationToken cancellationToken = default)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `Execute`, `factory.CreateDbContextAsync`, `Guid.NewGuid`, `clock.GetUtcNow().ToUniversalTime`, `clock.GetUtcNow`, `AccountRecordMapper.Update`, `db.Accounts.Add`, `db.SaveChangesAsync`.
+
+#### [AccountsSqlServer.FindAsync](../../src/Finance.Infrastructure/Services/AccountsSqlServer.cs#L23)
+
+Consulta dados no componente indicado; nos serviços SQL executa a leitura, na fachada delega para persistência.
+
+Assinatura: `public Task<StoredAccount?> FindAsync(Guid id, CancellationToken cancellationToken = default)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `Execute`, `factory.CreateDbContextAsync`, `Read`, `AccountRecordMapper.Restore`.
+
+#### [AccountsSqlServer.ApplyMovementAsync](../../src/Finance.Infrastructure/Services/AccountsSqlServer.cs#L30)
+
+Executa depósito/saque fictício preservando saldo e histórico conforme concorrência e validação.
+
+Assinatura: `public Task<StoredAccount?> ApplyMovementAsync(Guid id, MovementType type, Func<decimal> getAmount, CancellationToken cancellationToken = default)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `Execute`, `factory.CreateDbContextAsync`, `Read`, `AccountRecordMapper.Restore`, `getAmount`, `account.Deposit`, `account.Withdraw`, `nameof`, `AccountRecordMapper.Update`, `db.Database.BeginTransactionAsync`, `db.SaveChangesAsync`, `transaction.RollbackAsync`, `clock.GetUtcNow`, `PersistedMoney.Split` (lista parcial; o link mostra o corpo completo).
+
+Rejeições explícitas no corpo: `throw new ArgumentOutOfRangeException(nameof(type));`; `throw new InvalidPersistedStateException();`; `throw new PersistentConcurrencyException();`; `throw new PersistentConcurrencyException();`.
+
+Estado atribuído diretamente: `Id`, `Type`, `ResultingBalanceWhole`, `OccurredAt`.
+
+#### [AccountsSqlServer.Read](../../src/Finance.Infrastructure/Services/AccountsSqlServer.cs#L75)
+
+Lê e interpreta os dados do contrato/componente; parâmetros e chamadas abaixo mostram a fonte exata.
+
+Assinatura: `private static async Task<AccountRecord?> Read(FinanceDbContext db, Guid id, CancellationToken cancellationToken)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `db.Accounts.SingleOrDefaultAsync`.
+
+Rejeições explícitas no corpo: `throw new InvalidPersistedStateException();`.
+
+#### [AccountsSqlServer.Execute](../../src/Finance.Infrastructure/Services/AccountsSqlServer.cs#L81)
+
+Executa a operação do componente, controlando recursos e/ou convertendo exceções conforme as chamadas e cláusulas do método.
+
+Assinatura: `internal static async Task<T> Execute<T>(Func<Task<T>> operation)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `operation`, `IsUnavailable`.
+
+Rejeições explícitas no corpo: `throw new PersistenceUnavailableException();`; `throw new PersistenceUnavailableException();`.
+
+#### [AccountsSqlServer.IsUnavailable](../../src/Finance.Infrastructure/Services/AccountsSqlServer.cs#L91)
+
+Classifica falhas SQL que devem ser apresentadas como indisponibilidade.
+
+Assinatura: `private static bool IsUnavailable(SqlException error)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `error.Errors.Cast<SqlError>().Any`, `error.Errors.Cast<SqlError>`.
+
+
+<a id="arquivo-57"></a>
+## StatementsSqlServer.cs
+
+Arquivo: [src/Finance.Infrastructure/Services/StatementsSqlServer.cs](../../src/Finance.Infrastructure/Services/StatementsSqlServer.cs)
+
+Consulta do extrato fictício com validação, restauração e continuação.
+
+### `StatementsSqlServer` — classe
+
+**Construtor primário / dados posicionais:** `StatementsSqlServer(IDbContextFactory<FinanceDbContext> factory)`. Nos records, parâmetros posicionais também definem propriedades. Nas classes de serviço, costumam ser dependências recebidas por injeção.
+
+#### [StatementsSqlServer.FindAsync](../../src/Finance.Infrastructure/Services/StatementsSqlServer.cs#L9)
+
+Consulta dados no componente indicado; nos serviços SQL executa a leitura, na fachada delega para persistência.
+
+Assinatura: `public Task<StoredStatement?> FindAsync(Guid id, StatementContinuation? continuation, CancellationToken ct = default)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `AccountsSqlServer.Execute`, `Find`.
+
+Rejeições explícitas no corpo: `throw new InvalidPersistedStateException();`.
+
+#### [StatementsSqlServer.Find](../../src/Finance.Infrastructure/Services/StatementsSqlServer.cs#L16)
+
+Executa a consulta interna do extrato e constrói sua continuação.
+
+Assinatura: `private async Task<StoredStatement?> Find(Guid id, StatementContinuation? continuation, CancellationToken ct)`.
+
+Retorno: tarefa assíncrona; aguarde com await para observar conclusão e falhas.
+
+Operações/dependências chamadas: `factory.CreateDbContextAsync`, `db.Accounts.AsNoTracking().SingleOrDefaultAsync`, `db.Accounts.AsNoTracking`, `AccountRecordMapper.Restore`, `PersistedMoney.Restore`, `db.Movements.AsNoTracking().Where`, `db.Movements.AsNoTracking`, `query.SingleOrDefaultAsync`, `Restore`, `query.Where`, `page.Where`, `page.OrderByDescending(x => x.Sequence).Take(21).ToListAsync`, `page.OrderByDescending(x => x.Sequence).Take`, `page.OrderByDescending` (lista parcial; o link mostra o corpo completo).
+
+Rejeições explícitas no corpo: `throw new InvalidPersistedStateException();`; `throw new InvalidStatementContinuationException();`; `throw new InvalidPersistedStateException();`; `throw new InvalidPersistedStateException();`.
+
+#### [StatementsSqlServer.Restore](../../src/Finance.Infrastructure/Services/StatementsSqlServer.cs#L59)
+
+Reconstrói o objeto/valor a partir de dados persistidos, verificando validade/exatidão.
+
+Assinatura: `private static Movement Restore(MovementRecord row)`.
+
+Retorno: resultado tipado da operação; veja o tipo declarado e os records deste catálogo.
+
+Operações/dependências chamadas: `PersistedMoney.Restore`.
+
+Rejeições explícitas no corpo: `throw new InvalidPersistedStateException();`; `throw new InvalidPersistedStateException();`.
 
