@@ -11,12 +11,12 @@ public class StatementRecordTests
         using (var api = new LabApiScenario(fixture))
         {
             id = await api.Create();
-            await LabApiScenario.Account(await api.Move(id, "depositos", "100"), HttpStatusCode.OK, "100.00");
-            await LabApiScenario.Account(await api.Move(id, "saques", "40"), HttpStatusCode.OK, "60.00");
-            await LabApiScenario.Error(await api.Move(id, "saques", "100"), HttpStatusCode.Conflict, "saldo_insuficiente");
-            foreach (var op in new[] { "depositos", "saques" })
+            await LabApiScenario.Account(await api.Move(id, "deposits", "100"), HttpStatusCode.OK, "100.00");
+            await LabApiScenario.Account(await api.Move(id, "withdrawals", "40"), HttpStatusCode.OK, "60.00");
+            await LabApiScenario.Error(await api.Move(id, "withdrawals", "100"), HttpStatusCode.Conflict, "insufficient_balance");
+            foreach (var op in new[] { "deposits", "withdrawals" })
                 foreach (var amount in new[] { "0", "-1", "10.005" })
-                    await LabApiScenario.Error(await api.Move(id, op, amount), HttpStatusCode.BadRequest, "valor_invalido");
+                    await LabApiScenario.Error(await api.Move(id, op, amount), HttpStatusCode.BadRequest, "invalid_amount");
         }
         using var db = fixture.Context();
         var rows = await db.Movements.AsNoTracking().OrderBy(x => x.Sequence).ToListAsync();
@@ -29,11 +29,11 @@ public class StatementRecordTests
         await restarted.Find(id, "60.00");
         var after = await db.Movements.AsNoTracking().OrderBy(x => x.Sequence).ToListAsync();
         Assert.Equal(rows.Select(x => (x.Id,x.OccurredAt,x.Sequence)), after.Select(x => (x.Id,x.OccurredAt,x.Sequence)));
-        await restarted.Move(id,"depositos","10");
-        await restarted.Move(id,"depositos","10");
+        await restarted.Move(id,"deposits","10");
+        await restarted.Move(id,"deposits","10");
         Assert.Equal(4, await db.Movements.CountAsync());
         Assert.Equal(4, await db.Movements.Select(x => x.Id).Distinct().CountAsync());
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await restarted.Client.DeleteAsync("/api/contas/"+id)).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await restarted.Client.DeleteAsync("/api/accounts/"+id)).StatusCode);
         Assert.Equal(4, await db.Movements.CountAsync());
     }
 }

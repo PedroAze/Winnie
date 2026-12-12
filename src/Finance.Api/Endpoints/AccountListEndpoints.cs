@@ -8,7 +8,7 @@ namespace Finance.Api.Endpoints;
 internal static class AccountListEndpoints
 {
     public static void MapAccountList(this WebApplication app) =>
-        app.MapGet("/api/contas", async (HttpContext ctx, AccountListingSqlServer listing) =>
+        app.MapGet("/api/accounts", async (HttpContext ctx, AccountListingSqlServer listing) =>
         {
             ctx.Response.Headers.CacheControl = "no-store";
             try

@@ -10,13 +10,13 @@ internal static class AccountEndpoints
 {
     public static void MapAccounts(this WebApplication app)
     {
-        app.MapPost("/api/contas", (HttpRequest request, AccountService accounts) => Execute(async () =>
+        app.MapPost("/api/accounts", (HttpRequest request, AccountService accounts) => Execute(async () =>
         {
-            var holder = await RequestReader.ReadField(request, "titular");
+            var holder = await RequestReader.ReadField(request, "holder");
             try
             {
                 var account = await accounts.CreateAsync(holder, request.HttpContext.RequestAborted);
-                return Results.Created("/api/contas/" + account.Id, account);
+                return Results.Created("/api/accounts/" + account.Id, account);
             }
             catch (ArgumentException error) when (error.ParamName == "holder")
             {
@@ -24,24 +24,24 @@ internal static class AccountEndpoints
             }
         }));
 
-        app.MapGet("/api/contas/{id}", (string id, HttpContext context, AccountService accounts) => Execute(async () =>
+        app.MapGet("/api/accounts/{id}", (string id, HttpContext context, AccountService accounts) => Execute(async () =>
         {
             var account = await accounts.FindAsync(RequestReader.ReadId(id), context.RequestAborted);
             return account is null ? LabProblems.NotFound() : Results.Ok(account);
         }));
 
-        app.MapPost("/api/contas/{id}/depositos", (string id, HttpRequest request, AccountService accounts) =>
+        app.MapPost("/api/accounts/{id}/deposits", (string id, HttpRequest request, AccountService accounts) =>
             Execute(async () =>
             {
-                var text = await RequestReader.ReadField(request, "valor");
+                var text = await RequestReader.ReadField(request, "amount");
                 MoneyText.ValidateFormat(text);
                 var guid = RequestReader.ReadId(id);
                 return await ExecuteMovement(() => accounts.ApplyMovementAsync(guid, text, false, request.HttpContext.RequestAborted));
             }));
-        app.MapPost("/api/contas/{id}/saques", (string id, HttpRequest request, AccountService accounts) =>
+        app.MapPost("/api/accounts/{id}/withdrawals", (string id, HttpRequest request, AccountService accounts) =>
             Execute(async () =>
             {
-                var text = await RequestReader.ReadField(request, "valor");
+                var text = await RequestReader.ReadField(request, "amount");
                 MoneyText.ValidateFormat(text);
                 var guid = RequestReader.ReadId(id);
                 return await ExecuteMovement(() => accounts.ApplyMovementAsync(guid, text, true, request.HttpContext.RequestAborted));
@@ -57,22 +57,22 @@ internal static class AccountEndpoints
         }
         catch (InsufficientBalanceException)
         {
-            return LabProblems.Create(409, "saldo_insuficiente", "Saldo insuficiente",
+            return LabProblems.Create(409, "insufficient_balance", "Saldo insuficiente",
                 "O saldo disponível é insuficiente para realizar o saque.");
         }
         catch (ArgumentOutOfRangeException)
         {
-            return LabProblems.Create(400, "valor_invalido", "Valor inválido",
+            return LabProblems.Create(400, "invalid_amount", "Valor inválido",
                 "O valor deve ser positivo e equivalente a centavos inteiros.");
         }
         catch (MonetaryPrecisionException)
         {
-            return LabProblems.Create(422, "precisao_insuficiente", "Precisão insuficiente",
+            return LabProblems.Create(422, "insufficient_precision", "Precisão insuficiente",
                 "O resultado da operação não pode ser representado exatamente.");
         }
         catch (OverflowException)
         {
-            return LabProblems.Create(422, "capacidade_excedida", "Capacidade excedida",
+            return LabProblems.Create(422, "capacity_exceeded", "Capacidade excedida",
                 "O resultado da operação excederia a capacidade numérica.");
         }
     }

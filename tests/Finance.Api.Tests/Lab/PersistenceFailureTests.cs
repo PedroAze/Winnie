@@ -46,9 +46,9 @@ public class PersistenceFailureTests
             LabApiScenario.Intercept(services, fixture, interceptor)))
         {
             var response = movement
-                ? await api.Move(id!, "depositos", "10")
-                : await api.Post("/api/contas", "{\"titular\":\"Ana\"}");
-            await LabApiScenario.Error(response, HttpStatusCode.InternalServerError, "erro_interno");
+                ? await api.Move(id!, "deposits", "10")
+                : await api.Post("/api/accounts", "{\"holder\":\"Ana\"}");
+            await LabApiScenario.Error(response, HttpStatusCode.InternalServerError, "internal_error");
         }
         Assert.Equal(1, interceptor.Occurrences);
         using var db = fixture.Context();

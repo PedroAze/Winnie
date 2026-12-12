@@ -18,9 +18,9 @@ public class InvalidPersistedStateTests
             if (holder) await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.Accounts SET Holder = N' Ana ' WHERE Id = {id}");
             else await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.Accounts SET BalanceWhole = 792281625142643375935439503, BalanceCents = 36 WHERE Id = {id}");
         }
-        await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + id), HttpStatusCode.InternalServerError, "erro_interno");
-        foreach (var op in new[] { "depositos", "saques" })
-            await LabApiScenario.Error(await api.Move(id.ToString(), op, "1"), HttpStatusCode.InternalServerError, "erro_interno");
+        await LabApiScenario.Error(await api.Client.GetAsync("/api/accounts/" + id), HttpStatusCode.InternalServerError, "internal_error");
+        foreach (var op in new[] { "deposits", "withdrawals" })
+            await LabApiScenario.Error(await api.Move(id.ToString(), op, "1"), HttpStatusCode.InternalServerError, "internal_error");
         using var read = fixture.Context();
         var row = await read.Accounts.SingleAsync();
         Assert.Equal(holder ? " Ana " : "Ana", row.Holder);

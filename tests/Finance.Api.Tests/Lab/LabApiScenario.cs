@@ -45,19 +45,19 @@ internal sealed class LabApiScenario : IDisposable
 
     public async Task<string> Create(string holder = "Ana")
     {
-        var response = await Client.PostAsJsonAsync("/api/contas", new { titular = holder });
+        var response = await Client.PostAsJsonAsync("/api/accounts", new { holder });
         var account = await Account(response, HttpStatusCode.Created, "0.00", holder.Trim());
         var id = account.GetProperty("id").GetString()!;
-        Assert.Equal("/api/contas/" + id, response.Headers.Location?.OriginalString);
+        Assert.Equal("/api/accounts/" + id, response.Headers.Location?.OriginalString);
         return id;
     }
 
     public Task<HttpResponseMessage> Move(string id, string operation, string amount) =>
-        Client.PostAsJsonAsync($"/api/contas/{id}/{operation}", new { valor = amount });
+        Client.PostAsJsonAsync($"/api/accounts/{id}/{operation}", new { amount });
 
     public async Task Find(string id, string balance, string holder = "Ana")
     {
-        var response = await Client.GetAsync("/api/contas/" + id);
+        var response = await Client.GetAsync("/api/accounts/" + id);
         var account = await Account(response, HttpStatusCode.OK, balance, holder);
         Assert.Equal(id.ToLowerInvariant(), account.GetProperty("id").GetString());
     }
@@ -73,9 +73,9 @@ internal sealed class LabApiScenario : IDisposable
         Assert.True(Guid.TryParseExact(id, "D", out var guid));
         Assert.NotEqual(Guid.Empty, guid);
         Assert.Equal(guid.ToString("D"), id);
-        Assert.Equal(holder, json.GetProperty("titular").GetString());
-        Assert.Equal(balance, json.GetProperty("saldo").GetString());
-        Assert.Equal("BRL", json.GetProperty("moeda").GetString());
+        Assert.Equal(holder, json.GetProperty("holder").GetString());
+        Assert.Equal(balance, json.GetProperty("balance").GetString());
+        Assert.Equal("BRL", json.GetProperty("currency").GetString());
         Assert.Equal(4, json.EnumerateObject().Count());
         return json.Clone();
     }
@@ -87,7 +87,7 @@ internal sealed class LabApiScenario : IDisposable
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("about:blank", json.RootElement.GetProperty("type").GetString());
         Assert.Equal((int)status, json.RootElement.GetProperty("status").GetInt32());
-        Assert.Equal(code, json.RootElement.GetProperty("codigo").GetString());
+        Assert.Equal(code, json.RootElement.GetProperty("code").GetString());
         Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("title").GetString()));
         Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("detail").GetString()));
     }

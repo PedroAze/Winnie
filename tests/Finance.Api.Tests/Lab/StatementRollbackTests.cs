@@ -24,7 +24,7 @@ public class StatementRollbackTests
         using(var normal=new LabApiScenario(fixture)) id=await normal.Create();
         var conflict=new Conflict();
         using(var api=new LabApiScenario(fixture,s=>LabApiScenario.Intercept(s,fixture,conflict,new RollbackFailure())))
-            await LabApiScenario.Error(await api.Move(id,"depositos","10"),HttpStatusCode.InternalServerError,"erro_interno");
+            await LabApiScenario.Error(await api.Move(id,"deposits","10"),HttpStatusCode.InternalServerError,"internal_error");
         Assert.Equal(1,conflict.Calls);
         using var db=fixture.Context();
         Assert.Equal(0m,(await db.Accounts.SingleAsync()).BalanceWhole);

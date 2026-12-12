@@ -31,20 +31,20 @@ public class HttpConcurrencyTests
         using (var setup = new LabApiScenario(fixture))
         {
             id = await setup.Create();
-            if (withdrawal) await LabApiScenario.Account(await setup.Move(id, "depositos", "100"), HttpStatusCode.OK, "100.00");
+            if (withdrawal) await LabApiScenario.Account(await setup.Move(id, "deposits", "100"), HttpStatusCode.OK, "100.00");
         }
         var barrier = new WriteBarrier();
         using (var first = new LabApiScenario(fixture, services => LabApiScenario.Intercept(services, fixture, barrier)))
         using (var second = new LabApiScenario(fixture, services => LabApiScenario.Intercept(services, fixture, barrier)))
         {
             var answers = await Task.WhenAll(
-                first.Move(id, withdrawal ? "saques" : "depositos", withdrawal ? "80" : "10"),
-                second.Move(id, withdrawal ? "saques" : "depositos", withdrawal ? "80" : "10"));
+                first.Move(id, withdrawal ? "withdrawals" : "deposits", withdrawal ? "80" : "10"),
+                second.Move(id, withdrawal ? "withdrawals" : "deposits", withdrawal ? "80" : "10"));
             if (withdrawal)
             {
                 Assert.Single(answers, x => x.StatusCode == HttpStatusCode.OK);
                 var rejected = Assert.Single(answers, x => x.StatusCode == HttpStatusCode.Conflict);
-                await LabApiScenario.Error(rejected, HttpStatusCode.Conflict, "saldo_insuficiente");
+                await LabApiScenario.Error(rejected, HttpStatusCode.Conflict, "insufficient_balance");
                 Assert.Equal(2, barrier.Arrivals);
             }
             else

@@ -23,7 +23,7 @@ public class HostIsolationTests
         var id = await first.Create();
         await second.Find(id, "0.00");
         using var isolated = new LabApiScenario();
-        await LabApiScenario.Error(await isolated.Client.GetAsync("/api/contas/" + id),
-            HttpStatusCode.NotFound, "conta_nao_encontrada");
+        await LabApiScenario.Error(await isolated.Client.GetAsync("/api/accounts/" + id),
+            HttpStatusCode.NotFound, "account_not_found");
     }
 }

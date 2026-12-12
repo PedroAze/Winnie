@@ -28,7 +28,7 @@ internal sealed class StatementFailure(string point) : DbTransactionInterceptor
     public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction t,
         TransactionEventData e, InterceptionResult result, CancellationToken ct = default)
     {
-        if (point == "antes") { Occurrences++; throw new IOException("Test failure before commit"); }
+        if (point == "before") { Occurrences++; throw new IOException("Test failure before commit"); }
         return ValueTask.FromResult(result);
     }
     public override Task TransactionCommittedAsync(DbTransaction t, TransactionEndEventData e, CancellationToken ct = default)

@@ -12,12 +12,12 @@ public class StatementConcurrencyTests
         string id;
         using (var api = new LabApiScenario(fixture)) {
             id = await api.Create();
-            if (withdrawal) await api.Move(id,"depositos","100");
+            if (withdrawal) await api.Move(id,"deposits","100");
         }
         var barrier = new StatementBarrier();
         using var a = new LabApiScenario(fixture,s => LabApiScenario.Intercept(s,fixture,barrier));
         using var b = new LabApiScenario(fixture,s => LabApiScenario.Intercept(s,fixture,barrier));
-        var responses = await Task.WhenAll(a.Move(id,withdrawal?"saques":"depositos",withdrawal?"80":"10"),b.Move(id,withdrawal?"saques":"depositos",withdrawal?"80":"10"));
+        var responses = await Task.WhenAll(a.Move(id,withdrawal?"withdrawals":"deposits",withdrawal?"80":"10"),b.Move(id,withdrawal?"withdrawals":"deposits",withdrawal?"80":"10"));
         Assert.Equal(withdrawal ? 1 : 2, responses.Count(x => x.StatusCode == HttpStatusCode.OK));
         if (withdrawal) Assert.Single(responses,x=>x.StatusCode==HttpStatusCode.Conflict);
         await a.Find(id,"20.00");

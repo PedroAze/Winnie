@@ -12,15 +12,15 @@ public class AccountMovementPersistenceTests
         using (var api = new LabApiScenario(fixture))
         {
             id = await api.Create();
-            await LabApiScenario.Account(await api.Move(id, "depositos", "100"), HttpStatusCode.OK, "100.00");
-            await LabApiScenario.Account(await api.Move(id, "depositos", "25.50"), HttpStatusCode.OK, "125.50");
-            await LabApiScenario.Error(await api.Move(id, "saques", "200"), HttpStatusCode.Conflict, "saldo_insuficiente");
-            await LabApiScenario.Account(await api.Move(id, "saques", "40"), HttpStatusCode.OK, "85.50");
+            await LabApiScenario.Account(await api.Move(id, "deposits", "100"), HttpStatusCode.OK, "100.00");
+            await LabApiScenario.Account(await api.Move(id, "deposits", "25.50"), HttpStatusCode.OK, "125.50");
+            await LabApiScenario.Error(await api.Move(id, "withdrawals", "200"), HttpStatusCode.Conflict, "insufficient_balance");
+            await LabApiScenario.Account(await api.Move(id, "withdrawals", "40"), HttpStatusCode.OK, "85.50");
         }
         using (var api = new LabApiScenario(fixture))
         {
             await api.Find(id, "85.50");
-            await LabApiScenario.Account(await api.Move(id, "saques", "85.50"), HttpStatusCode.OK, "0.00");
+            await LabApiScenario.Account(await api.Move(id, "withdrawals", "85.50"), HttpStatusCode.OK, "0.00");
         }
         using var reopened = new LabApiScenario(fixture);
         await reopened.Find(id, "0.00");
@@ -28,7 +28,7 @@ public class AccountMovementPersistenceTests
 
     public static IEnumerable<object[]> Rejections =>
         from balance in new[] { "0.00", "100.00" }
-        from operation in new[] { "depositos", "saques" }
+        from operation in new[] { "deposits", "withdrawals" }
         from amount in new[] { "0", "-10", "0.001", "10.005" }
         select new object[] { balance, operation, amount };
 
@@ -43,8 +43,8 @@ public class AccountMovementPersistenceTests
         using (var api = new LabApiScenario(fixture))
         {
             id = await api.Create();
-            if (balance != "0.00") await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
-            await LabApiScenario.Error(await api.Move(id, operation, amount), HttpStatusCode.BadRequest, "valor_invalido");
+            if (balance != "0.00") await LabApiScenario.Account(await api.Move(id, "deposits", balance), HttpStatusCode.OK, balance);
+            await LabApiScenario.Error(await api.Move(id, operation, amount), HttpStatusCode.BadRequest, "invalid_amount");
         }
         using var reopened = new LabApiScenario(fixture);
         await reopened.Find(id, balance);
@@ -58,8 +58,8 @@ public class AccountMovementPersistenceTests
         using (var api = new LabApiScenario(fixture))
         {
             id = await api.Create();
-            await LabApiScenario.Account(await api.Move(id, "depositos", "100"), HttpStatusCode.OK, "100.00");
-            await LabApiScenario.Account(await api.Move(id, "saques", "10.000"), HttpStatusCode.OK, "90.00");
+            await LabApiScenario.Account(await api.Move(id, "deposits", "100"), HttpStatusCode.OK, "100.00");
+            await LabApiScenario.Account(await api.Move(id, "withdrawals", "10.000"), HttpStatusCode.OK, "90.00");
         }
         using var reopened = new LabApiScenario(fixture);
         await reopened.Find(id, "90.00");

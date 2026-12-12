@@ -25,17 +25,17 @@ public class PrecisionHttpTests
         using var api = new LabApiScenario(fixture);
         var id = await api.Create();
         if (balance != "0.00")
-            await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
-        await LabApiScenario.Account(await api.Move(id, "depositos", amount), HttpStatusCode.OK, expected);
+            await LabApiScenario.Account(await api.Move(id, "deposits", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Account(await api.Move(id, "deposits", amount), HttpStatusCode.OK, expected);
         api.Dispose();
         using var reopened = new LabApiScenario(fixture);
         await reopened.Find(id, expected);
     }
 
     [Theory]
-    [InlineData("79228162514264337593543950335.00", "1", "capacidade_excedida")]
-    [InlineData("79228162514264337593543950335.00", "0.01", "capacidade_excedida")]
-    [InlineData("792281625142643375935439503.35", "0.01", "precisao_insuficiente")]
+    [InlineData("79228162514264337593543950335.00", "1", "capacity_exceeded")]
+    [InlineData("79228162514264337593543950335.00", "0.01", "capacity_exceeded")]
+    [InlineData("792281625142643375935439503.35", "0.01", "insufficient_precision")]
     [Trait("Cenario", "US2-AC05")]
     [Trait("Fronteira", "N05")]
     [Trait("Fronteira", "N06")]
@@ -45,8 +45,8 @@ public class PrecisionHttpTests
         using var fixture = new SqlServerFixture();
         using var api = new LabApiScenario(fixture);
         var id = await api.Create();
-        await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
-        await LabApiScenario.Error(await api.Move(id, "depositos", amount), HttpStatusCode.UnprocessableEntity, code);
+        await LabApiScenario.Account(await api.Move(id, "deposits", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Error(await api.Move(id, "deposits", amount), HttpStatusCode.UnprocessableEntity, code);
         api.Dispose();
         using var reopened = new LabApiScenario(fixture);
         await reopened.Find(id, balance);
@@ -64,8 +64,8 @@ public class PrecisionHttpTests
         using var fixture = new SqlServerFixture();
         using var api = new LabApiScenario(fixture);
         var id = await api.Create();
-        await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
-        await LabApiScenario.Account(await api.Move(id, "saques", amount), HttpStatusCode.OK, expected);
+        await LabApiScenario.Account(await api.Move(id, "deposits", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Account(await api.Move(id, "withdrawals", amount), HttpStatusCode.OK, expected);
         api.Dispose();
         using var reopened = new LabApiScenario(fixture);
         await reopened.Find(id, expected);
@@ -80,35 +80,35 @@ public class PrecisionHttpTests
         using var api = new LabApiScenario(fixture);
         var id = await api.Create();
         const string maxValue = "79228162514264337593543950335.00";
-        await LabApiScenario.Account(await api.Move(id, "depositos", maxValue), HttpStatusCode.OK, maxValue);
-        await LabApiScenario.Error(await api.Move(id, "saques", "0.01"), HttpStatusCode.UnprocessableEntity, "precisao_insuficiente");
+        await LabApiScenario.Account(await api.Move(id, "deposits", maxValue), HttpStatusCode.OK, maxValue);
+        await LabApiScenario.Error(await api.Move(id, "withdrawals", "0.01"), HttpStatusCode.UnprocessableEntity, "insufficient_precision");
         api.Dispose();
         using var reopened = new LabApiScenario(fixture);
         await reopened.Find(id, maxValue);
     }
     [Theory]
-    [InlineData("0", "depositos", "0.01", "0.01", true)]
-    [InlineData("0.99", "depositos", "0.01", "1.00", true)]
-    [InlineData("10", "saques", "0.01", "9.99", true)]
-    [InlineData("0", "depositos", "79228162514264337593543950335", "79228162514264337593543950335", true)]
-    [InlineData("79228162514264337593543950335", "depositos", "1", "79228162514264337593543950335", false)]
-    [InlineData("79228162514264337593543950335", "depositos", "0.01", "79228162514264337593543950335", false)]
-    [InlineData("79228162514264337593543950335", "saques", "0.01", "79228162514264337593543950335", false)]
-    [InlineData("79228162514264337593543950335", "saques", "1", "79228162514264337593543950334", true)]
-    [InlineData("79228162514264337593543950335", "saques", "79228162514264337593543950335", "0", true)]
-    [InlineData("792281625142643375935439503.35", "depositos", "0.01", "792281625142643375935439503.35", false)]
-    [InlineData("792281625142643375935439503.35", "depositos", "0.05", "792281625142643375935439503.40", true)]
-    [InlineData("0", "depositos", "10.005", "0", false)]
-    [InlineData("0", "saques", "10.005", "0", false)]
-    [InlineData("100", "depositos", "10.005", "100", false)]
-    [InlineData("100", "saques", "10.005", "100", false)]
-    [InlineData("100", "saques", "10.000", "90", true)]
+    [InlineData("0", "deposits", "0.01", "0.01", true)]
+    [InlineData("0.99", "deposits", "0.01", "1.00", true)]
+    [InlineData("10", "withdrawals", "0.01", "9.99", true)]
+    [InlineData("0", "deposits", "79228162514264337593543950335", "79228162514264337593543950335", true)]
+    [InlineData("79228162514264337593543950335", "deposits", "1", "79228162514264337593543950335", false)]
+    [InlineData("79228162514264337593543950335", "deposits", "0.01", "79228162514264337593543950335", false)]
+    [InlineData("79228162514264337593543950335", "withdrawals", "0.01", "79228162514264337593543950335", false)]
+    [InlineData("79228162514264337593543950335", "withdrawals", "1", "79228162514264337593543950334", true)]
+    [InlineData("79228162514264337593543950335", "withdrawals", "79228162514264337593543950335", "0", true)]
+    [InlineData("792281625142643375935439503.35", "deposits", "0.01", "792281625142643375935439503.35", false)]
+    [InlineData("792281625142643375935439503.35", "deposits", "0.05", "792281625142643375935439503.40", true)]
+    [InlineData("0", "deposits", "10.005", "0", false)]
+    [InlineData("0", "withdrawals", "10.005", "0", false)]
+    [InlineData("100", "deposits", "10.005", "100", false)]
+    [InlineData("100", "withdrawals", "10.005", "100", false)]
+    [InlineData("100", "withdrawals", "10.000", "90", true)]
     public async Task HistoryKeepsBoundariesN01ToN13(string initial, string op, string amount, string expected, bool accepted)
     {
         using var fixture = new SqlServerFixture();
         using var api = new LabApiScenario(fixture);
         var id = await api.Create();
-        if (initial != "0") Assert.True((await api.Move(id,"depositos",initial)).IsSuccessStatusCode);
+        if (initial != "0") Assert.True((await api.Move(id,"deposits",initial)).IsSuccessStatusCode);
         using var db = fixture.Context();
         var before = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(db.Movements);
         Assert.Equal(accepted, (await api.Move(id,op,amount)).IsSuccessStatusCode);
@@ -123,7 +123,7 @@ public class PrecisionHttpTests
         }
         var balance=decimal.Parse(expected,culture);
         Assert.Equal(balance,rebuilt.Balance);
-        var statement=await StatementHttpTests.Read(api,$"/api/contas/{id}/extrato");
-        Assert.Equal(balance.ToString("F2",culture),statement.GetProperty("saldoPosicao").GetString());
-        if(accepted) Assert.Equal(decimal.Parse(amount,culture).ToString("F2",culture),statement.GetProperty("movimentos")[0].GetProperty("valor").GetString());
+        var statement=await StatementHttpTests.Read(api,$"/api/accounts/{id}/statement");
+        Assert.Equal(balance.ToString("F2",culture),statement.GetProperty("positionBalance").GetString());
+        if(accepted) Assert.Equal(decimal.Parse(amount,culture).ToString("F2",culture),statement.GetProperty("movements")[0].GetProperty("amount").GetString());
     }}

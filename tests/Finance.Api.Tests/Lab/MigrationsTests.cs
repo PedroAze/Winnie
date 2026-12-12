@@ -11,7 +11,7 @@ public class MigrationsTests
         using var api = new LabApiScenario(fixture);
         var a = await api.Create("Ana");
         var b = await api.Create("Bia");
-        await LabApiScenario.Account(await api.Move(a, "depositos", "60.25"), HttpStatusCode.OK, "60.25");
+        await LabApiScenario.Account(await api.Move(a, "deposits", "60.25"), HttpStatusCode.OK, "60.25");
         using (var db = fixture.Context())
         {
             var before = await db.Accounts.AsNoTracking().OrderBy(x => x.Id).ToListAsync();

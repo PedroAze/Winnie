@@ -37,22 +37,22 @@ public class StatementMigrationTests
             Assert.Equal(1, (int)(await cmd.ExecuteScalarAsync())!);
         }
         using var api = new LabApiScenario(fixture);
-        var url=$"/api/contas/{ids[1]}/extrato";
+        var url=$"/api/accounts/{ids[1]}/statement";
         var empty=await StatementHttpTests.Read(api,url);
-        Assert.True(empty.GetProperty("historicoParcial").GetBoolean());
-        Assert.Equal("60.00",empty.GetProperty("saldoReferencia").GetString());
-        Assert.Empty(empty.GetProperty("movimentos").EnumerateArray());
+        Assert.True(empty.GetProperty("partialHistory").GetBoolean());
+        Assert.Equal("60.00",empty.GetProperty("referenceBalance").GetString());
+        Assert.Empty(empty.GetProperty("movements").EnumerateArray());
         await api.Find(ids[1].ToString(),"60.00");
         await api.Find(ids[2].ToString(),decimal.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture)+".00");
-        Assert.True((await api.Move(ids[1].ToString(),"depositos","10")).IsSuccessStatusCode);
+        Assert.True((await api.Move(ids[1].ToString(),"deposits","10")).IsSuccessStatusCode);
         var before=await StatementHttpTests.Read(api,url);
-        Assert.Equal("70.00",before.GetProperty("saldoPosicao").GetString());
-        Assert.Single(before.GetProperty("movimentos").EnumerateArray());
+        Assert.Equal("70.00",before.GetProperty("positionBalance").GetString());
+        Assert.Single(before.GetProperty("movements").EnumerateArray());
         using(var db=fixture.Context()) await db.Database.MigrateAsync();
         var after=await StatementHttpTests.Read(api,url);
         Assert.Equal(before.ToString(),after.ToString());
-        Assert.Equal(empty.GetProperty("inicioAcompanhamento").GetString(),after.GetProperty("inicioAcompanhamento").GetString());
-        Assert.Equal("60.00",after.GetProperty("saldoReferencia").GetString());
+        Assert.Equal(empty.GetProperty("trackingStartedAt").GetString(),after.GetProperty("trackingStartedAt").GetString());
+        Assert.Equal("60.00",after.GetProperty("referenceBalance").GetString());
         var newOne=await api.Create();
-        Assert.False((await StatementHttpTests.Read(api,$"/api/contas/{newOne}/extrato")).GetProperty("historicoParcial").GetBoolean());    }
+        Assert.False((await StatementHttpTests.Read(api,$"/api/accounts/{newOne}/statement")).GetProperty("partialHistory").GetBoolean());    }
 }

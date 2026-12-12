@@ -6,7 +6,7 @@ public class StatementFailureTests
     [Theory]
     [InlineData("entre")]
     [InlineData("insert")]
-    [InlineData("antes")]
+    [InlineData("before")]
     [InlineData("depois")]
     public async Task BalanceAndRecordHaveTheSameDurableResult(string point)
     {
@@ -21,13 +21,13 @@ public class StatementFailureTests
         var second = new SecondSaveFailure();
         using (var api = new LabApiScenario(fixture,s => LabApiScenario.Intercept(s,fixture,
             point == "entre" ? second : failure)))
-            await LabApiScenario.Error(await api.Move(id,"depositos","10"),HttpStatusCode.InternalServerError,"erro_interno");
+            await LabApiScenario.Error(await api.Move(id,"deposits","10"),HttpStatusCode.InternalServerError,"internal_error");
         using var read = fixture.Context();
         var account = await read.Accounts.SingleAsync();
         Assert.Equal(point == "depois" ? 10m : 0m, account.BalanceWhole);
         Assert.Equal(point == "depois" ? 1 : 0, account.LastSequence);
         Assert.Equal(point == "depois" ? 1 : 0, await read.Movements.CountAsync());
-        if (point is "antes" or "depois") Assert.Equal(1,failure.Occurrences);
+        if (point is "before" or "depois") Assert.Equal(1,failure.Occurrences);
         if (point == "entre") Assert.Equal(2,second.Calls);
     }
     [Fact]
@@ -38,7 +38,7 @@ public class StatementFailureTests
         var id = await api.Create();
         using var db = fixture.Context();
         await db.Database.ExecuteSqlRawAsync("UPDATE dbo.Accounts SET LastSequence=9223372036854775807");
-        await LabApiScenario.Error(await api.Move(id,"depositos","1"),HttpStatusCode.InternalServerError,"erro_interno");
+        await LabApiScenario.Error(await api.Move(id,"deposits","1"),HttpStatusCode.InternalServerError,"internal_error");
         await api.Find(id,"0.00");
         Assert.Equal(0,await db.Movements.CountAsync());
     }

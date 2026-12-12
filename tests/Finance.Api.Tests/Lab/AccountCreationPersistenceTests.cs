@@ -36,10 +36,10 @@ public class AccountCreationPersistenceTests
         using var fixture = new SqlServerFixture();
         using (var api = new LabApiScenario(fixture))
         {
-            await LabApiScenario.Error(await api.Post("/api/contas", "{\"titular\":\"   \"}"),
-                HttpStatusCode.BadRequest, "titular_invalido");
-            await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + Guid.NewGuid()),
-                HttpStatusCode.NotFound, "conta_nao_encontrada");
+            await LabApiScenario.Error(await api.Post("/api/accounts", "{\"holder\":\"   \"}"),
+                HttpStatusCode.BadRequest, "invalid_holder");
+            await LabApiScenario.Error(await api.Client.GetAsync("/api/accounts/" + Guid.NewGuid()),
+                HttpStatusCode.NotFound, "account_not_found");
         }
         using var db = fixture.Context();
         Assert.Equal(0, await db.Accounts.CountAsync());

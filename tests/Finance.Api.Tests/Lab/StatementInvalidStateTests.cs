@@ -15,10 +15,10 @@ public class StatementInvalidStateTests
         using var fixture=new SqlServerFixture();
         using var api=new LabApiScenario(fixture);
         var id=await api.Create();
-        await api.Move(id,"depositos","1");
+        await api.Move(id,"deposits","1");
         using var db=fixture.Context();
         await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.Movements NOCHECK CONSTRAINT ALL; ALTER TABLE dbo.Accounts NOCHECK CONSTRAINT ALL;");
         await db.Database.ExecuteSqlRawAsync(sql);
-        await LabApiScenario.Error(await api.Client.GetAsync($"/api/contas/{id}/extrato"),HttpStatusCode.InternalServerError,"erro_interno");
+        await LabApiScenario.Error(await api.Client.GetAsync($"/api/accounts/{id}/statement"),HttpStatusCode.InternalServerError,"internal_error");
     }
 }

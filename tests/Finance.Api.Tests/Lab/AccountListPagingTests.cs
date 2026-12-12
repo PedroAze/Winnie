@@ -16,15 +16,15 @@ public class AccountListPagingTests
             await db.SaveChangesAsync();
         }
         using var api = new LabApiScenario(fixture);
-        var first=await AccountListTestSupport.Read(api,"?busca="+Uri.EscapeDataString("ana %")+"&verificarId="+Guid.NewGuid());
-        Assert.Equal(20,first.GetProperty("contas").GetArrayLength());
-        var link=first.GetProperty("proximaPagina").GetString()!;
-        Assert.StartsWith("/api/contas?",link);
-        Assert.Contains("verificarId=",link);
-        var second=await AccountListTestSupport.Read(api,link["/api/contas".Length..]);
-        Assert.Equal("ana %",second.GetProperty("busca").GetString());
-        Assert.Equal(5,second.GetProperty("contas").GetArrayLength());
-        var ids=first.GetProperty("contas").EnumerateArray().Concat(second.GetProperty("contas").EnumerateArray())
+        var first=await AccountListTestSupport.Read(api,"?search="+Uri.EscapeDataString("ana %")+"&verifyId="+Guid.NewGuid());
+        Assert.Equal(20,first.GetProperty("accounts").GetArrayLength());
+        var link=first.GetProperty("nextPage").GetString()!;
+        Assert.StartsWith("/api/accounts?",link);
+        Assert.Contains("verifyId=",link);
+        var second=await AccountListTestSupport.Read(api,link["/api/accounts".Length..]);
+        Assert.Equal("ana %",second.GetProperty("search").GetString());
+        Assert.Equal(5,second.GetProperty("accounts").GetArrayLength());
+        var ids=first.GetProperty("accounts").EnumerateArray().Concat(second.GetProperty("accounts").EnumerateArray())
             .Select(c=>Guid.Parse(c.GetProperty("id").GetString()!)).ToArray();
         using var context=fixture.Context();
         // SqlGuid reproduces SQL Server's tie-break, which differs from Guid.CompareTo.
@@ -32,9 +32,9 @@ public class AccountListPagingTests
             .OrderBy(id=>new System.Data.SqlTypes.SqlGuid(id)).ToArray();
         Assert.Equal(expectedValues,ids);
         Assert.Equal(25,ids.Distinct().Count());
-        var repeated=await AccountListTestSupport.Read(api,"?busca=ana%20%25");
-        Assert.Equal(first.GetProperty("contas").ToString(),repeated.GetProperty("contas").ToString());
-        Assert.Empty((await AccountListTestSupport.Read(api,"?pagina=3")).GetProperty("contas").EnumerateArray());
+        var repeated=await AccountListTestSupport.Read(api,"?search=ana%20%25");
+        Assert.Equal(first.GetProperty("accounts").ToString(),repeated.GetProperty("accounts").ToString());
+        Assert.Empty((await AccountListTestSupport.Read(api,"?page=3")).GetProperty("accounts").EnumerateArray());
     }
     [Fact]
     public async Task QueryMaterializesOnly21RowsWithoutCount()
@@ -43,7 +43,7 @@ public class AccountListPagingTests
         await AccountListTestSupport.Prepare(fixture,40);
         var tracker=new Tracker();
         using var api=new LabApiScenario(fixture,s=>LabApiScenario.Intercept(s,fixture,tracker));
-        Assert.Equal(20,(await AccountListTestSupport.Read(api)).GetProperty("contas").GetArrayLength());
+        Assert.Equal(20,(await AccountListTestSupport.Read(api)).GetProperty("accounts").GetArrayLength());
         Assert.Equal(21,tracker.Materialized);
         Assert.Single(tracker.Commands);
         Assert.DoesNotContain("COUNT(",tracker.Commands[0],StringComparison.OrdinalIgnoreCase);

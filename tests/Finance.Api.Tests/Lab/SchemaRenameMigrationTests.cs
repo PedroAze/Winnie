@@ -18,7 +18,7 @@ public class SchemaRenameMigrationTests
         using (var api = new LabApiScenario(fixture))
         {
             var id = await api.Create("Ana");
-            await LabApiScenario.Account(await api.Move(id, "depositos", "60.25"), HttpStatusCode.OK, "60.25");
+            await LabApiScenario.Account(await api.Move(id, "deposits", "60.25"), HttpStatusCode.OK, "60.25");
         }
         var constraintsBefore = await Scalar(fixture, ConstraintCount);
 
@@ -30,8 +30,8 @@ public class SchemaRenameMigrationTests
         using (var db = fixture.Context()) await db.Database.MigrateAsync();
         Assert.Equal(constraintsBefore, await Scalar(fixture, ConstraintCount));
         using var reopened = new LabApiScenario(fixture);
-        var statement = await StatementHttpTests.Read(reopened, $"/api/contas/{await SingleAccountId(fixture)}/extrato");
-        Assert.Single(statement.GetProperty("movimentos").EnumerateArray());
+        var statement = await StatementHttpTests.Read(reopened, $"/api/accounts/{await SingleAccountId(fixture)}/statement");
+        Assert.Single(statement.GetProperty("movements").EnumerateArray());
     }
 
     [Fact]

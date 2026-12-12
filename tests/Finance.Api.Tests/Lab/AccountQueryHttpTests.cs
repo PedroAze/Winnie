@@ -11,7 +11,7 @@ public class AccountQueryHttpTests
         using var api = new LabApiScenario();
         var id = await api.Create();
         using var other = api.Factory.CreateClient();
-        await LabApiScenario.Account(await other.GetAsync("/api/contas/" + id.ToUpperInvariant()),
+        await LabApiScenario.Account(await other.GetAsync("/api/accounts/" + id.ToUpperInvariant()),
             HttpStatusCode.OK, "0.00");
     }
 
@@ -20,9 +20,9 @@ public class AccountQueryHttpTests
     public async Task FindingAMissingAccountDoesNotCreateIt()
     {
         using var api = new LabApiScenario();
-        var path = "/api/contas/" + Guid.NewGuid().ToString("D");
-        await LabApiScenario.Error(await api.Client.GetAsync(path), HttpStatusCode.NotFound, "conta_nao_encontrada");
-        await LabApiScenario.Error(await api.Client.GetAsync(path), HttpStatusCode.NotFound, "conta_nao_encontrada");
+        var path = "/api/accounts/" + Guid.NewGuid().ToString("D");
+        await LabApiScenario.Error(await api.Client.GetAsync(path), HttpStatusCode.NotFound, "account_not_found");
+        await LabApiScenario.Error(await api.Client.GetAsync(path), HttpStatusCode.NotFound, "account_not_found");
     }
 
     [Theory]
@@ -34,7 +34,7 @@ public class AccountQueryHttpTests
     public async Task FindRejectsAnInvalidId(string id)
     {
         using var api = new LabApiScenario();
-        await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + id),
-            HttpStatusCode.BadRequest, "identificador_invalido");
+        await LabApiScenario.Error(await api.Client.GetAsync("/api/accounts/" + id),
+            HttpStatusCode.BadRequest, "invalid_id");
     }
 }

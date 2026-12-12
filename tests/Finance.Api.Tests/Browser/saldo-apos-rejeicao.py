@@ -11,15 +11,15 @@ from playwright.sync_api import sync_playwright, expect
 
 account = "98c081ed-1f25-43dc-ae81-928b2c07b1ee"
 cases = [
-    (409, "saldo_insuficiente", "ok", True),
-    (400, "valor_invalido", "ok", True),
-    (422, "capacidade_excedida", "ok", True),
-    (422, "precisao_insuficiente", "ok", True),
-    (409, "saldo_insuficiente", "abort", True),
-    (409, "saldo_insuficiente", "invalid", True),
-    (503, "persistencia_indisponivel", "ok", False),
-    (500, "erro_interno", "ok", False),
-    (404, "conta_nao_encontrada", "ok", False),
+    (409, "insufficient_balance", "ok", True),
+    (400, "invalid_amount", "ok", True),
+    (422, "capacity_exceeded", "ok", True),
+    (422, "insufficient_precision", "ok", True),
+    (409, "insufficient_balance", "abort", True),
+    (409, "insufficient_balance", "invalid", True),
+    (503, "persistence_unavailable", "ok", False),
+    (500, "internal_error", "ok", False),
+    (404, "account_not_found", "ok", False),
 ]
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge", headless=True)
@@ -31,15 +31,15 @@ with sync_playwright() as p:
         def route_request(route):
             path = urlparse(route.request.url).path
             if path.startswith("/api/"):
-                data = {"id":account,"titular":"Ana","saldo":"50.00","moeda":"BRL"}
-                if path == "/api/contas":
+                data = {"id":account,"holder":"Ana","balance":"50.00","currency":"BRL"}
+                if path == "/api/accounts":
                     route.fulfill(status=200,content_type="application/json",body=json.dumps({
-                        "busca":"","pagina":1,"contas":[data],"proximaPagina":None,"verificacao":None})); return
+                        "search":"","page":1,"accounts":[data],"nextPage":None,"verification":None})); return
                 if not ready["value"]:
-                    if path.endswith("/extrato"):
-                        data={"contaId":account,"saldoReferencia":"0.00","saldoPosicao":"50.00",
-                            "inicioAcompanhamento":"2026-10-02T12:00:00Z","historicoParcial":False,
-                            "movimentos":[],"proximaPagina":None}
+                    if path.endswith("/statement"):
+                        data={"accountId":account,"referenceBalance":"0.00","positionBalance":"50.00",
+                            "trackingStartedAt":"2026-10-02T12:00:00Z","partialHistory":False,
+                            "movements":[],"nextPage":None}
                     route.fulfill(status=200,content_type="application/json",body=json.dumps(data)); return
                 requests.append((route.request.method, path))
                 assert page.locator("#conta-id").is_disabled()
@@ -48,14 +48,14 @@ with sync_playwright() as p:
                 assert page.locator("[data-abrir-conta]").is_disabled()
                 if route.request.method == "POST":
                     route.fulfill(status=status, content_type="application/problem+json",
-                        body=json.dumps({"codigo":code,"detail":"Mensagem original de rejeição."}))
+                        body=json.dumps({"code":code,"detail":"Mensagem original de rejeição."}))
                 elif refresh == "abort":
                     route.abort()
                 elif refresh == "invalid":
                     route.fulfill(status=200, content_type="application/json", body="{}")
                 else:
                     route.fulfill(status=200, content_type="application/json",
-                        body=json.dumps({"id":account,"titular":"Ana","saldo":"60.00","moeda":"BRL"}))
+                        body=json.dumps({"id":account,"holder":"Ana","balance":"60.00","currency":"BRL"}))
             else:
                 filename = "index.html" if path == "/" else path.lstrip("/")
                 file = root / "src/Finance.Api/wwwroot" / filename
@@ -78,8 +78,8 @@ with sync_playwright() as p:
         expect(page.locator("#mensagem")).to_contain_text("Mensagem original de rejeição.")
         expect(page.locator("#resposta")).to_contain_text(code)
         expect(page.locator("#saldo")).to_have_text("60.00" if expected_get and refresh == "ok" else "—")
-        assert requests == [("POST", "/api/contas/" + account + "/saques")] + (
-            [("GET", "/api/contas/" + account)] if expected_get else [])
+        assert requests == [("POST", "/api/accounts/" + account + "/withdrawals")] + (
+            [("GET", "/api/accounts/" + account)] if expected_get else [])
         if expected_get and refresh != "ok":
             expect(page.locator("#mensagem")).to_contain_text("Não foi possível atualizar")
         context.close()

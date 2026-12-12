@@ -31,20 +31,20 @@ public class PersistenceConfigurationTests
         const string connection = "Server=tcp:127.0.0.1,1;Database=FinanceIndisponivel;User ID=teste;Password=SEGREDO_CONFIG;Connect Timeout=1;ConnectRetryCount=0;Encrypt=True;TrustServerCertificate=True";
         using var api = new LabApiScenario(services: services => services.AddSingleton<ILoggerProvider>(logs), connection: connection);
         Assert.Equal(HttpStatusCode.OK, (await api.Client.GetAsync("/")).StatusCode);
-        var paths = new[] { "/api/contas", "/api/contas/" + Guid.NewGuid() + "/depositos" };
+        var paths = new[] { "/api/accounts", "/api/accounts/" + Guid.NewGuid() + "/deposits" };
         foreach (var path in paths)
         {
-            var response = await api.Post(path, path.EndsWith("depositos") ? "{\"valor\":\"10\"}" : "{\"titular\":\"Ana\"}");
-            await LabApiScenario.Error(response, HttpStatusCode.ServiceUnavailable, "persistencia_indisponivel");
+            var response = await api.Post(path, path.EndsWith("deposits") ? "{\"amount\":\"10\"}" : "{\"holder\":\"Ana\"}");
+            await LabApiScenario.Error(response, HttpStatusCode.ServiceUnavailable, "persistence_unavailable");
             Assert.DoesNotContain("SEGREDO_CONFIG", await response.Content.ReadAsStringAsync());
         }
-        await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + Guid.NewGuid()),
-            HttpStatusCode.ServiceUnavailable, "persistencia_indisponivel");
-        await LabApiScenario.Error(await api.Post("/api/contas", "{\"titular\":\" \"}"),
-            HttpStatusCode.BadRequest, "titular_invalido");
-        await LabApiScenario.Error(await api.Post("/api/contas/" + Guid.NewGuid() + "/saques", "{\"valor\":10}"),
-            HttpStatusCode.BadRequest, "valor_invalido");
-        await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + Guid.NewGuid() + "/extrato"), HttpStatusCode.ServiceUnavailable, "persistencia_indisponivel");
+        await LabApiScenario.Error(await api.Client.GetAsync("/api/accounts/" + Guid.NewGuid()),
+            HttpStatusCode.ServiceUnavailable, "persistence_unavailable");
+        await LabApiScenario.Error(await api.Post("/api/accounts", "{\"holder\":\" \"}"),
+            HttpStatusCode.BadRequest, "invalid_holder");
+        await LabApiScenario.Error(await api.Post("/api/accounts/" + Guid.NewGuid() + "/withdrawals", "{\"amount\":10}"),
+            HttpStatusCode.BadRequest, "invalid_amount");
+        await LabApiScenario.Error(await api.Client.GetAsync("/api/accounts/" + Guid.NewGuid() + "/statement"), HttpStatusCode.ServiceUnavailable, "persistence_unavailable");
         Assert.DoesNotContain("SEGREDO_CONFIG", string.Join("\n", logs.Messages));
         Assert.DoesNotContain("User ID=teste", string.Join("\n", logs.Messages));
     }
@@ -54,8 +54,8 @@ public class PersistenceConfigurationTests
         using var fixture = new SqlServerFixture();
         using (var db = fixture.Context()) await db.Database.ExecuteSqlRawAsync("DROP TABLE dbo.Movements; DROP TABLE dbo.Accounts");
         using var api = new LabApiScenario(fixture);
-        await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + Guid.NewGuid()),
-            HttpStatusCode.InternalServerError, "erro_interno");
+        await LabApiScenario.Error(await api.Client.GetAsync("/api/accounts/" + Guid.NewGuid()),
+            HttpStatusCode.InternalServerError, "internal_error");
     }
 
     private sealed class LogCapture : ILoggerProvider

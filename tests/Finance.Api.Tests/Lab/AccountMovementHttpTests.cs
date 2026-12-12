@@ -10,9 +10,9 @@ public class AccountMovementHttpTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Account(await api.Move(id, "depositos", "100.00"), HttpStatusCode.OK, "100.00");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "100.00"), HttpStatusCode.OK, "100.00");
         await api.Find(id, "100.00");
-        await LabApiScenario.Account(await api.Move(id, "depositos", "25.50"), HttpStatusCode.OK, "125.50");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "25.50"), HttpStatusCode.OK, "125.50");
         await api.Find(id, "125.50");
     }
 
@@ -31,8 +31,8 @@ public class AccountMovementHttpTests
         using var api = new LabApiScenario();
         var id = await api.Create();
         if (balance != "0.00")
-            await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
-        await LabApiScenario.Error(await api.Move(id, "depositos", amount), HttpStatusCode.BadRequest, "valor_invalido");
+            await LabApiScenario.Account(await api.Move(id, "deposits", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Error(await api.Move(id, "deposits", amount), HttpStatusCode.BadRequest, "invalid_amount");
         await api.Find(id, balance);
     }
 
@@ -42,10 +42,10 @@ public class AccountMovementHttpTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Account(await api.Move(id, "depositos", "0.10"), HttpStatusCode.OK, "0.10");
-        await LabApiScenario.Account(await api.Move(id, "depositos", "0.20"), HttpStatusCode.OK, "0.30");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "0.10"), HttpStatusCode.OK, "0.10");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "0.20"), HttpStatusCode.OK, "0.30");
         var other = await api.Create();
-        await LabApiScenario.Account(await api.Move(other, "depositos", "00010.000"), HttpStatusCode.OK, "10.00");
+        await LabApiScenario.Account(await api.Move(other, "deposits", "00010.000"), HttpStatusCode.OK, "10.00");
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class AccountMovementHttpTests
         using var api = new LabApiScenario();
         var first = await api.Create();
         var second = await api.Create();
-        await LabApiScenario.Account(await api.Move(first, "depositos", "50.00"), HttpStatusCode.OK, "50.00");
+        await LabApiScenario.Account(await api.Move(first, "deposits", "50.00"), HttpStatusCode.OK, "50.00");
         await api.Find(second, "0.00");
     }
 
@@ -65,8 +65,8 @@ public class AccountMovementHttpTests
     {
         using var api = new LabApiScenario();
         var id = Guid.NewGuid().ToString("D");
-        await LabApiScenario.Error(await api.Move(id, "depositos", "10"), HttpStatusCode.NotFound, "conta_nao_encontrada");
-        await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + id), HttpStatusCode.NotFound, "conta_nao_encontrada");
+        await LabApiScenario.Error(await api.Move(id, "deposits", "10"), HttpStatusCode.NotFound, "account_not_found");
+        await LabApiScenario.Error(await api.Client.GetAsync("/api/accounts/" + id), HttpStatusCode.NotFound, "account_not_found");
     }
 
     [Fact]
@@ -75,8 +75,8 @@ public class AccountMovementHttpTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Account(await api.Move(id, "depositos", "10"), HttpStatusCode.OK, "10.00");
-        await LabApiScenario.Account(await api.Move(id, "depositos", "10"), HttpStatusCode.OK, "20.00");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "10"), HttpStatusCode.OK, "10.00");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "10"), HttpStatusCode.OK, "20.00");
         await api.Find(id, "20.00");
     }
 
@@ -86,10 +86,10 @@ public class AccountMovementHttpTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Account(await api.Move(id, "depositos", "100"), HttpStatusCode.OK, "100.00");
-        await LabApiScenario.Account(await api.Move(id, "saques", "40"), HttpStatusCode.OK, "60.00");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "100"), HttpStatusCode.OK, "100.00");
+        await LabApiScenario.Account(await api.Move(id, "withdrawals", "40"), HttpStatusCode.OK, "60.00");
         await api.Find(id, "60.00");
-        await LabApiScenario.Account(await api.Move(id, "saques", "60"), HttpStatusCode.OK, "0.00");
+        await LabApiScenario.Account(await api.Move(id, "withdrawals", "60"), HttpStatusCode.OK, "0.00");
         await api.Find(id, "0.00");
     }
 
@@ -102,8 +102,8 @@ public class AccountMovementHttpTests
         using var api = new LabApiScenario();
         var id = await api.Create();
         if (balance != "0.00")
-            await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
-        await LabApiScenario.Error(await api.Move(id, "saques", amount), HttpStatusCode.Conflict, "saldo_insuficiente");
+            await LabApiScenario.Account(await api.Move(id, "deposits", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Error(await api.Move(id, "withdrawals", amount), HttpStatusCode.Conflict, "insufficient_balance");
         await api.Find(id, balance);
     }
 
@@ -116,8 +116,8 @@ public class AccountMovementHttpTests
         using var api = new LabApiScenario();
         var id = await api.Create();
         if (balance != "0.00")
-            await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
-        await LabApiScenario.Error(await api.Move(id, "saques", amount), HttpStatusCode.BadRequest, "valor_invalido");
+            await LabApiScenario.Account(await api.Move(id, "deposits", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Error(await api.Move(id, "withdrawals", amount), HttpStatusCode.BadRequest, "invalid_amount");
         await api.Find(id, balance);
     }
 
@@ -127,11 +127,11 @@ public class AccountMovementHttpTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Account(await api.Move(id, "depositos", "100"), HttpStatusCode.OK, "100.00");
-        await LabApiScenario.Account(await api.Move(id, "depositos", "25.50"), HttpStatusCode.OK, "125.50");
-        await LabApiScenario.Error(await api.Move(id, "saques", "200"), HttpStatusCode.Conflict, "saldo_insuficiente");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "100"), HttpStatusCode.OK, "100.00");
+        await LabApiScenario.Account(await api.Move(id, "deposits", "25.50"), HttpStatusCode.OK, "125.50");
+        await LabApiScenario.Error(await api.Move(id, "withdrawals", "200"), HttpStatusCode.Conflict, "insufficient_balance");
         await api.Find(id, "125.50");
-        await LabApiScenario.Account(await api.Move(id, "saques", "40"), HttpStatusCode.OK, "85.50");
+        await LabApiScenario.Account(await api.Move(id, "withdrawals", "40"), HttpStatusCode.OK, "85.50");
         await api.Find(id, "85.50");
     }
 
@@ -144,8 +144,8 @@ public class AccountMovementHttpTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Account(await api.Move(id, "depositos", balance), HttpStatusCode.OK, balance);
-        await LabApiScenario.Account(await api.Move(id, "saques", amount), HttpStatusCode.OK, expected);
+        await LabApiScenario.Account(await api.Move(id, "deposits", balance), HttpStatusCode.OK, balance);
+        await LabApiScenario.Account(await api.Move(id, "withdrawals", amount), HttpStatusCode.OK, expected);
         await api.Find(id, expected);
     }
 
@@ -156,8 +156,8 @@ public class AccountMovementHttpTests
         using var api = new LabApiScenario();
         var existing = await api.Create();
         var missing = Guid.NewGuid().ToString("D");
-        await LabApiScenario.Error(await api.Move(missing, "saques", "10"), HttpStatusCode.NotFound, "conta_nao_encontrada");
-        await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + missing), HttpStatusCode.NotFound, "conta_nao_encontrada");
+        await LabApiScenario.Error(await api.Move(missing, "withdrawals", "10"), HttpStatusCode.NotFound, "account_not_found");
+        await LabApiScenario.Error(await api.Client.GetAsync("/api/accounts/" + missing), HttpStatusCode.NotFound, "account_not_found");
         await api.Find(existing, "0.00");
     }
 }

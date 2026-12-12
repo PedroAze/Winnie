@@ -13,12 +13,12 @@ function limparSaldo() {
   byId("nome-conta").textContent = "Consulte a conta para confirmar o estado.";
 }
 function confirmar(conta, esperado) {
-  if ([conta?.id, conta?.titular, conta?.saldo].some(v => typeof v !== "string") ||
+  if ([conta?.id, conta?.holder, conta?.balance].some(v => typeof v !== "string") ||
       (esperado && conta.id.toLowerCase() !== esperado.toLowerCase()))
     throw new Error("Resposta de consulta inválida.");
   byId("conta-id").value = conta.id;
-  byId("saldo").textContent = conta.saldo;
-  byId("nome-conta").textContent = conta.titular;
+  byId("saldo").textContent = conta.balance;
+  byId("nome-conta").textContent = conta.holder;
   confirmada = true;
   lista.sincronizar(conta);
 }
@@ -39,7 +39,7 @@ async function abrirConta(id) {
   byId("resposta").textContent = "";
   const atual = () => versao === versaoSelecao && byId("conta-id").value.trim().toLowerCase() === id.toLowerCase();
   try {
-    const response = await fetch("/api/contas/" + encodeURIComponent(id), { cache: "no-store", signal: cancelamentoSelecao.signal });
+    const response = await fetch("/api/accounts/" + encodeURIComponent(id), { cache: "no-store", signal: cancelamentoSelecao.signal });
     const data = await response.json();
     if (!atual()) return;
     byId("status").textContent = "HTTP " + response.status;
@@ -47,7 +47,7 @@ async function abrirConta(id) {
     if (!response.ok) throw new Error(data?.detail || "Não foi possível consultar o saldo.");
     confirmar(data, id);
     byId("mensagem").textContent = "Conta selecionada. Saldo atualizado por consulta.";
-    await consultarExtrato("/api/contas/" + encodeURIComponent(data.id) + "/extrato");
+    await consultarExtrato("/api/accounts/" + encodeURIComponent(data.id) + "/statement");
   } catch (error) {
     if (!atual()) return;
     limparSaldo();
@@ -79,13 +79,13 @@ async function enviar(path, body, consultaPath) {
       byId("mensagem").textContent = "Operação concluída. Estado salvo no banco de dados.";
       if (!consultaPath) {
         await Promise.all([
-          consultarExtrato("/api/contas/" + encodeURIComponent(data.id) + "/extrato"),
+          consultarExtrato("/api/accounts/" + encodeURIComponent(data.id) + "/statement"),
           lista.atualizar(data.id)
         ]);
       }
     } else {
       byId("mensagem").textContent = data?.detail || "A solicitação não pôde ser concluída.";
-      if (consultaPath && rejeicaoDeMovimento(response.status, data?.codigo))
+      if (consultaPath && rejeicaoDeMovimento(response.status, data?.code))
         await atualizarSaldoAposRejeicao(consultaPath);
     }
   } catch {
@@ -97,9 +97,9 @@ async function enviar(path, body, consultaPath) {
   }
 }
 function rejeicaoDeMovimento(status, codigo) {
-  return (status === 409 && codigo === "saldo_insuficiente") ||
-    (status === 400 && codigo === "valor_invalido") ||
-    (status === 422 && ["capacidade_excedida", "precisao_insuficiente"].includes(codigo));
+  return (status === 409 && codigo === "insufficient_balance") ||
+    (status === 400 && codigo === "invalid_amount") ||
+    (status === 422 && ["capacity_exceeded", "insufficient_precision"].includes(codigo));
 }
 async function atualizarSaldoAposRejeicao(path) {
   try {
@@ -118,21 +118,21 @@ function contaPath() {
     byId("conta-id").focus();
     return null;
   }
-  return "/api/contas/" + encodeURIComponent(id);
+  return "/api/accounts/" + encodeURIComponent(id);
 }
 byId("criar-form").addEventListener("submit", event => {
   event.preventDefault();
-  enviar("/api/contas", { titular: byId("titular").value });
+  enviar("/api/accounts", { holder: byId("titular").value });
 });
 byId("consultar").addEventListener("click", () => {
   const id = byId("conta-id").value.trim();
   if (id) abrirConta(id); else contaPath();
 });
-for (const [button, operation] of [["depositar", "depositos"], ["sacar", "saques"]]) {
+for (const [button, operation] of [["depositar", "deposits"], ["sacar", "withdrawals"]]) {
   byId(button).addEventListener("click", () => {
     if (!confirmada || contaOcupada || extratoOcupado) return;
     const path = contaPath();
-    if (path) enviar(path + "/" + operation, { valor: byId("valor").value }, path);
+    if (path) enviar(path + "/" + operation, { amount: byId("valor").value }, path);
   });
 }
 let extratoOcupado = false;
@@ -176,31 +176,31 @@ async function consultarExtrato(path) {
     if (!response.ok) throw new Error("Consulta indisponível");
     const data = await response.json();
     if (versao !== versaoExtrato || byId("conta-id").value.trim().toLowerCase() !== id) return;
-    if (data.contaId !== id || !Array.isArray(data.movimentos) ||
-        typeof data.saldoReferencia !== "string" || typeof data.saldoPosicao !== "string" ||
-        typeof data.inicioAcompanhamento !== "string" || typeof data.historicoParcial !== "boolean" ||
-        (data.proximaPagina !== null && (typeof data.proximaPagina !== "string" ||
-          !data.proximaPagina.startsWith("/api/contas/" + id + "/extrato?"))) ||
-        data.movimentos.some(m => !["deposito", "saque"].includes(m.tipo) ||
-          [m.valor, m.ocorridaEm, m.saldoResultante].some(v => typeof v !== "string"))) {
+    if (data.accountId !== id || !Array.isArray(data.movements) ||
+        typeof data.referenceBalance !== "string" || typeof data.positionBalance !== "string" ||
+        typeof data.trackingStartedAt !== "string" || typeof data.partialHistory !== "boolean" ||
+        (data.nextPage !== null && (typeof data.nextPage !== "string" ||
+          !data.nextPage.startsWith("/api/accounts/" + id + "/statement?"))) ||
+        data.movements.some(m => !["deposit", "withdrawal"].includes(m.type) ||
+          [m.amount, m.occurredAt, m.resultingBalance].some(v => typeof v !== "string"))) {
       throw new Error("Resposta inválida");
     }
-    byId("extrato-posicao").textContent = data.saldoPosicao;
-    byId("extrato-referencia").textContent = data.saldoReferencia;
-    byId("extrato-inicio").textContent = data.inicioAcompanhamento;
-    byId("extrato-parcial").hidden = !data.historicoParcial;
+    byId("extrato-posicao").textContent = data.positionBalance;
+    byId("extrato-referencia").textContent = data.referenceBalance;
+    byId("extrato-inicio").textContent = data.trackingStartedAt;
+    byId("extrato-parcial").hidden = !data.partialHistory;
     byId("extrato-resumo").hidden = false;
-    for (const m of data.movimentos) {
+    for (const m of data.movements) {
       const row = document.createElement("tr");
-      for (const text of [m.tipo === "deposito" ? "Depósito" : "Saque", m.valor, m.ocorridaEm, m.saldoResultante]) {
+      for (const text of [m.type === "deposit" ? "Depósito" : "Saque", m.amount, m.occurredAt, m.resultingBalance]) {
         const cell = document.createElement("td");
         cell.textContent = text;
         row.append(cell);
       }
       byId("extrato-itens").append(row);
     }
-    proximaPagina = data.proximaPagina;
-    byId("extrato-status").textContent = !data.movimentos.length ? "Sem movimentações nesta posição." :
+    proximaPagina = data.nextPage;
+    byId("extrato-status").textContent = !data.movements.length ? "Sem movimentações nesta posição." :
       proximaPagina ? "Página consultada. Há mais movimentos na próxima página." : "Página consultada. Fim do extrato desta posição.";
   } catch (error) {
     if (versao !== versaoExtrato) return;
@@ -213,7 +213,7 @@ async function consultarExtrato(path) {
 byId("conta-id").addEventListener("input", invalidarSelecao);
 byId("extrato-consultar").addEventListener("click", () => {
   const path = contaPath();
-  if (path) consultarExtrato(path + "/extrato");
+  if (path) consultarExtrato(path + "/statement");
 });
 byId("extrato-proxima").addEventListener("click", () => consultarExtrato(proximaPagina));
 atualizarBotoes();

@@ -18,7 +18,7 @@ public class PersonalFixtureTests
         command.CommandText = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'";
         Assert.Equal(0L, (long)(await command.ExecuteScalarAsync())!);
         using var api = new AssistantApiScenario(fixture);
-        Assert.Equal(HttpStatusCode.NotFound, (await api.Client.GetAsync("/api/contas")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Client.GetAsync("/api/accounts")).StatusCode);
     }
 
     [Fact]

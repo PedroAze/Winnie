@@ -15,17 +15,17 @@ public class AccountCreationHttpTests
 
     [Theory]
     [InlineData("{}")]
-    [InlineData("{\"titular\":null}")]
-    [InlineData("{\"titular\":42}")]
-    [InlineData("{\"titular\":\"\"}")]
-    [InlineData("{\"titular\":\"   \"}")]
-    [InlineData("{\"titular\":\"\\t\\r\\n\"}")]
+    [InlineData("{\"holder\":null}")]
+    [InlineData("{\"holder\":42}")]
+    [InlineData("{\"holder\":\"\"}")]
+    [InlineData("{\"holder\":\"   \"}")]
+    [InlineData("{\"holder\":\"\\t\\r\\n\"}")]
     [Trait("Cenario", "US1-AC02")]
     public async Task CreateRejectsAnInvalidHolder(string json)
     {
         using var api = new LabApiScenario();
-        var response = await api.Post("/api/contas", json);
-        await LabApiScenario.Error(response, HttpStatusCode.BadRequest, "titular_invalido");
+        var response = await api.Post("/api/accounts", json);
+        await LabApiScenario.Error(response, HttpStatusCode.BadRequest, "invalid_holder");
         Assert.Null(response.Headers.Location);
     }
 

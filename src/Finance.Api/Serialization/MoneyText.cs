@@ -10,7 +10,7 @@ internal static class MoneyText
     {
         if (!Regex.IsMatch(text, @"\A-?[0-9]+(?:\.[0-9]+)?\z",
             RegexOptions.CultureInvariant | RegexOptions.NonBacktracking))
-            throw LabProblems.InvalidInput("valor_invalido", "Informe o valor como texto decimal, com ponto e sem separador de milhar.");
+            throw LabProblems.InvalidInput("invalid_amount", "Informe o valor como texto decimal, com ponto e sem separador de milhar.");
     }
 
     public static decimal ParseExactly(string text)
@@ -19,7 +19,7 @@ internal static class MoneyText
         if (!decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
                 CultureInfo.InvariantCulture, out var amount) ||
             Normalize(text) != Normalize(amount.ToString("0.############################", CultureInfo.InvariantCulture)))
-            throw LabProblems.InvalidInput("valor_invalido", "O valor informado não pode ser representado exatamente.");
+            throw LabProblems.InvalidInput("invalid_amount", "O valor informado não pode ser representado exatamente.");
 
         return amount;
     }

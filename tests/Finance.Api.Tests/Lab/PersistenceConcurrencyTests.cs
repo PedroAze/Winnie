@@ -28,8 +28,8 @@ public class PersistenceConcurrencyTests
         {
             id = await first.Create();
             other = await second.Create();
-            await LabApiScenario.Account(await first.Move(id, "depositos", "10"), HttpStatusCode.OK, "10.00");
-            await LabApiScenario.Account(await second.Move(id, "depositos", "10"), HttpStatusCode.OK, "20.00");
+            await LabApiScenario.Account(await first.Move(id, "deposits", "10"), HttpStatusCode.OK, "10.00");
+            await LabApiScenario.Account(await second.Move(id, "deposits", "10"), HttpStatusCode.OK, "20.00");
             await second.Find(other, "0.00");
             await first.Find(id, "20.00");
         }
@@ -46,8 +46,8 @@ public class PersistenceConcurrencyTests
         using (var setup = new LabApiScenario(fixture)) id = await setup.Create();
         var conflicts = new ContinuousConflict(fixture);
         using (var api = new LabApiScenario(fixture, services => LabApiScenario.Intercept(services, fixture, conflicts)))
-            await LabApiScenario.Error(await api.Move(id, "depositos", "10"),
-                HttpStatusCode.ServiceUnavailable, "concorrencia_persistente");
+            await LabApiScenario.Error(await api.Move(id, "deposits", "10"),
+                HttpStatusCode.ServiceUnavailable, "persistent_concurrency");
         Assert.Equal(5, conflicts.Attempts);
         using var accountQuery = new LabApiScenario(fixture);
         await accountQuery.Find(id, "0.00");

@@ -8,7 +8,7 @@ internal static class StatementEndpoints
 {
     public static void MapStatements(this WebApplication app)
     {
-        app.MapGet("/api/contas/{id}/extrato", async (string id, HttpContext ctx, StatementsSqlServer statements) =>
+        app.MapGet("/api/accounts/{id}/statement", async (string id, HttpContext ctx, StatementsSqlServer statements) =>
         {
             try
             {
@@ -20,7 +20,7 @@ internal static class StatementEndpoints
             catch (InvalidRequestException error) { return error.ToResult(); }
             catch (InvalidStatementContinuationException)
             {
-                return LabProblems.Create(400, "continuacao_extrato_invalida", "Continuação inválida",
+                return LabProblems.Create(400, "invalid_statement_continuation", "Continuação inválida",
                     "As referências de continuação não formam uma posição válida para esta conta.");
             }
         });

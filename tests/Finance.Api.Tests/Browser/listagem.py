@@ -12,10 +12,10 @@ args=parser.parse_args()
 A="10000000-0000-0000-0000-00000000abcd"
 B="20000000-0000-0000-0000-00000000abcd"
 C="30000000-0000-0000-0000-00000000abcd"
-def conta(id,name="Ana",saldo="60.00"): return {"id":id,"titular":name,"saldo":saldo,"moeda":"BRL"}
+def conta(id,name="Ana",saldo="60.00"): return {"id":id,"holder":name,"balance":saldo,"currency":"BRL"}
 def extrato(id):
-    return {"contaId":id,"moeda":"BRL","inicioAcompanhamento":"2026-10-02T12:00:00+00:00","historicoParcial":False,
-        "saldoReferencia":"0.00","posicaoId":None,"saldoPosicao":"60.00","movimentos":[],"proximaPagina":None}
+    return {"accountId":id,"currency":"BRL","trackingStartedAt":"2026-10-02T12:00:00+00:00","partialHistory":False,
+        "referenceBalance":"0.00","positionId":None,"positionBalance":"60.00","movements":[],"nextPage":None}
 def normal(text): return "".join(c for c in unicodedata.normalize("NFD",text.lower()) if not unicodedata.combining(c))
 with sync_playwright() as p:
     browser=p.chromium.launch(channel="msedge",headless=True)
@@ -61,18 +61,18 @@ with sync_playwright() as p:
                 route.fulfill(status=200,content_type="text/html" if name.endswith(".html") else "text/javascript" if name.endswith(".js") else "text/css",body=file.read_text(encoding="utf-8-sig")); return
             state["requests"].append((req.method,path))
             mode=state["mode"]
-            if req.method=="GET" and path=="/api/contas":
+            if req.method=="GET" and path=="/api/accounts":
                 if mode=="list-error":
                     route.fulfill(status=503,content_type="application/problem+json",body='{"detail":"Lista indisponível"}'); return
-                q=parse_qs(parsed.query); term=q.get("busca",[""])[0]; number=int(q.get("pagina",["1"])[0])
-                matches=[c for c in state["rows"] if normal(term.strip()) in normal(c["titular"])]
+                q=parse_qs(parsed.query); term=q.get("search",[""])[0]; number=int(q.get("page",["1"])[0])
+                matches=[c for c in state["rows"] if normal(term.strip()) in normal(c["holder"])]
                 rows=matches[(number-1)*20:number*20]
-                next_url="/api/contas?"+urlencode({"busca":term,"pagina":number+1}) if len(matches)>number*20 else None
-                verify=q.get("verificarId",[None])[0]
-                data={"busca":term.strip(),"pagina":number,"contas":rows,"proximaPagina":next_url,
-                    "verificacao":None if verify is None else {"id":verify,"correspondeBusca":any(c["id"]==verify for c in matches)}}
+                next_url="/api/accounts?"+urlencode({"search":term,"page":number+1}) if len(matches)>number*20 else None
+                verify=q.get("verifyId",[None])[0]
+                data={"search":term.strip(),"page":number,"accounts":rows,"nextPage":next_url,
+                    "verification":None if verify is None else {"id":verify,"matchesSearch":any(c["id"]==verify for c in matches)}}
                 if mode=="list-delay": state["pending"].append((route,data)); return
-            elif req.method=="GET" and path.endswith("/extrato"):
+            elif req.method=="GET" and path.endswith("/statement"):
                 id=path.split("/")[-2]
                 if mode=="extrato-error":
                     route.fulfill(status=503,content_type="application/problem+json",body='{}'); return
@@ -84,13 +84,13 @@ with sync_playwright() as p:
                     route.fulfill(status=500,content_type="application/problem+json",body='{"detail":"Falha no saldo"}'); return
                 data=next((c for c in state["rows"] if c["id"]==id),conta(id))
                 if mode=="a-delay" and id==A: state["pending"].append((route,data)); return
-            elif path=="/api/contas":
-                data=conta(C,req.post_data_json["titular"],"0.00"); state["rows"].append(data)
+            elif path=="/api/accounts":
+                data=conta(C,req.post_data_json["holder"],"0.00"); state["rows"].append(data)
                 if mode=="create-list-error": state["mode"]="list-error"
             else:
                 id=path.split("/")[-2]; data=conta(id,saldo="70.00")
                 state["rows"]=[data if c["id"]==id else c for c in state["rows"]]
-            route.fulfill(status=201 if req.method=="POST" and path=="/api/contas" else 200,content_type="application/json",body=json.dumps(data))
+            route.fulfill(status=201 if req.method=="POST" and path=="/api/accounts" else 200,content_type="application/json",body=json.dumps(data))
         page.route("http://finance.test/**",handler)
         page.goto("http://finance.test/")
         expect(page.locator("[data-abrir-conta]")).to_have_count(2)
@@ -100,7 +100,7 @@ with sync_playwright() as p:
         expect(page.locator("#depositar")).to_be_enabled()
         expect(page.locator("#conta-id")).to_have_value(A)
         expect(page.locator("#saldo")).to_have_text("60.00")
-        assert ("GET","/api/contas/"+A+"/extrato") in state["requests"]
+        assert ("GET","/api/accounts/"+A+"/statement") in state["requests"]
         page.locator("[data-abrir-conta]").nth(1).click()
         expect(page.locator("#conta-id")).to_have_value(B)
         expect(page.locator("#depositar")).to_be_enabled()
@@ -206,10 +206,10 @@ with sync_playwright() as p:
             expect(page.locator("[data-abrir-conta]")).to_have_count(20)
             # Criação não repetida se atualizar a lista falhar.
             state["mode"]="create-list-error"
-            before=len([r for r in state["requests"] if r==("POST","/api/contas")])
+            before=len([r for r in state["requests"] if r==("POST","/api/accounts")])
             page.locator("#titular").fill("Outra"); page.locator("#criar").click()
             expect(page.locator("#saldo")).to_have_text("0.00")
             expect(page.locator("#lista-status")).to_contain_text("Não foi possível")
-            assert len([r for r in state["requests"] if r==("POST","/api/contas")])==before+1
+            assert len([r for r in state["requests"] if r==("POST","/api/accounts")])==before+1
             print("US2/US3: busca, páginas, erros, seleção concorrente e lista60 não sobrescreve70: OK")
     browser.close()

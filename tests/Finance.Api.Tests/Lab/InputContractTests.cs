@@ -29,7 +29,7 @@ public class InputContractTests
         Assert.DoesNotContain("SEGREDO_INTERNO", text);
         Assert.DoesNotContain("InvalidOperationException", text);
         using var json = JsonDocument.Parse(text);
-        Assert.Equal("erro_interno", json.RootElement.GetProperty("codigo").GetString());
+        Assert.Equal("internal_error", json.RootElement.GetProperty("code").GetString());
         Assert.Equal(500, json.RootElement.GetProperty("status").GetInt32());
         Assert.Equal("about:blank", json.RootElement.GetProperty("type").GetString());
         Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("detail").GetString()));
@@ -51,17 +51,17 @@ public class InputContractTests
     [InlineData("null")]
     [InlineData("[]")]
     [InlineData("42")]
-    [InlineData("{\"Titular\":\"Ana\"}")]
-    [InlineData("{\"titular\":\"Ana\",\"saldo\":100}")]
-    [InlineData("{\"titular\":\"Ana\",\"id\":\"x\"}")]
-    [InlineData("{\"titular\":\"Ana\",\"titular\":\"Maria\"}")]
+    [InlineData("{\"Holder\":\"Ana\"}")]
+    [InlineData("{\"holder\":\"Ana\",\"saldo\":100}")]
+    [InlineData("{\"holder\":\"Ana\",\"id\":\"x\"}")]
+    [InlineData("{\"holder\":\"Ana\",\"holder\":\"Maria\"}")]
     [Trait("Cenario", "EC-01")]
     [Trait("Cenario", "EC-03")]
     public async Task CreateRejectsAnInvalidStructure(string body)
     {
         using var api = new LabApiScenario();
-        await LabApiScenario.Error(await api.Post("/api/contas", body),
-            HttpStatusCode.BadRequest, "requisicao_invalida");
+        await LabApiScenario.Error(await api.Post("/api/accounts", body),
+            HttpStatusCode.BadRequest, "invalid_request");
     }
 
     [Theory]
@@ -70,27 +70,27 @@ public class InputContractTests
     public async Task CreateRejectsAnIncompatibleMediaType(string mediaType)
     {
         using var api = new LabApiScenario();
-        await LabApiScenario.Error(await api.Post("/api/contas", "{\"titular\":\"Ana\"}", mediaType),
-            HttpStatusCode.UnsupportedMediaType, "tipo_conteudo_invalido");
+        await LabApiScenario.Error(await api.Post("/api/accounts", "{\"holder\":\"Ana\"}", mediaType),
+            HttpStatusCode.UnsupportedMediaType, "invalid_content_type");
     }
 
     public static TheoryData<string, string> InvalidBodies => new()
     {
-        { "", "requisicao_invalida" }, { "{", "requisicao_invalida" },
-        { "[]", "requisicao_invalida" }, { "null", "requisicao_invalida" },
-        { "{}", "valor_invalido" }, { "{\"valor\":null}", "valor_invalido" },
-        { "{\"valor\":100.00}", "valor_invalido" }, { "{\"valor\":true}", "valor_invalido" },
-        { "{\"valor\":\"1e2\"}", "valor_invalido" }, { "{\"valor\":\"10,00\"}", "valor_invalido" },
-        { "{\"valor\":\"+10\"}", "valor_invalido" }, { "{\"valor\":\" 10\"}", "valor_invalido" },
-        { "{\"valor\":\"NaN\"}", "valor_invalido" }, { "{\"valor\":\"Infinity\"}", "valor_invalido" },
-        { "{\"valor\":\"10.\"}", "valor_invalido" }, { "{\"valor\":\".1\"}", "valor_invalido" },
-        { "{\"valor\":\"-0.00\"}", "valor_invalido" }, { "{\"valor\":\"١\"}", "valor_invalido" },
-        { "{\"valor\":\"79228162514264337593543950335.01\"}", "valor_invalido" },
-        { "{\"valor\":\"0.01000000000000000000000000001\"}", "valor_invalido" },
-        { "{\"valor\":\"10.00\",\"valor\":\"20.00\"}", "requisicao_invalida" },
-        { "{\"valor\":\"10\",\"saldo\":\"999\"}", "requisicao_invalida" },
-        { "{\"valor\":\"10\",\"titular\":\"Maria\"}", "requisicao_invalida" },
-        { "{\"Valor\":\"10\"}", "requisicao_invalida" }
+        { "", "invalid_request" }, { "{", "invalid_request" },
+        { "[]", "invalid_request" }, { "null", "invalid_request" },
+        { "{}", "invalid_amount" }, { "{\"amount\":null}", "invalid_amount" },
+        { "{\"amount\":100.00}", "invalid_amount" }, { "{\"amount\":true}", "invalid_amount" },
+        { "{\"amount\":\"1e2\"}", "invalid_amount" }, { "{\"amount\":\"10,00\"}", "invalid_amount" },
+        { "{\"amount\":\"+10\"}", "invalid_amount" }, { "{\"amount\":\" 10\"}", "invalid_amount" },
+        { "{\"amount\":\"NaN\"}", "invalid_amount" }, { "{\"amount\":\"Infinity\"}", "invalid_amount" },
+        { "{\"amount\":\"10.\"}", "invalid_amount" }, { "{\"amount\":\".1\"}", "invalid_amount" },
+        { "{\"amount\":\"-0.00\"}", "invalid_amount" }, { "{\"amount\":\"١\"}", "invalid_amount" },
+        { "{\"amount\":\"79228162514264337593543950335.01\"}", "invalid_amount" },
+        { "{\"amount\":\"0.01000000000000000000000000001\"}", "invalid_amount" },
+        { "{\"amount\":\"10.00\",\"amount\":\"20.00\"}", "invalid_request" },
+        { "{\"amount\":\"10\",\"saldo\":\"999\"}", "invalid_request" },
+        { "{\"amount\":\"10\",\"holder\":\"Maria\"}", "invalid_request" },
+        { "{\"Amount\":\"10\"}", "invalid_request" }
     };
 
     [Theory]
@@ -102,20 +102,20 @@ public class InputContractTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Error(await api.Post($"/api/contas/{id}/depositos", body),
+        await LabApiScenario.Error(await api.Post($"/api/accounts/{id}/deposits", body),
             HttpStatusCode.BadRequest, code);
         await api.Find(id, "0.00");
     }
 
     [Theory]
-    [InlineData("{\"valor\":\"-10\"}", 404, "conta_nao_encontrada")]
-    [InlineData("{\"valor\":100}", 400, "valor_invalido")]
-    [InlineData("{\"valor\":\"1e2\"}", 400, "valor_invalido")]
-    [InlineData("{\"valor\":\"79228162514264337593543950335.01\"}", 404, "conta_nao_encontrada")]
+    [InlineData("{\"amount\":\"-10\"}", 404, "account_not_found")]
+    [InlineData("{\"amount\":100}", 400, "invalid_amount")]
+    [InlineData("{\"amount\":\"1e2\"}", 400, "invalid_amount")]
+    [InlineData("{\"amount\":\"79228162514264337593543950335.01\"}", 404, "account_not_found")]
     public async Task DepositWithCombinedErrorsRespectsPrecedence(string body, int status, string code)
     {
         using var api = new LabApiScenario();
-        await LabApiScenario.Error(await api.Post($"/api/contas/{Guid.NewGuid():D}/depositos", body),
+        await LabApiScenario.Error(await api.Post($"/api/accounts/{Guid.NewGuid():D}/deposits", body),
             (HttpStatusCode)status, code);
     }
 
@@ -124,9 +124,9 @@ public class InputContractTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        using var content = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("{\"valor\":\"10\"}"));
-        await LabApiScenario.Error(await api.Client.PostAsync($"/api/contas/{id}/depositos", content),
-            HttpStatusCode.UnsupportedMediaType, "tipo_conteudo_invalido");
+        using var content = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("{\"amount\":\"10\"}"));
+        await LabApiScenario.Error(await api.Client.PostAsync($"/api/accounts/{id}/deposits", content),
+            HttpStatusCode.UnsupportedMediaType, "invalid_content_type");
         await api.Find(id, "0.00");
     }
 
@@ -139,19 +139,19 @@ public class InputContractTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Error(await api.Post($"/api/contas/{id}/saques", body),
+        await LabApiScenario.Error(await api.Post($"/api/accounts/{id}/withdrawals", body),
             HttpStatusCode.BadRequest, code);
         await api.Find(id, "0.00");
     }
 
     [Theory]
-    [InlineData("depositos")]
-    [InlineData("saques")]
+    [InlineData("deposits")]
+    [InlineData("withdrawals")]
     public async Task MovementWithAnInvalidIdReturns400(string operation)
     {
         using var api = new LabApiScenario();
-        await LabApiScenario.Error(await api.Post($"/api/contas/abc/{operation}", "{\"valor\":\"10\"}"),
-            HttpStatusCode.BadRequest, "identificador_invalido");
+        await LabApiScenario.Error(await api.Post($"/api/accounts/abc/{operation}", "{\"amount\":\"10\"}"),
+            HttpStatusCode.BadRequest, "invalid_id");
     }
 
     [Theory]
@@ -161,8 +161,8 @@ public class InputContractTests
     {
         using var api = new LabApiScenario();
         var id = await api.Create();
-        await LabApiScenario.Error(await api.Post($"/api/contas/{id}/saques", "{\"valor\":\"10\"}", mediaType),
-            HttpStatusCode.UnsupportedMediaType, "tipo_conteudo_invalido");
+        await LabApiScenario.Error(await api.Post($"/api/accounts/{id}/withdrawals", "{\"amount\":\"10\"}", mediaType),
+            HttpStatusCode.UnsupportedMediaType, "invalid_content_type");
         await api.Find(id, "0.00");
     }
 }

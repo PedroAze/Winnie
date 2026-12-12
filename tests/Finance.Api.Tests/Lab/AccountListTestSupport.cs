@@ -7,7 +7,7 @@ internal static class AccountListTestSupport
 {
     public static async Task<JsonElement> Read(LabApiScenario api, string query = "")
     {
-        var r=await api.Client.GetAsync("/api/contas"+query);
+        var r=await api.Client.GetAsync("/api/accounts"+query);
         Assert.Equal(HttpStatusCode.OK,r.StatusCode);
         Assert.True(r.Headers.CacheControl?.NoStore);
         using var doc=JsonDocument.Parse(await r.Content.ReadAsStringAsync());

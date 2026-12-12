@@ -15,11 +15,11 @@ options = args.parse_args()
 account = "98c081ed-1f25-43dc-ae81-928b2c07b1ee"
 other = "34db3d52-81ce-49d6-a2e0-172b145904bc"
 def statement(partial=False, count=2, next_page=None):
-    return {"contaId": account, "moeda":"BRL", "inicioAcompanhamento":"2026-10-02T12:00:00.0000000+00:00",
-        "historicoParcial":partial, "saldoReferencia":"60.00" if partial else "0.00",
-        "posicaoId":account, "saldoPosicao":"60.00", "proximaPagina":next_page,
-        "movimentos":[{"id":str(i), "tipo":"saque" if i==0 else "deposito", "valor":"40.00" if i==0 else "100.00",
-        "ocorridaEm":"2026-10-02T12:00:00.0000000+00:00", "saldoResultante":"60.00" if i==0 else "100.00"} for i in range(count)]}
+    return {"accountId": account, "currency":"BRL", "trackingStartedAt":"2026-10-02T12:00:00.0000000+00:00",
+        "partialHistory":partial, "referenceBalance":"60.00" if partial else "0.00",
+        "positionId":account, "positionBalance":"60.00", "nextPage":next_page,
+        "movements":[{"id":str(i), "type":"withdrawal" if i==0 else "deposit", "amount":"40.00" if i==0 else "100.00",
+        "occurredAt":"2026-10-02T12:00:00.0000000+00:00", "resultingBalance":"60.00" if i==0 else "100.00"} for i in range(count)]}
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge", headless=True)
     page = browser.new_page()
@@ -51,12 +51,12 @@ with sync_playwright() as p:
         def handler(route):
             path=urlparse(route.request.url).path
             if path.startswith("/api/"):
-                if path == "/api/contas" and route.request.method == "GET":
-                    route.fulfill(status=200,content_type="application/json",body='{"busca":"","pagina":1,"contas":[],"proximaPagina":null,"verificacao":null}')
-                elif route.request.method == "GET" and not path.endswith("/extrato"):
-                    route.fulfill(status=200,content_type="application/json",body=json.dumps({"id":account,"titular":"Ana","saldo":"60.00","moeda":"BRL"}))
+                if path == "/api/accounts" and route.request.method == "GET":
+                    route.fulfill(status=200,content_type="application/json",body='{"search":"","page":1,"accounts":[],"nextPage":null,"verification":null}')
+                elif route.request.method == "GET" and not path.endswith("/statement"):
+                    route.fulfill(status=200,content_type="application/json",body=json.dumps({"id":account,"holder":"Ana","balance":"60.00","currency":"BRL"}))
                 elif route.request.method == "POST":
-                    route.fulfill(status=200,content_type="application/json",body=json.dumps({"id":account,"titular":"Ana","saldo":"60.00","moeda":"BRL"}))
+                    route.fulfill(status=200,content_type="application/json",body=json.dumps({"id":account,"holder":"Ana","balance":"60.00","currency":"BRL"}))
                 elif mode["value"]=="delay":
                     pending.append(route)
                 elif mode["value"]=="error":
@@ -64,7 +64,7 @@ with sync_playwright() as p:
                 else:
                     m=mode["value"]
                     data=statement(m=="partial",0 if m=="empty" else 20 if m=="pages" and "?" not in route.request.url else 5 if m=="pages" else 2,
-                        "/api/contas/"+account+"/extrato?posicao="+account+"&antes="+account if m=="pages" and "?" not in route.request.url else None)
+                        "/api/accounts/"+account+"/statement?position="+account+"&before="+account if m=="pages" and "?" not in route.request.url else None)
                     route.fulfill(status=200,content_type="application/json",body=json.dumps(data))
             else:
                 name="index.html" if path=="/" else path.lstrip("/")

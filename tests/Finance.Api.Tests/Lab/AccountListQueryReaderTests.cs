@@ -13,15 +13,15 @@ public class AccountListQueryReaderTests
     public void DefaultsLeadingZerosAndLimits()
     {
         Assert.Equal(new AccountQuery(),Read());
-        Assert.Equal(1,Read(("pagina","0001")).Page);
-        Assert.Equal(AccountQuery.MaxPage,Read(("pagina","107374183")).Page);
-        Assert.Equal(new string('a',4000),Read(("busca"," "+new string('a',4000)+" ")).Search);
-        Assert.Throws<InvalidRequestException>(()=>Read(("busca",new string('a',4001))));
-        Assert.Throws<InvalidRequestException>(()=>Read(("busca",new string('a',3999)+"😀")));
-        Assert.Throws<InvalidRequestException>(()=>Read(("busca","a\0b")));
-        Assert.Throws<InvalidRequestException>(()=>Read(("verificarId",Guid.NewGuid().ToString("N"))));
+        Assert.Equal(1,Read(("page","0001")).Page);
+        Assert.Equal(AccountQuery.MaxPage,Read(("page","107374183")).Page);
+        Assert.Equal(new string('a',4000),Read(("search"," "+new string('a',4000)+" ")).Search);
+        Assert.Throws<InvalidRequestException>(()=>Read(("search",new string('a',4001))));
+        Assert.Throws<InvalidRequestException>(()=>Read(("search",new string('a',3999)+"😀")));
+        Assert.Throws<InvalidRequestException>(()=>Read(("search","a\0b")));
+        Assert.Throws<InvalidRequestException>(()=>Read(("verifyId",Guid.NewGuid().ToString("N"))));
         Assert.Throws<InvalidRequestException>(()=>AccountListQueryReader.Read(new QueryCollection(
-            new Dictionary<string,StringValues>{{"verificarId",new StringValues([Guid.NewGuid().ToString(),Guid.NewGuid().ToString()])}})));
+            new Dictionary<string,StringValues>{{"verifyId",new StringValues([Guid.NewGuid().ToString(),Guid.NewGuid().ToString()])}})));
     }
     [Fact]
     public void DoesNotProduceAContinuationOutOfRange()
