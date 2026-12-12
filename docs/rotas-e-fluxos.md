@@ -49,9 +49,9 @@ Nos resumos, sem `moeda` a API escolhe BRL (ou a primeira disponível); uma moed
 | Método e sufixo | Entrada | Ação e resultado |
 | --- | --- | --- |
 | POST `/historico/conciliacao` | Pessoa autenticada | Refaz a conciliação sobre todas as transações, inclusive as já pareadas (também roda após cada sincronização); retorna `pares` (novos) e `desfeitos` |
-| DELETE `/transacoes/{transacaoId}/contrapartida` | Guid de uma das pontas | Desfaz o par de vez: as duas voltam aos totais e não são pareadas de novo. `204`, ou `404` se não houver par |
+| DELETE `/transacoes/{transacaoId}/movimentacao-interna` | Guid da transação | Desfaz de vez: o par (as duas pontas) ou a marcação de investimento volta aos totais e não é refeita. `204`, ou `404` se não for movimentação interna |
 
-Uma movimentação interna é dinheiro que saiu de uma conta da pessoa e entrou em outra dela: transferência entre contas (`BANK` → `BANK`) ou pagamento de fatura (`BANK` → `CREDIT`). O par exige mesmo valor, mesma moeda, sentidos opostos e até 3 dias de diferença; empate entre candidatos deixa sem par. Regras, evidência dos dados e limitações em [specs/019](../specs/019-conciliacao-movimentacoes-internas/spec.md).
+Uma movimentação interna é dinheiro que saiu de uma conta da pessoa e entrou em outra dela: transferência entre contas (`BANK` → `BANK`) ou pagamento de fatura (`BANK` → `CREDIT`). O par exige mesmo valor, mesma moeda, sentidos opostos e até 3 dias de diferença; empate entre candidatos deixa sem par. Aplicação e resgate de investimento (caixinha, RDB, CDB, poupança...) numa conta bancária também são movimentação interna, reconhecidas pela descrição, sem par. O histórico informa `tipoMovimentacaoInterna`: `entre_contas`, `investimento` ou `null`. Regras, evidência dos dados e limitações em [specs/019](../specs/019-conciliacao-movimentacoes-internas/spec.md).
 
 ### Categorias e regras — [PluggyEndpoints.Categorias.cs](../src/Finance.Api/Assistente/PluggyEndpoints.Categorias.cs)
 
