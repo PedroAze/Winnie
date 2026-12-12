@@ -16,18 +16,22 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
     /// Refaz a conciliação sobre todas as transações da pessoa, inclusive as já pareadas.
     /// Assim o resultado depende só do conjunto de transações, e não da ordem em que as contas
     /// foram sincronizadas: um par antigo que passa a empatar com uma transação nova é separado.
-    /// Pares recusados pela pessoa e transações descartadas ficam de fora.
+    /// Pares recusados pela pessoa e transações descartadas ficam de fora. Antes do pareamento,
+    /// aplicações e resgates de investimento são marcados e saem da disputa por pares.
     /// </summary>
     public async Task<ResultadoConciliacao> ConciliarAsync(CancellationToken ct)
     {
-        var candidatos = await (
+        var investimentos = await MarcarInvestimentosAsync(ct);
+        var candidatos = (await (
             from transacao in db.TransacoesOpenFinance
             join conta in db.ContasOpenFinance on transacao.ContaId equals conta.Id
             where transacao.PessoaId == pessoa.Id && conta.PessoaId == pessoa.Id
                 && !transacao.ContrapartidaRecusada && transacao.Revisao != "descartada"
             select new CandidatoConciliacao(
                 transacao.Id, transacao.ContaId, conta.Tipo, transacao.Data, transacao.ValorEfetivo, transacao.Moeda))
-            .ToListAsync(ct);
+            .ToListAsync(ct))
+            .Where(x => !investimentos.Contains(x.Id))
+            .ToList();
 
         var esperados = ConciliadorMovimentacoesInternas.Encontrar(candidatos).ToHashSet();
         var pareadas = await db.TransacoesOpenFinance
@@ -40,7 +44,6 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
 
         var desfazer = atuais.Except(esperados).ToList();
         var formar = esperados.Except(atuais).ToList();
-        if (desfazer.Count == 0 && formar.Count == 0) return new(0, 0);
 
         // Separa antes de formar: uma transação pode trocar de par na mesma rodada.
         foreach (var par in desfazer)
@@ -58,18 +61,51 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
     }
 
     /// <summary>
-    /// Desfaz o par da transação, de forma permanente. Falso quando ela não existe
-    /// para a pessoa atual ou não está pareada.
+    /// Marca aplicações e resgates nas contas bancárias (no cartão, as mesmas palavras não
+    /// significam investimento). Devolve os ids que ficaram marcados; grava junto com os pares.
+    /// </summary>
+    private async Task<HashSet<Guid>> MarcarInvestimentosAsync(CancellationToken ct)
+    {
+        var contasBancarias = (await db.ContasOpenFinance
+            .Where(x => x.PessoaId == pessoa.Id && x.Tipo == "BANK")
+            .Select(x => x.Id)
+            .ToListAsync(ct)).ToHashSet();
+        var transacoes = await db.TransacoesOpenFinance
+            .Where(x => x.PessoaId == pessoa.Id && (contasBancarias.Contains(x.ContaId) || x.Investimento))
+            .ToListAsync(ct);
+
+        var marcadas = new HashSet<Guid>();
+        foreach (var transacao in transacoes)
+        {
+            var naConta = contasBancarias.Contains(transacao.ContaId);
+            transacao.DefinirInvestimento(naConta && MovimentacaoInvestimento.Reconhece(transacao.Descricao));
+            if (transacao.Investimento) marcadas.Add(transacao.Id);
+        }
+        return marcadas;
+    }
+
+    /// <summary>
+    /// A pessoa diz que a movimentação não é interna: desfaz o par (as duas pontas) ou tira a
+    /// marcação de investimento, de forma permanente. Falso quando a transação não existe para
+    /// a pessoa atual ou não é uma movimentação interna.
     /// </summary>
     public async Task<bool> DesfazerAsync(Guid transacaoId, CancellationToken ct)
     {
         var transacao = await db.TransacoesOpenFinance
             .SingleOrDefaultAsync(x => x.Id == transacaoId && x.PessoaId == pessoa.Id, ct);
-        if (transacao?.ContrapartidaId is not { } contrapartidaId) return false;
+        if (transacao is null) return false;
 
-        var contrapartida = await db.TransacoesOpenFinance
-            .SingleAsync(x => x.Id == contrapartidaId && x.PessoaId == pessoa.Id, ct);
-        TransacaoOpenFinance.Desfazer(transacao, contrapartida);
+        if (transacao.ContrapartidaId is { } contrapartidaId)
+        {
+            var contrapartida = await db.TransacoesOpenFinance
+                .SingleAsync(x => x.Id == contrapartidaId && x.PessoaId == pessoa.Id, ct);
+            TransacaoOpenFinance.Desfazer(transacao, contrapartida);
+        }
+        else if (transacao.Investimento)
+            transacao.RecusarInvestimento();
+        else
+            return false;
+
         await db.SaveChangesAsync(ct);
         return true;
     }

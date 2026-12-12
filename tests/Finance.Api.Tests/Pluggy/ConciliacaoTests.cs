@@ -37,6 +37,15 @@ public sealed class ConciliacaoTests
         ["acc-x"] = [("x1", 15, "TRANSF ENVIADA", -400m, "DEBIT"), ("x2", 20, "PAGAMENTO FATURA", -700m, "DEBIT")],
         ["acc-y"] = [("y1", 15, "TRANSF RECEBIDA", 400m, "CREDIT"), ("y2", 22, "TRANSF RECEBIDA", 700m, "CREDIT")],
         ["acc-z"] = [("z1", 15, "PAGAMENTO RECEBIDO", -400m, "CREDIT"), ("z2", 20, "PAGAMENTO RECEBIDO", -700m, "CREDIT")],
+        // Investimento: aplicação e resgate na conta saem dos totais; "APLICATIVO" e "RESGATE"
+        // no cartão (compra) continuam sendo gasto.
+        ["acc-inv"] =
+        [
+            ("i1", 5, "APLIC RDB", -500m, "DEBIT"),
+            ("i2", 8, "RESGATE RDB", 300m, "CREDIT"),
+            ("i3", 9, "PAGAMENTO APLICATIVO", -40m, "DEBIT"),
+        ],
+        ["acc-cartao-inv"] = [("k1", 6, "RESGATE PONTOS LOJA", 60m, "DEBIT")],
         ["acc-cartao"] =
         [
             ("c1", 3, "CINEMA CENTRO", 100m, "DEBIT"),
@@ -94,7 +103,7 @@ public sealed class ConciliacaoTests
             transferencia = await db.TransacoesOpenFinance.IgnoreQueryFilters()
                 .Where(x => x.TransactionId == "a2").Select(x => x.Id).SingleAsync();
 
-        var desfazer = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/contrapartida");
+        var desfazer = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/movimentacao-interna");
         Assert.Equal(HttpStatusCode.NoContent, desfazer.StatusCode);
         Assert.Equal(1550m, await TotalCategoriasAsync(ana, "todas"));
 
@@ -104,8 +113,49 @@ public sealed class ConciliacaoTests
         await SincronizarAsync(ana, contas["acc-b"]);
         Assert.Equal(1550m, await TotalCategoriasAsync(ana, "todas"));
 
-        var deNovo = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/contrapartida");
+        var deNovo = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/movimentacao-interna");
         Assert.Equal(HttpStatusCode.NotFound, deNovo.StatusCode);
+    }
+
+    [Fact]
+    public async Task InvestimentoFicaForaDosTotaisAteAPessoaRecusar()
+    {
+        using var banco = new AssistenteFixture();
+        var fake = new PluggyFake { Transactions = Extrato };
+        using var api = Api(banco, fake);
+        using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var conta = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-inv", "BANK");
+        var cartao = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-cartao-inv", "CREDIT");
+        await SincronizarAsync(ana, conta);
+        await SincronizarAsync(ana, cartao);
+
+        // Só o aplicativo (40) e a compra no cartão (60) são gasto.
+        Assert.Equal(100m, await TotalCategoriasAsync(ana, "todas"));
+        var mensal = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/resumo-mensal?fonte=contas&meses=2");
+        var setembro = mensal.GetProperty("resumo").EnumerateArray().Single(x => x.GetProperty("mes").GetString() == "2026-09");
+        Assert.Equal(0m, setembro.GetProperty("entradas").GetDecimal());
+        Assert.Equal(40m, setembro.GetProperty("saidas").GetDecimal());
+
+        var historico = await ana.GetFromJsonAsync<JsonElement>($"{Rota}/historico/transacoes?{Setembro}");
+        var tipos = historico.GetProperty("transacoes").EnumerateArray().ToDictionary(
+            x => x.GetProperty("descricao").GetString()!, x => x.GetProperty("tipoMovimentacaoInterna").GetString());
+        Assert.Equal("investimento", tipos["APLIC RDB"]);
+        Assert.Equal("investimento", tipos["RESGATE RDB"]);
+        Assert.Null(tipos["PAGAMENTO APLICATIVO"]);
+        Assert.Null(tipos["RESGATE PONTOS LOJA"]);
+
+        Guid aplicacao;
+        await using (var db = banco.Context())
+            aplicacao = await db.TransacoesOpenFinance.IgnoreQueryFilters()
+                .Where(x => x.TransactionId == "i1").Select(x => x.Id).SingleAsync();
+        var recusar = await ana.DeleteAsync($"{Rota}/transacoes/{aplicacao}/movimentacao-interna");
+        Assert.Equal(HttpStatusCode.NoContent, recusar.StatusCode);
+        Assert.Equal(600m, await TotalCategoriasAsync(ana, "todas"));
+
+        await SincronizarAsync(ana, conta); // a recusa vale para as próximas rodadas
+        Assert.Equal(600m, await TotalCategoriasAsync(ana, "todas"));
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await ana.DeleteAsync($"{Rota}/transacoes/{aplicacao}/movimentacao-interna")).StatusCode);
     }
 
     [Theory]
@@ -177,7 +227,7 @@ public sealed class ConciliacaoTests
         await using var db = banco.Context();
         Assert.False(await db.TransacoesOpenFinance.IgnoreQueryFilters().AnyAsync(x => x.ContrapartidaId != null));
         var daAna = await db.TransacoesOpenFinance.IgnoreQueryFilters().Where(x => x.TransactionId == "a2").Select(x => x.Id).SingleAsync();
-        Assert.Equal(HttpStatusCode.NotFound, (await bia.DeleteAsync($"{Rota}/transacoes/{daAna}/contrapartida")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.DeleteAsync($"{Rota}/transacoes/{daAna}/movimentacao-interna")).StatusCode);
     }
 
     [Fact]

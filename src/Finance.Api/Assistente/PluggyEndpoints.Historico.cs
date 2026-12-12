@@ -111,7 +111,8 @@ public static partial class PluggyEndpoints
                 id = x.transacao.Id, data = x.transacao.Data, descricao = x.transacao.Descricao,
                 descricaoPessoal = x.transacao.DescricaoPessoal, valor = x.transacao.Valor,
                 valorEfetivo = x.transacao.ValorEfetivo, moeda = x.transacao.Moeda,
-                movimentacaoInterna = x.transacao.ContrapartidaId != null,
+                movimentacaoInterna = x.transacao.ContrapartidaId != null || x.transacao.Investimento,
+                investimento = x.transacao.Investimento,
                 estado = x.transacao.Estado, tipo = x.transacao.Tipo, categoria = x.transacao.CategoriaPessoal,
                 revisao = x.transacao.Revisao, requerConciliacao = x.transacao.RequerConciliacao,
                 contaId = x.conta.Id, contaNome = x.conta.Nome, contaTipo = x.conta.Tipo, contaNumero = x.conta.Numero,
@@ -136,6 +137,7 @@ public static partial class PluggyEndpoints
                 x.id, x.data, x.descricao, x.descricaoPessoal, x.valor, x.valorEfetivo, x.moeda,
                 sentido = x.valorEfetivo > 0m ? "entrada" : x.valorEfetivo < 0m ? "saida" : "neutro",
                 x.estado, x.tipo, x.categoria, x.revisao, x.requerConciliacao, x.movimentacaoInterna,
+                tipoMovimentacaoInterna = x.investimento ? "investimento" : x.movimentacaoInterna ? "entre_contas" : null,
                 conta = new { id = x.contaId, nome = x.contaNome ?? "Conta", tipo = x.contaTipo, numeroMascarado = MascararNumero(x.contaNumero) },
                 instituicao = new { id = x.instituicaoId, nome = x.instituicaoNome ?? "Instituição conectada" }
             })
@@ -144,7 +146,7 @@ public static partial class PluggyEndpoints
 
     /// <summary>
     /// Soma as saídas do período por categoria. Ignora entradas, descartadas e
-    /// movimentações internas (transferência entre contas próprias, pagamento de fatura).
+    /// movimentações internas (transferência entre contas próprias, pagamento de fatura, investimento).
     /// </summary>
     private static async Task<IResult> ResumirPorCategoriaAsync(
         DateOnly? dataInicial, DateOnly? dataFinal, Guid? contaId, string? fonte, string? moeda,
@@ -162,7 +164,7 @@ public static partial class PluggyEndpoints
                        join conta in db.ContasOpenFinance on transacao.ContaId equals conta.Id
                        where transacao.PessoaId == pessoa.Id && conta.PessoaId == pessoa.Id
                            && transacao.ValorEfetivo < 0m && transacao.Revisao != "descartada"
-                           && transacao.ContrapartidaId == null
+                           && transacao.ContrapartidaId == null && !transacao.Investimento
                            && (transacao.Tipo == null || transacao.Tipo.ToUpper() != "TRANSFER")
                            && transacao.Data >= inicioUtc && transacao.Data < fimExclusivo
                        select new { transacao, conta };
@@ -237,7 +239,7 @@ public static partial class PluggyEndpoints
             .AddMonths(1 - quantidadeMeses);
         var dados = await transacoes
             .Where(x => x.Moeda == moedaEscolhida && x.Data >= primeiroMes
-                && x.Revisao != "descartada" && x.ContrapartidaId == null
+                && x.Revisao != "descartada" && x.ContrapartidaId == null && !x.Investimento
                 && (x.Tipo == null || x.Tipo.ToUpper() != "TRANSFER"))
             .GroupBy(x => new { x.Data.Year, x.Data.Month })
             .Select(x => new
