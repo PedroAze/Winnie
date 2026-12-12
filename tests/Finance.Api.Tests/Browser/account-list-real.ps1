@@ -6,13 +6,15 @@ $apiProcess = $null
 $databaseCreated = $false
 $previousConnection = $env:ConnectionStrings__Finance
 $previousEnvironment = $env:ASPNETCORE_ENVIRONMENT
+$previousMode = $env:ModoAplicacao
 try {
     & sqlcmd -S '.\SQLEXPRESS' -E -C -b -Q "CREATE DATABASE [$ownedDatabase]"
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar base de teste' }
     $databaseCreated = $true
     $env:ConnectionStrings__Finance = "Server=.\SQLEXPRESS;Database=$ownedDatabase;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
-    & dotnet ef database update --project src/Finance.Infrastructure --startup-project src/Finance.Api --configuration Release --no-build
+    $env:ModoAplicacao = 'Laboratorio'
+    & dotnet ef database update --project src/Finance.Infrastructure --startup-project src/Finance.Api --context FinanceDbContext --configuration Release --no-build
     if ($LASTEXITCODE -ne 0) { throw 'Falha na migration de teste' }
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
     $listener.Start()
@@ -43,4 +45,5 @@ try {
     }
     $env:ConnectionStrings__Finance = $previousConnection
     $env:ASPNETCORE_ENVIRONMENT = $previousEnvironment
+    $env:ModoAplicacao = $previousMode
 }

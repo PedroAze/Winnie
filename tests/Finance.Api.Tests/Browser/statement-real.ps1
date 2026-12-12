@@ -10,7 +10,8 @@ try {
     $databaseCreated = $true
     $env:ConnectionStrings__Finance = "Server=.\SQLEXPRESS;Database=$ownedDatabase;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
-    & dotnet ef database update --project src/Finance.Infrastructure --startup-project src/Finance.Api --configuration Release --no-build
+    $env:ModoAplicacao = 'Laboratorio'
+    & dotnet ef database update --project src/Finance.Infrastructure --startup-project src/Finance.Api --context FinanceDbContext --configuration Release --no-build
     if ($LASTEXITCODE -ne 0) { throw 'Falha na migration de teste' }
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
     $listener.Start()
@@ -40,4 +41,5 @@ try {
         & sqlcmd -S '.\SQLEXPRESS' -E -C -b -Q "ALTER DATABASE [$ownedDatabase] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$ownedDatabase]"
     }
     Remove-Item Env:ConnectionStrings__Finance -ErrorAction SilentlyContinue
+    Remove-Item Env:ModoAplicacao -ErrorAction SilentlyContinue
 }
