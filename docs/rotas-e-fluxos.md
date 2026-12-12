@@ -67,9 +67,9 @@ Uma categoria escolhida pela pessoa nunca é sobrescrita por sugestão automáti
 
 ### Isolamento entre pessoas
 
-O isolamento tem duas camadas. Primeiro, o [AssistenteDbContext](../src/Finance.Infrastructure/Assistente/AssistenteDbContext.cs) tem filtro global (`HasQueryFilter`) por pessoa em todas as entidades pessoais: mesmo uma consulta sem `PessoaId` no `Where` só enxerga dados de quem está logado.
+O isolamento tem duas camadas. Primeiro, o [AssistantDbContext](../src/Finance.Infrastructure/Assistant/AssistantDbContext.cs) tem filtro global (`HasQueryFilter`) por pessoa em todas as entidades pessoais: mesmo uma consulta sem `PessoaId` no `Where` só enxerga dados de quem está logado.
 
-Segundo, o filtro [PropriedadeOpenFinanceFilter](../src/Finance.Api/Assistente/PropriedadeOpenFinanceFilter.cs) verifica as rotas com IDs. Ele encontra a conexão pela cadeia de relacionamentos locais, busca o item externo e aplica [PropriedadeOpenFinance](../src/Finance.Infrastructure/Assistente/PropriedadeOpenFinance.cs). Um ID alheio não é suficiente para ler seus dados.
+Segundo, o filtro [PropriedadeOpenFinanceFilter](../src/Finance.Api/Assistente/PropriedadeOpenFinanceFilter.cs) verifica as rotas com IDs. Ele encontra a conexão pela cadeia de relacionamentos locais, busca o item externo e aplica [OpenFinanceOwnership](../src/Finance.Infrastructure/Assistant/OpenFinanceOwnership.cs). Um ID alheio não é suficiente para ler seus dados.
 
 Vínculo não comprovado resulta em `403`; recurso fora do escopo local resulta em `404`; indisponibilidade na verificação resulta em `503`. Nenhum desses casos deve cadastrar a conexão nem gravar parte da importação de transações daquela conta.
 
@@ -80,9 +80,9 @@ sequenceDiagram
     participant Tela as DashboardActivity
     participant Sync as DashboardSyncService
     participant API as PluggyEndpoints
-    participant Regra as PropriedadeOpenFinance
+    participant Regra as OpenFinanceOwnership
     participant Pluggy as PluggyClient
-    participant SQL as AssistenteDbContext (PostgreSQL)
+    participant SQL as AssistantDbContext (PostgreSQL)
     Tela->>Sync: SynchronizeAsync()
     Sync->>API: GET conexoes-salvas
     API->>SQL: Consultar conexões da pessoa

@@ -57,7 +57,7 @@ Decidido em 12/12/2026: o código do Winnie passa para inglês e Clean Code ante
 
 1. ~~Piloto: conciliação no Domain~~
 2. ~~Domain inteiro, com a migration que renomeia tabelas e colunas~~
-3. **Infrastructure**: `ConciliacaoService`, `PluggyClient`, DbContext
+3. ~~Infrastructure do assistente: `ReconciliationService`, `ReviewService`, `AssistantDbContext`, Pluggy~~ (o laboratório em SQL Server fica num PR próprio)
 4. **Api e Android juntos**: rotas e JSON mudam ao mesmo tempo nos dois lados
 5. **Testes de API** e README em inglês
 
@@ -65,10 +65,13 @@ Nenhuma feature nova até o fim. Cada PR passa no CI e é revisado antes do pró
 
 ## Estado durante a transição
 
-Depois do PR 2, o Domain e o banco estão em inglês (tabelas `OpenFinanceTransactions`, `People`, `CapturedNotifications` etc., migration `TraduzirEsquemaParaIngles`). O que continua em português até o PR 4:
+Depois do PR 3, o Domain, o banco e a Infrastructure do assistente estão em inglês (tabelas `OpenFinanceTransactions`, `People`, `CapturedNotifications` etc., migration `TraduzirEsquemaParaIngles`). O que continua em português até o PR 4:
 
 - **Valores gravados** (`pendente`, `confirmada`, `requer_conciliacao`, `saida`, as categorias...). Eles aparecem no JSON e no Android, então mudam junto com o contrato. No Domain eles já têm nome em inglês (`ReviewStates.Pending`, `CapturedNotification.States.Confirmed`).
 - **Nomes do JSON e das rotas**. Renomear uma propriedade C# mudava o JSON sem ninguém perceber quando ela era usada num objeto anônimo (`new { perfil.DisplayName }` virava `displayName`). Nesses casos o nome do JSON ficou explícito (`nomeExibicao = perfil.DisplayName`).
-- **Infrastructure e Api** (`ConciliacaoService`, `AssistenteDbContext`, endpoints): PRs 3 e 4.
+- **Tipos que são contrato com o app**: `EnvelopeObservacao` (corpo da importação), `MovimentoDto` e `PendenciaDto` (respostas da revisão) ficaram com as propriedades em português. Atenção no PR 4: o HMAC da importação é calculado sobre o `EnvelopeObservacao` serializado com os nomes C#, então renomear as propriedades muda o HMAC de envelopes já gravados (uma reentrega antiga passaria a dar 409). O PR 4 precisa trocar isso por uma forma canônica explícita.
+- **Chaves de configuração** (`Assistente:*`, `Pluggy:ProprietariosLegados`): continuam como estão para não quebrar os segredos já configurados. `PluggyOptions.LegacyItemOwners` lê a chave antiga com `[ConfigurationKeyName]`.
+- **Propósito do DataProtection** (`"Finance.Observacao.v1"`): nunca muda, porque faz parte da derivação da chave. Trocar deixaria ilegíveis os textos já protegidos.
+- **Api** (endpoints, `ProblemasAssistente`, filtros): PR 4.
 
 O teste `EsquemaMigradoTests` compara um banco migrado com um criado direto do modelo (colunas, restrições e índices), para provar que as migrations escritas à mão chegam no mesmo esquema.

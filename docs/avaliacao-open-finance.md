@@ -59,7 +59,7 @@ assumir contratação empresarial para avaliar a modalidade pessoal anunciada.
 
 ## Impacto concreto na arquitetura — análise do repositório
 
-Inspeção de [MovimentacaoPessoal.cs](../src/Finance.Domain/Assistente/MovimentacaoPessoal.cs)
+Inspeção de [MovimentacaoPessoal.cs](../src/Finance.Domain/Assistant/PersonalTransaction.cs)
 e [ImportacaoService.cs](../src/Finance.Infrastructure/Assistente/ImportacaoService.cs):
 
 - `MovimentacaoPessoal` exige `ObservacaoId` não vazio. A procedência de data atual contempla
