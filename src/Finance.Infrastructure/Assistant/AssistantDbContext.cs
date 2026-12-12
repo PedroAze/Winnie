@@ -65,7 +65,7 @@ public sealed class AssistantDbContext(DbContextOptions<AssistantDbContext> opti
             {
                 t.HasCheckConstraint("CK_PersonalTransaction_Amount", "\"AmountWhole\" >= 0 AND \"AmountWhole\" <= 79228162514264337593543950335 AND \"AmountCents\" <= 99 AND (\"AmountWhole\" > 0 OR \"AmountCents\" > 0)");
                 t.HasCheckConstraint("CK_PersonalTransaction_Currency", "\"Currency\" = 'BRL'");
-                t.HasCheckConstraint("CK_PersonalTransaction_Type", "\"Type\" IN ('entrada', 'saida')");
+                t.HasCheckConstraint("CK_PersonalTransaction_Type", "\"Type\" IN ('inflow', 'outflow')");
             });
             e.HasKey(x => x.Id); e.HasIndex(x => x.NotificationId).IsUnique();
             e.HasOne<CapturedNotification>().WithOne().HasForeignKey<PersonalTransactionRecord>(x => new { x.NotificationId, x.PersonId })

@@ -9,17 +9,17 @@ public sealed class CapturedNotification
     /// <summary>Notification states. The values are stored and are part of the API contract.</summary>
     public static class States
     {
-        public const string Received = "recebida";
-        public const string Ignored = "ignorada";
-        public const string Pending = "pendente";
-        public const string Confirmed = "confirmada";
-        public const string Discarded = "descartada";
-        public const string Expired = "expirada";
-        public const string Deleted = "excluida";
+        public const string Received = "received";
+        public const string Ignored = "ignored";
+        public const string Pending = "pending";
+        public const string Confirmed = "confirmed";
+        public const string Discarded = "discarded";
+        public const string Expired = "expired";
+        public const string Deleted = "deleted";
     }
 
     public static readonly TimeSpan ReviewWindow = TimeSpan.FromDays(30);
-    private const string ExpiredReason = "prazo_expirado";
+    private const string ExpiredReason = "review_window_expired";
 
     public Guid Id { get; private set; }
     public Guid PersonId { get; private set; }

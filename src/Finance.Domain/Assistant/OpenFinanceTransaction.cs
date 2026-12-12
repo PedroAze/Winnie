@@ -3,10 +3,10 @@ namespace Finance.Domain.Assistant;
 /// <summary>Review states of a transaction. The values are stored and are part of the API contract.</summary>
 public static class ReviewStates
 {
-    public const string Pending = "pendente";
-    public const string Confirmed = "confirmada";
-    public const string Discarded = "descartada";
-    public const string NeedsReconciliation = "requer_conciliacao";
+    public const string Pending = "pending";
+    public const string Confirmed = "confirmed";
+    public const string Discarded = "discarded";
+    public const string NeedsReconciliation = "needs_reconciliation";
 
     public static bool IsValid(string review) => review is Pending or Confirmed or Discarded or NeedsReconciliation;
 }

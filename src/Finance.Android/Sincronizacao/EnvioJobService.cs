@@ -33,13 +33,13 @@ public sealed class EnvioJobService : JobService
         {
             if (!EstadoCaptura.PodeCapturar()) return true;
             var pessoa = EstadoCaptura.Pessoa;
-            var perfil = await AppServices.Api.Enviar(HttpMethod.Get, "perfil");
+            var perfil = await AppServices.Api.Enviar(HttpMethod.Get, "profile");
             if (perfil.Dados.GetProperty("id").GetString() != pessoa) { EstadoCaptura.Pausar(); return false; }
             using var fila = new FilaSqlite();
             for (int i = 0; i < 20 && EstadoCaptura.PodeCapturar() && EstadoCaptura.Pessoa == pessoa; i++)
             {
                 var item = fila.Proximo(pessoa); if (item is null) { EstadoCaptura.Erro = ""; Application.Context.GetSharedPreferences("envio", FileCreationMode.Private)!.Edit()!.PutInt("tentativa", 0)!.Commit(); return true; }
-                await AppServices.Api.Enviar(HttpMethod.Post, "observacoes", item.Value.Payload);
+                await AppServices.Api.Enviar(HttpMethod.Post, "notifications", item.Value.Payload);
                 fila.Reconhecer(pessoa, item.Value.Id);
             }
             Agendar(); return true;

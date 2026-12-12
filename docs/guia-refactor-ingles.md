@@ -60,22 +60,50 @@ Decidido em 12/12/2026: o código do Winnie passa para inglês e Clean Code ante
 3. ~~Infrastructure do assistente: `ReconciliationService`, `ReviewService`, `AssistantDbContext`, Pluggy~~ (o laboratório em SQL Server fica num PR próprio)
 4. Api e Android, dividido em três porque é o passo mais arriscado:
    - ~~4a. Código interno da Api em inglês, sem mudar o contrato. O teste `ContratoApiTests` grava em `ContratoApi.txt` os campos de todas as respostas, e esse arquivo não pode mudar.~~
-   - **4b. O contrato de uma vez**: rotas, JSON, parâmetros de query, valores gravados (com migration de dados), HMAC do envelope em forma canônica, cliente do Android e testes. `ContratoApi.txt` é regravado de propósito, e o diff dele é a revisão do contrato novo.
-   - **4c. Nomes internos do Android** (telas, captura, fila).
+   - ~~4b. O contrato de uma vez: rotas, JSON, parâmetros de query, valores gravados (com migration de dados), HMAC do envelope em forma canônica, cliente do Android e testes.~~
+   - **4c. Nomes internos do Android** (telas, captura, fila, extras de `Intent`).
 5. **Testes de API** e README em inglês
 
 Nenhuma feature nova até o fim. Cada PR passa no CI e é revisado antes do próximo.
 
-## Estado durante a transição
+## Contrato depois do 4b
 
-Depois do PR 3, o Domain, o banco e a Infrastructure do assistente estão em inglês (tabelas `OpenFinanceTransactions`, `People`, `CapturedNotifications` etc., migration `TraduzirEsquemaParaIngles`). O que continua em português até o PR 4:
+Rotas em `/api/assistant/...`, campos JSON e query string em camelCase inglês, códigos de erro em inglês na extensão `code` (`not_found`, `stale_version`...). O `title`/`detail` dos erros continua em português porque é mostrado à pessoa. O retrato `tests/Finance.Api.Tests/Assistente/ContratoApi.txt` lista todos os campos; a partir daqui ele volta a ser uma trava (não pode mudar sem querer).
 
-- **Valores gravados** (`pendente`, `confirmada`, `requer_conciliacao`, `saida`, as categorias...). Eles aparecem no JSON e no Android, então mudam junto com o contrato. No Domain eles já têm nome em inglês (`ReviewStates.Pending`, `CapturedNotification.States.Confirmed`).
-- **Nomes do JSON e das rotas**. Renomear uma propriedade C# mudava o JSON sem ninguém perceber quando ela era usada num objeto anônimo (`new { perfil.DisplayName }` virava `displayName`). Nesses casos o nome do JSON ficou explícito (`nomeExibicao = perfil.DisplayName`).
-- **Tipos que são contrato com o app**: `EnvelopeObservacao` (corpo da importação), `MovimentoDto` e `PendenciaDto` (respostas da revisão) ficaram com as propriedades em português. Atenção no PR 4: o HMAC da importação é calculado sobre o `EnvelopeObservacao` serializado com os nomes C#, então renomear as propriedades muda o HMAC de envelopes já gravados (uma reentrega antiga passaria a dar 409). O PR 4 precisa trocar isso por uma forma canônica explícita.
+**Valores gravados viraram códigos em inglês** e o app mostra rótulos em português (`RotulosAssistente`, em Mobile.Core). Por que códigos e não os rótulos que já existiam: as categorias do Open Finance eram gravadas como texto de tela ("Saúde"), então mudar a grafia na tela era mudar dado. Com código, a tela pode mudar à vontade.
+
+| O quê | Antes | Depois |
+|---|---|---|
+| Revisão (Open Finance) | `pendente`, `confirmada`, `descartada`, `requer_conciliacao` | `pending`, `confirmed`, `discarded`, `needs_reconciliation` |
+| Estado da notificação | `recebida`, `ignorada`, `pendente`, `confirmada`, `descartada`, `expirada`, `excluida` | `received`, `ignored`, `pending`, `confirmed`, `discarded`, `expired`, `deleted` |
+| Motivo | `formato_nao_homologado`, `atualizacao_possivelmente_relacionada`, `prazo_expirado` | `unsupported_format`, `possibly_related_update`, `review_window_expired` |
+| Tipo / sentido | `entrada`, `saida`, `neutro` | `inflow`, `outflow`, `neutral` |
+| Confirmação / procedência da data | `automatica`, `pessoa`, `notificacao`, `estimada_recebimento` | `automatic`, `person`, `notification`, `estimated_from_receipt` |
+| Categorias Open Finance | `Alimentação`, `Saúde`, `Salário`... (rótulo) | `food`, `health`, `salary`... |
+| Categorias pessoais | `alimentacao`, `remuneracao`, `nao_identificada`... | `food`, `income`, `unidentified`... |
+| Fonte dos resumos | `contas`, `cartoes`, `todas` | `accounts`, `cards`, `all` |
+| Movimentação interna | `entre_contas`, `investimento` | `between_accounts`, `investment` |
+| Estado padrão da conexão / tipo de conta | `autorizada`, `desconhecido` | `authorized`, `unknown` |
+
+A migration `TraduzirValoresGravadosParaIngles` é escrita à mão (o EF só enxerga a check constraint de `Type`). Categoria do Open Finance gravada sem acento ou em maiúsculas também vira código; categoria fora da lista fica como está. O `Down` volta ao rótulo com acento. Teste: `ValoresGravadosMigracaoTests`.
+
+**HMAC do envelope**: agora é calculado sobre os valores em ordem fixa, sem nomes de propriedade (`NotificationEnvelope.CanonicalForm`). Renomear uma propriedade não muda mais o HMAC. A troca mudou o HMAC uma vez, sem efeito: não havia notificações gravadas.
+
+**Fila do celular**: envelopes gravados antes do 4b têm os campos em português. A API os recusa (400), e no app um 4xx pausa a captura, então a fila renomeia os campos ao ler (`EnvelopeNotificacao.ComNomesAtuais`), sem mexer nos valores.
+
+**Specs antigas** (`specs/006` a `specs/019`) continuam com as rotas em português: são o registro do que foi decidido na época. O catálogo em `docs/catalogo` é gerado e será regravado.
+
+## O que continua em português de propósito
+
 - **Chaves de configuração** (`Assistente:*`, `Pluggy:ProprietariosLegados`): continuam como estão para não quebrar os segredos já configurados. `PluggyOptions.LegacyItemOwners` lê a chave antiga com `[ConfigurationKeyName]`.
 - **Propósito do DataProtection** (`"Finance.Observacao.v1"`): nunca muda, porque faz parte da derivação da chave. Trocar deixaria ilegíveis os textos já protegidos.
-- **Nomes que ligam a URL ao código**: no minimal API, o nome do parâmetro do handler é a chave da rota ou da query (`Guid transacaoId` lê `{transacaoId}`; `int? pagina` lê `?pagina=`), e as propriedades de `HistoricoTransacoesQuery` são as chaves da query. Por isso esses nomes continuam em português até o 4b.
 - **Identidade do DataProtection na Api**: `SetApplicationName("Finance.Assistente")` e a pasta padrão `FinanceAssistente` do keyring nunca mudam, pelo mesmo motivo do propósito `Finance.Observacao.v1`.
+- **Pacote do app Android** (`br.com.finance.assistente`): trocar faria o Android tratar como outro app, perdendo a fila e a sessão.
+
+## Armadilhas encontradas
+
+- **Objeto anônimo**: renomear uma propriedade C# muda o JSON sem ninguém perceber quando ela é usada num objeto anônimo (`new { perfil.DisplayName }`). Os nomes do contrato ficam sempre explícitos (`displayName = perfil.DisplayName`).
+- **Nomes que ligam a URL ao código**: no minimal API, o nome do parâmetro do handler é a chave da rota ou da query (`Guid transactionId` lê `{transactionId}`; `int? page` lê `?page=`), e as propriedades dos records `[AsParameters]` são as chaves da query. O `OpenFinanceOwnershipFilter` lê as mesmas chaves de rota por nome.
+- **Nome do campo no erro de validação**: o domínio lança a exceção com o nome da propriedade; como `TransactionInput` usa os mesmos nomes do domínio, a resposta converte para camelCase e aponta o campo que o app enviou.
 
 O teste `EsquemaMigradoTests` compara um banco migrado com um criado direto do modelo (colunas, restrições e índices), para provar que as migrations escritas à mão chegam no mesmo esquema.

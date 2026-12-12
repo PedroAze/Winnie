@@ -10,8 +10,8 @@ public sealed class PerfilActivity : TelaBase
         Secao("Identificação");
         var nome = Campo("Como voce quer ser chamado?");
         _ = CarregarPerfil(nome);
-        Botao("Consultar perfil", async () => { var r = await AppServices.Api.Enviar(HttpMethod.Get, "perfil"); nome.Text = r.Dados.GetProperty("nomeExibicao").GetString(); Status.Text = "Perfil carregado."; });
-        Botao("Salvar perfil", async () => { await AppServices.Api.Enviar(HttpMethod.Put, "perfil", new { nomeExibicao = nome.Text }); Status.Text = "Perfil salvo."; }, EstiloBotao.Principal);
+        Botao("Consultar perfil", async () => { var r = await AppServices.Api.Enviar(HttpMethod.Get, "profile"); nome.Text = r.Dados.GetProperty("displayName").GetString(); Status.Text = "Perfil carregado."; });
+        Botao("Salvar perfil", async () => { await AppServices.Api.Enviar(HttpMethod.Put, "profile", new { displayName = nome.Text }); Status.Text = "Perfil salvo."; }, EstiloBotao.Principal);
         Secao("Registros", "As transações entram diretamente pelas conexões Open Finance.");
         Botao("Revisar pendências", () => { Abrir<RevisaoActivity>(); Status.Text = ""; return Task.CompletedTask; });
         Botao("Gerenciar regras de categoria", () => { Abrir<RegrasCategoriaActivity>(); return Task.CompletedTask; });
@@ -36,8 +36,8 @@ public sealed class PerfilActivity : TelaBase
     {
         try
         {
-            var response = await AppServices.Api.Enviar(HttpMethod.Get, "perfil");
-            nome.Text = response.Dados.GetProperty("nomeExibicao").GetString();
+            var response = await AppServices.Api.Enviar(HttpMethod.Get, "profile");
+            nome.Text = response.Dados.GetProperty("displayName").GetString();
             Status.Text = "Perfil carregado.";
         }
         catch (Exception exception) when (exception is Finance.Mobile.Core.Api.FalhaApi

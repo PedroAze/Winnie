@@ -20,7 +20,7 @@ public static partial class OpenFinanceEndpoints
 
     public static void MapOpenFinance(this WebApplication app)
     {
-        var group = app.MapGroup("/api/assistente/open-finance")
+        var group = app.MapGroup("/api/assistant/open-finance")
             .RequireAuthorization()
             .AddEndpointFilter<OpenFinanceOwnershipFilter>();
 
@@ -32,13 +32,13 @@ public static partial class OpenFinanceEndpoints
     }
 
     private static IResult NotAuthenticated(HttpContext context)
-        => AssistantProblems.Error(context, 401, "nao_autenticado", "Entre novamente para continuar.");
+        => AssistantProblems.Error(context, 401, "not_authenticated", "Entre novamente para continuar.");
 
     private static IResult InvalidData(HttpContext context, string message)
-        => AssistantProblems.Error(context, 422, "dados_invalidos", message);
+        => AssistantProblems.Error(context, 422, "invalid_data", message);
 
     private static IResult NotFound(HttpContext context, string message)
-        => AssistantProblems.Error(context, 404, "nao_encontrado", message);
+        => AssistantProblems.Error(context, 404, "not_found", message);
 
     /// <summary>Logs the provider failure without personal data and returns 503 to the app.</summary>
     private static IResult PluggyUnavailable(
@@ -46,7 +46,7 @@ public static partial class OpenFinanceEndpoints
         string action, object? resource, string messageForPerson)
     {
         LogPluggyFailure(context, exception, action, resource);
-        return AssistantProblems.Error(context, 503, "pluggy_indisponivel", messageForPerson);
+        return AssistantProblems.Error(context, 503, "pluggy_unavailable", messageForPerson);
     }
 
     private static void LogPluggyFailure(
@@ -80,28 +80,32 @@ public static partial class OpenFinanceEndpoints
     }
 }
 
-// API contracts with the Android app: request bodies and the history query string (refactor PR 4b).
-public sealed record RegistrarConexaoRequest(string ItemId, string? Instituicao = null, string? Estado = null);
+// API contracts with the Android app. Property names are the JSON fields and query keys.
+public sealed record ConnectionRegistrationRequest(string ItemId, string? Institution = null, string? Status = null);
 
-public sealed record RevisarTransacaoRequest(
-    string Revisao,
-    string? Categoria = null,
-    string? DescricaoPessoal = null,
-    bool? RequerConciliacao = null);
+public sealed record TransactionReviewRequest(
+    string Review,
+    string? Category = null,
+    string? PersonalDescription = null,
+    bool? NeedsReconciliation = null);
 
-public sealed record HistoricoTransacoesQuery(
-    int Pagina = 1,
-    DateOnly? DataInicial = null,
-    DateOnly? DataFinal = null,
-    Guid? InstituicaoId = null,
-    Guid? ContaId = null,
-    string? Sentido = null,
-    string? Revisao = null,
-    string? Categoria = null,
-    string? Busca = null)
+public sealed record TransactionHistoryQuery(
+    int Page = 1,
+    DateOnly? StartDate = null,
+    DateOnly? EndDate = null,
+    Guid? InstitutionId = null,
+    Guid? AccountId = null,
+    string? Direction = null,
+    string? Review = null,
+    string? Category = null,
+    string? Search = null)
 {
+    public const string Inflow = "inflow";
+    public const string Outflow = "outflow";
+    public const string Neutral = "neutral";
+
     public static bool IsValidDirection(string? direction) => string.IsNullOrWhiteSpace(direction)
-        || direction is "entrada" or "saida";
+        || direction is Inflow or Outflow;
 
     public static bool IsValidReview(string? review) => string.IsNullOrWhiteSpace(review) || ReviewStates.IsValid(review);
 }

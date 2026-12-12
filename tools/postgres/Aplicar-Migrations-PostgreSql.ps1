@@ -23,4 +23,4 @@ foreach ($nome in 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD')
 
 $env:ConnectionStrings__Assistente = "Host=localhost;Port=5432;Database=$($valores['POSTGRES_DB']);Username=$($valores['POSTGRES_USER']);Password=$($valores['POSTGRES_PASSWORD']);Include Error Detail=false"
 
-dotnet ef database update --project src/Finance.Infrastructure/Finance.Infrastructure.csproj --startup-project src/Finance.Api/Finance.Api.csproj --context AssistenteDbContext
+dotnet ef database update --project src/Finance.Infrastructure/Finance.Infrastructure.csproj --startup-project src/Finance.Api/Finance.Api.csproj --context AssistantDbContext

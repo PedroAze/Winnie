@@ -11,7 +11,7 @@ namespace Finance.Api.Assistant;
 
 public static class IdentityEndpoints
 {
-    private const string IdentityRateLimitPolicy = "identidade";
+    private const string IdentityRateLimitPolicy = "identity";
 
     public static void AddAssistantIdentity(WebApplicationBuilder builder, AssistantDatabase database)
     {
@@ -47,14 +47,14 @@ public static class IdentityEndpoints
             options.OnRejected = async (context, cancellation) =>
             {
                 context.HttpContext.Response.Headers.RetryAfter = "60";
-                await AssistantProblems.Error(context.HttpContext, 429, "limite_solicitacoes", "Aguarde antes de tentar novamente.").ExecuteAsync(context.HttpContext);
+                await AssistantProblems.Error(context.HttpContext, 429, "rate_limited", "Aguarde antes de tentar novamente.").ExecuteAsync(context.HttpContext);
             };
         });
     }
 
     public static void MapIdentity(this WebApplication app)
     {
-        var auth = app.MapGroup("/api/assistente/auth").RequireRateLimiting(IdentityRateLimitPolicy);
+        var auth = app.MapGroup("/api/assistant/auth").RequireRateLimiting(IdentityRateLimitPolicy);
         // Only bearer tokens: cookie login is refused, and a failed login gets a generic 401
         // that does not tell whether the email exists.
         auth.AddEndpointFilter(async (context, next) =>

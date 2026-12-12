@@ -7,11 +7,21 @@ using Microsoft.Extensions.Configuration;
 
 namespace Finance.Infrastructure.Assistant;
 
-// API contract with the Android app, and the HMAC is computed over its serialized form:
-// the property names change only together with the app (refactor PR 4).
-public sealed record EnvelopeObservacao(Guid EventoId, Guid InstalacaoId, string Banco, string Pacote,
-    string ChaveNotificacao, long PostTime, DateTimeOffset PrimeiroRecebimento, DateOnly DataLocalRecebimento,
-    string Titulo, string Texto, Guid? EventoRelacionadoId = null);
+// API contract with the Android app: the property names are the JSON fields (camelCase).
+public sealed record NotificationEnvelope(Guid EventId, Guid InstallationId, string Bank, string Package,
+    string NotificationKey, long PostTime, DateTimeOffset FirstReceivedAt, DateOnly LocalReceivedDate,
+    string Title, string Text, Guid? RelatedEventId = null)
+{
+    /// <summary>
+    /// What the HMAC is computed over: the values in a fixed order, without property names, so
+    /// renaming a property never changes the HMAC of an envelope already stored.
+    /// </summary>
+    public string CanonicalForm() => JsonSerializer.Serialize(new object?[]
+    {
+        EventId, InstallationId, Bank, Package, NotificationKey, PostTime,
+        FirstReceivedAt, LocalReceivedDate, Title, Text, RelatedEventId,
+    });
+}
 
 public sealed record ImportResult(Guid EventId, Guid NotificationId, string Status, bool IsNew);
 
@@ -38,8 +48,11 @@ public sealed class NotificationImportService(
     private const int MaxTitleLength = 256;
     private const int MaxTextLength = 12000;
     private const int MinHmacKeyBytes = 32;
+    // Why the notification waits for the person: stored, and shown by the app.
+    private const string UnsupportedFormatReason = "unsupported_format";
+    private const string PossiblyRelatedUpdateReason = "possibly_related_update";
 
-    public async Task<ImportResult> ImportAsync(EnvelopeObservacao envelope, CancellationToken ct)
+    public async Task<ImportResult> ImportAsync(NotificationEnvelope envelope, CancellationToken ct)
     {
         EnsureComplete(envelope);
         EnsureWithinSizeLimits(envelope);
@@ -50,12 +63,12 @@ public sealed class NotificationImportService(
         var existing = await FindExistingAsync(envelope, ct);
         if (existing is not null) return Redelivery(existing, hmac);
 
-        var notification = new CapturedNotification(Guid.NewGuid(), person.Id, envelope.InstalacaoId, envelope.EventoId,
-            envelope.Banco, envelope.Pacote, envelope.PrimeiroRecebimento, clock.GetUtcNow(), hmac);
-        notification.AwaitReview(envelope.EventoRelacionadoId is null ? "formato_nao_homologado" : "atualizacao_possivelmente_relacionada");
+        var notification = new CapturedNotification(Guid.NewGuid(), person.Id, envelope.InstallationId, envelope.EventId,
+            envelope.Bank, envelope.Package, envelope.FirstReceivedAt, clock.GetUtcNow(), hmac);
+        notification.AwaitReview(envelope.RelatedEventId is null ? UnsupportedFormatReason : PossiblyRelatedUpdateReason);
         db.CapturedNotifications.Add(notification);
         db.Entry(notification).Property<string>("ProtectedText").CurrentValue =
-            protector.Protect(person.Id, notification.Id, envelope.Titulo + "\n" + envelope.Texto);
+            protector.Protect(person.Id, notification.Id, envelope.Title + "\n" + envelope.Text);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -66,46 +79,46 @@ public sealed class NotificationImportService(
             db.ChangeTracker.Clear();
             return Redelivery(await FindExistingAsync(envelope, ct) ?? throw new ImportRejectedException(409), hmac);
         }
-        return new(envelope.EventoId, notification.Id, notification.Status, true);
+        return new(envelope.EventId, notification.Id, notification.Status, true);
     }
 
-    private static void EnsureComplete(EnvelopeObservacao e)
+    private static void EnsureComplete(NotificationEnvelope e)
     {
-        if (e.EventoId == Guid.Empty || e.InstalacaoId == Guid.Empty || e.Banco is null || e.Pacote is null
-            || string.IsNullOrWhiteSpace(e.ChaveNotificacao) || e.ChaveNotificacao.Length > MaxNotificationKeyLength
-            || e.PostTime < 0 || e.PrimeiroRecebimento == default
-            || e.DataLocalRecebimento != DateOnly.FromDateTime(e.PrimeiroRecebimento.DateTime)
-            || e.Titulo is null || e.Texto is null)
+        if (e.EventId == Guid.Empty || e.InstallationId == Guid.Empty || e.Bank is null || e.Package is null
+            || string.IsNullOrWhiteSpace(e.NotificationKey) || e.NotificationKey.Length > MaxNotificationKeyLength
+            || e.PostTime < 0 || e.FirstReceivedAt == default
+            || e.LocalReceivedDate != DateOnly.FromDateTime(e.FirstReceivedAt.DateTime)
+            || e.Title is null || e.Text is null)
             throw new ImportRejectedException(400);
     }
 
-    private static void EnsureWithinSizeLimits(EnvelopeObservacao e)
+    private static void EnsureWithinSizeLimits(NotificationEnvelope e)
     {
-        if (e.Titulo.Length > MaxTitleLength || e.Texto.Length > MaxTextLength) throw new ImportRejectedException(413);
+        if (e.Title.Length > MaxTitleLength || e.Text.Length > MaxTextLength) throw new ImportRejectedException(413);
     }
 
-    private async Task EnsureAuthorizedSourceAsync(EnvelopeObservacao e, CancellationToken ct)
+    private async Task EnsureAuthorizedSourceAsync(NotificationEnvelope e, CancellationToken ct)
     {
-        var installation = await db.Installations.SingleOrDefaultAsync(x => x.Id == e.InstalacaoId && x.PersonId == person.Id, ct);
-        if (installation is null || !installation.Authorizes(e.Banco)
-            || !SourcePackages.ByBank.TryGetValue(e.Banco, out var package) || package != e.Pacote)
+        var installation = await db.Installations.SingleOrDefaultAsync(x => x.Id == e.InstallationId && x.PersonId == person.Id, ct);
+        if (installation is null || !installation.Authorizes(e.Bank)
+            || !SourcePackages.ByBank.TryGetValue(e.Bank, out var package) || package != e.Package)
             throw new ImportRejectedException(403);
     }
 
-    private async Task EnsureRelatedEventExistsAsync(EnvelopeObservacao e, CancellationToken ct)
+    private async Task EnsureRelatedEventExistsAsync(NotificationEnvelope e, CancellationToken ct)
     {
-        if (e.EventoRelacionadoId is not Guid relatedEventId) return;
+        if (e.RelatedEventId is not Guid relatedEventId) return;
         var exists = await db.CapturedNotifications.AnyAsync(
-            x => x.PersonId == person.Id && x.InstallationId == e.InstalacaoId && x.EventId == relatedEventId, ct);
+            x => x.PersonId == person.Id && x.InstallationId == e.InstallationId && x.EventId == relatedEventId, ct);
         if (!exists) throw new ImportRejectedException(400);
     }
 
-    private string ComputeHmac(EnvelopeObservacao envelope)
+    private string ComputeHmac(NotificationEnvelope envelope)
     {
         var key = ReadHmacKey();
         try
         {
-            return Convert.ToHexString(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(envelope))));
+            return Convert.ToHexString(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(envelope.CanonicalForm())));
         }
         finally
         {
@@ -124,9 +137,9 @@ public sealed class NotificationImportService(
         return key;
     }
 
-    private Task<CapturedNotification?> FindExistingAsync(EnvelopeObservacao e, CancellationToken ct) =>
+    private Task<CapturedNotification?> FindExistingAsync(NotificationEnvelope e, CancellationToken ct) =>
         db.CapturedNotifications.SingleOrDefaultAsync(
-            x => x.PersonId == person.Id && x.InstallationId == e.InstalacaoId && x.EventId == e.EventoId, ct);
+            x => x.PersonId == person.Id && x.InstallationId == e.InstallationId && x.EventId == e.EventId, ct);
 
     // A redelivery is accepted only if it is byte-for-byte the same envelope.
     private static ImportResult Redelivery(CapturedNotification existing, string hmac)

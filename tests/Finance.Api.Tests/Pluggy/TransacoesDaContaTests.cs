@@ -10,7 +10,7 @@ namespace Finance.Api.Tests.Pluggy;
 
 public sealed class TransacoesDaContaTests
 {
-    private const string Rota = "/api/assistente/open-finance";
+    private const string Rota = "/api/assistant/open-finance";
 
     [Fact]
     public async Task PaginasCobremTodasAsTransacoesSemRepetirMesmoComDatasIguais()
@@ -30,19 +30,19 @@ public sealed class TransacoesDaContaTests
 
         var primeira = await PaginaAsync(ana, conta.Id, 1);
         Assert.Equal(120, primeira.GetProperty("total").GetInt32());
-        Assert.Equal(50, primeira.GetProperty("transacoes").GetArrayLength());
-        Assert.False(primeira.GetProperty("temPaginaAnterior").GetBoolean());
-        Assert.True(primeira.GetProperty("temProximaPagina").GetBoolean());
-        Assert.Equal(inicio.AddDays(11), primeira.GetProperty("transacoes")[0].GetProperty("data").GetDateTimeOffset());
+        Assert.Equal(50, primeira.GetProperty("transactions").GetArrayLength());
+        Assert.False(primeira.GetProperty("hasPreviousPage").GetBoolean());
+        Assert.True(primeira.GetProperty("hasNextPage").GetBoolean());
+        Assert.Equal(inicio.AddDays(11), primeira.GetProperty("transactions")[0].GetProperty("date").GetDateTimeOffset());
 
         var ultima = await PaginaAsync(ana, conta.Id, 3);
-        Assert.Equal(20, ultima.GetProperty("transacoes").GetArrayLength());
-        Assert.True(ultima.GetProperty("temPaginaAnterior").GetBoolean());
-        Assert.False(ultima.GetProperty("temProximaPagina").GetBoolean());
+        Assert.Equal(20, ultima.GetProperty("transactions").GetArrayLength());
+        Assert.True(ultima.GetProperty("hasPreviousPage").GetBoolean());
+        Assert.False(ultima.GetProperty("hasNextPage").GetBoolean());
 
         var ids = new List<string>();
         foreach (var pagina in new[] { primeira, await PaginaAsync(ana, conta.Id, 2), ultima })
-            ids.AddRange(pagina.GetProperty("transacoes").EnumerateArray().Select(x => x.GetProperty("transactionId").GetString()!));
+            ids.AddRange(pagina.GetProperty("transactions").EnumerateArray().Select(x => x.GetProperty("transactionId").GetString()!));
         Assert.Equal(120, ids.Distinct().Count());
     }
 
@@ -53,11 +53,11 @@ public sealed class TransacoesDaContaTests
         var (api, ana, conta) = await PrepararAsync(banco);
         using var _ = api;
 
-        var resposta = await ana.GetAsync($"{Rota}/contas/{conta.Id}/transacoes");
+        var resposta = await ana.GetAsync($"{Rota}/accounts/{conta.Id}/transactions");
 
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         var dados = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync()).RootElement;
-        Assert.Equal(1, dados.GetProperty("pagina").GetInt32());
+        Assert.Equal(1, dados.GetProperty("page").GetInt32());
         Assert.Equal(0, dados.GetProperty("total").GetInt32());
     }
 
@@ -71,10 +71,10 @@ public sealed class TransacoesDaContaTests
         var (api, ana, conta) = await PrepararAsync(banco);
         using var _ = api;
 
-        var resposta = await ana.GetAsync($"{Rota}/contas/{conta.Id}/transacoes?pagina={pagina}");
+        var resposta = await ana.GetAsync($"{Rota}/accounts/{conta.Id}/transactions?page={pagina}");
 
         Assert.Equal((HttpStatusCode)422, resposta.StatusCode);
-        Assert.Equal("dados_invalidos", await CodigoAsync(resposta));
+        Assert.Equal("invalid_data", await CodigoAsync(resposta));
     }
 
     private static async Task<(ApiAssistenteCenario Api, HttpClient Ana, OpenFinanceAccount Conta)> PrepararAsync(AssistenteFixture banco)
@@ -92,11 +92,11 @@ public sealed class TransacoesDaContaTests
 
     private static async Task<JsonElement> PaginaAsync(HttpClient cliente, Guid contaId, int pagina)
     {
-        var resposta = await cliente.GetAsync($"{Rota}/contas/{contaId}/transacoes?pagina={pagina}");
+        var resposta = await cliente.GetAsync($"{Rota}/accounts/{contaId}/transactions?page={pagina}");
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         return JsonDocument.Parse(await resposta.Content.ReadAsStringAsync()).RootElement;
     }
 
     private static async Task<string?> CodigoAsync(HttpResponseMessage resposta)
-        => JsonDocument.Parse(await resposta.Content.ReadAsStringAsync()).RootElement.GetProperty("codigo").GetString();
+        => JsonDocument.Parse(await resposta.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString();
 }

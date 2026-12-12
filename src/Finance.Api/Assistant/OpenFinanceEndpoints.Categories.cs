@@ -7,11 +7,11 @@ public static partial class OpenFinanceEndpoints
 {
     private static void MapCategories(RouteGroupBuilder group)
     {
-        group.MapPost("/historico/categorias/sugerir", SuggestCategoriesAsync);
-        group.MapPost("/historico/estabelecimentos/enriquecer", EnrichMerchantsAsync);
-        group.MapGet("/historico/regras-categoria", ListCategoryRulesAsync);
-        group.MapPost("/historico/regras-categoria/reaplicar", ReapplyCategoryRulesAsync);
-        group.MapDelete("/historico/regras-categoria/{id:guid}", DeleteCategoryRuleAsync);
+        group.MapPost("/history/categories/suggest", SuggestCategoriesAsync);
+        group.MapPost("/history/merchants/enrich", EnrichMerchantsAsync);
+        group.MapGet("/history/category-rules", ListCategoryRulesAsync);
+        group.MapPost("/history/category-rules/reapply", ReapplyCategoryRulesAsync);
+        group.MapDelete("/history/category-rules/{id:guid}", DeleteCategoryRuleAsync);
     }
 
     /// <summary>Runs the keyword classifier on transactions that still have no category.</summary>
@@ -30,7 +30,7 @@ public static partial class OpenFinanceEndpoints
             if (transaction.SuggestCategory(suggestion)) classified++;
         }
         if (classified > 0) await db.SaveChangesAsync(ct);
-        return Results.Ok(new { classificadas = classified, semSugestao = uncategorized.Count - classified });
+        return Results.Ok(new { classified = classified, withoutSuggestion = uncategorized.Count - classified });
     }
 
     /// <summary>Looks up BrasilAPI for descriptions that contain a CNPJ (results are cached in the database).</summary>
@@ -50,16 +50,16 @@ public static partial class OpenFinanceEndpoints
         {
             if (await enrichment.EnrichAsync(description, ct) is not null) enriched++;
         }
-        return Results.Ok(new { enriquecidos = enriched, analisados = descriptions.Count });
+        return Results.Ok(new { enriched = enriched, analyzed = descriptions.Count });
     }
 
     private static async Task<IResult> ListCategoryRulesAsync(AssistantDbContext db, CancellationToken ct)
     {
         var rules = await db.MerchantCategoryRules
             .OrderBy(x => x.MerchantKey)
-            .Select(x => new { id = x.Id, estabelecimento = x.MerchantKey, categoria = x.Category })
+            .Select(x => new { id = x.Id, merchant = x.MerchantKey, category = x.Category })
             .ToListAsync(ct);
-        return Results.Ok(new { regras = rules });
+        return Results.Ok(new { rules = rules });
     }
 
     /// <summary>Applies the learned rules to transactions that still have no category.</summary>
@@ -79,7 +79,7 @@ public static partial class OpenFinanceEndpoints
                 && transaction.SuggestCategory(category)) applied++;
         }
         if (applied > 0) await db.SaveChangesAsync(ct);
-        return Results.Ok(new { aplicadas = applied });
+        return Results.Ok(new { applied = applied });
     }
 
     private static async Task<IResult> DeleteCategoryRuleAsync(

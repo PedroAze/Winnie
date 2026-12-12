@@ -46,7 +46,7 @@ internal sealed class ApiAssistenteCenario : IDisposable
         var client = Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         try
         {
-            var response = await client.PostAsJsonAsync("/api/assistente/auth/login?useCookies=false", new { email = pessoa.Email, password = pessoa.Senha });
+            var response = await client.PostAsJsonAsync("/api/assistant/auth/login?useCookies=false", new { email = pessoa.Email, password = pessoa.Senha });
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.RootElement.GetProperty("accessToken").GetString());
@@ -57,7 +57,7 @@ internal sealed class ApiAssistenteCenario : IDisposable
 
     public async Task RegistrarEConfirmar(PessoaTeste pessoa, IAssistenteFixture banco)
     {
-        var response = await Client.PostAsJsonAsync("/api/assistente/auth/register", new { email = pessoa.Email, password = pessoa.Senha });
+        var response = await Client.PostAsJsonAsync("/api/assistant/auth/register", new { email = pessoa.Email, password = pessoa.Senha });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var link = WebUtility.HtmlDecode(Assert.Single(banco.Emails.Ler(pessoa.Email, "confirmacao")));
         Assert.Equal(HttpStatusCode.OK, (await Client.GetAsync(new Uri(link).PathAndQuery)).StatusCode);
@@ -67,7 +67,7 @@ internal sealed class ApiAssistenteCenario : IDisposable
     {
         await RegistrarEConfirmar(pessoa, banco);
         var client = await Entrar(pessoa);
-        var response = await client.PutAsJsonAsync("/api/assistente/perfil", new { nomeExibicao = nome });
+        var response = await client.PutAsJsonAsync("/api/assistant/profile", new { displayName = nome });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return client;
     }

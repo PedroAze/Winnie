@@ -154,7 +154,7 @@ public sealed class ConectarOpenFinanceActivity : Activity
         {
             await Finance.Android.AppServices.Api.Enviar(
                 HttpMethod.Post,
-                "open-finance/conexoes",
+                "open-finance/connections",
                 new { itemId });
             Log.Debug("Winnie.Pluggy", "Conexão salva no backend com sucesso.");
             RunOnUiThread(() =>

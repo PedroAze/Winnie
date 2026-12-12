@@ -10,9 +10,9 @@ namespace Finance.Api.Tests.Assistente;
 public class RevisaoIsolamentoTests
 {
     [Theory]
-    [InlineData("/api/assistente/pendencias")]
-    [InlineData("/api/assistente/pendencias/11111111-1111-1111-1111-111111111111")]
-    [InlineData("/api/assistente/movimentacoes/11111111-1111-1111-1111-111111111111")]
+    [InlineData("/api/assistant/pending-reviews")]
+    [InlineData("/api/assistant/pending-reviews/11111111-1111-1111-1111-111111111111")]
+    [InlineData("/api/assistant/transactions/11111111-1111-1111-1111-111111111111")]
     public async Task RevisaoExigeAutenticacao(string rota)
     {
         using var banco = new AssistenteFixture();
@@ -20,7 +20,7 @@ public class RevisaoIsolamentoTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.Client.GetAsync(rota)).StatusCode);
     }
 
-    private static object Dados(string valor = "12.34", string data = "2026-10-03") => new { valor, moeda = "BRL", tipo = "saida", data, categoria = "alimentacao", fonte = "Mercado", descricao = "Compra de teste" };
+    private static object Dados(string valor = "12.34", string data = "2026-10-03") => new { amount = valor, currency = "BRL", type = "outflow", date = data, category = "food", source = "Mercado", description = "Compra de teste" };
 
     private static async Task<Guid> Semear(ApiAssistenteCenario api, AssistenteFixture banco, PessoaTeste pessoa)
     {
@@ -52,25 +52,25 @@ public class RevisaoIsolamentoTests
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         using var bia = await api.PrepararPessoa(banco.PessoaB, banco, "Bia");
         var id = await Semear(api, banco, banco.PessoaA);
-        var antes = await ana.GetAsync($"/api/assistente/pendencias/{id}");
+        var antes = await ana.GetAsync($"/api/assistant/pending-reviews/{id}");
         var etag = antes.Headers.ETag!.ToString();
-        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistente/pendencias/{id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Delete, $"/api/assistente/pendencias/{id}", etag: etag)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag)).StatusCode);
-        var depois = await ana.GetAsync($"/api/assistente/pendencias/{id}");
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistant/pending-reviews/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Delete, $"/api/assistant/pending-reviews/{id}", etag: etag)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Post, $"/api/assistant/pending-reviews/{id}/confirmation", Dados(), etag)).StatusCode);
+        var depois = await ana.GetAsync($"/api/assistant/pending-reviews/{id}");
         Assert.Equal(etag, depois.Headers.ETag!.ToString());
         Assert.Equal(await antes.Content.ReadAsStringAsync(), await depois.Content.ReadAsStringAsync());
-        var lista = await bia.GetFromJsonAsync<JsonElement>("/api/assistente/pendencias");
-        Assert.Equal(0, lista.GetProperty("itens").GetArrayLength());
-        var confirmado = await Enviar(ana, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag);
+        var lista = await bia.GetFromJsonAsync<JsonElement>("/api/assistant/pending-reviews");
+        Assert.Equal(0, lista.GetProperty("items").GetArrayLength());
+        var confirmado = await Enviar(ana, HttpMethod.Post, $"/api/assistant/pending-reviews/{id}/confirmation", Dados(), etag);
         Assert.Equal(HttpStatusCode.OK, confirmado.StatusCode);
         var m = await confirmado.Content.ReadFromJsonAsync<JsonElement>();
         var mid = m.GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistente/movimentacoes/{mid}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Put, $"/api/assistente/movimentacoes/{mid}", Dados("200"), confirmado.Headers.ETag!.ToString())).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Delete, $"/api/assistente/movimentacoes/{mid}", etag: confirmado.Headers.ETag!.ToString())).StatusCode);
-        var proprio = await ana.GetFromJsonAsync<JsonElement>($"/api/assistente/movimentacoes/{mid}");
-        Assert.Equal("12.34", proprio.GetProperty("valor").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistant/transactions/{mid}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Put, $"/api/assistant/transactions/{mid}", Dados("200"), confirmado.Headers.ETag!.ToString())).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Enviar(bia, HttpMethod.Delete, $"/api/assistant/transactions/{mid}", etag: confirmado.Headers.ETag!.ToString())).StatusCode);
+        var proprio = await ana.GetFromJsonAsync<JsonElement>($"/api/assistant/transactions/{mid}");
+        Assert.Equal("12.34", proprio.GetProperty("amount").GetString());
     }
 
     [Fact]
@@ -79,23 +79,23 @@ public class RevisaoIsolamentoTests
         using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
         using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         var id = await Semear(api, banco, banco.PessoaA);
-        var consulta = await client.GetAsync($"/api/assistente/pendencias/{id}");
+        var consulta = await client.GetAsync($"/api/assistant/pending-reviews/{id}");
         var etag = consulta.Headers.ETag!.ToString();
-        Assert.Equal((HttpStatusCode)428, (await Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados())).StatusCode);
+        Assert.Equal((HttpStatusCode)428, (await Enviar(client, HttpMethod.Post, $"/api/assistant/pending-reviews/{id}/confirmation", Dados())).StatusCode);
         foreach (var valor in new[] { "0", "-1", "0.001", "79228162514264337593543950335.01", "1e2" })
-            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(valor), etag)).StatusCode);
-        var intacto = await client.GetAsync($"/api/assistente/pendencias/{id}");
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Enviar(client, HttpMethod.Post, $"/api/assistant/pending-reviews/{id}/confirmation", Dados(valor), etag)).StatusCode);
+        var intacto = await client.GetAsync($"/api/assistant/pending-reviews/{id}");
         Assert.Equal(etag, intacto.Headers.ETag!.ToString());
         Assert.Equal(await consulta.Content.ReadAsStringAsync(), await intacto.Content.ReadAsStringAsync());
-        var resposta = await Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag);
+        var resposta = await Enviar(client, HttpMethod.Post, $"/api/assistant/pending-reviews/{id}/confirmation", Dados(), etag);
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         var movimento = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         var mid = movimento.GetProperty("id").GetGuid();
         var versaoInicial = resposta.Headers.ETag!.ToString();
-        var corrigido = await Enviar(client, HttpMethod.Put, $"/api/assistente/movimentacoes/{mid}", Dados("10", "2026-09-30"), versaoInicial);
+        var corrigido = await Enviar(client, HttpMethod.Put, $"/api/assistant/transactions/{mid}", Dados("10", "2026-09-30"), versaoInicial);
         Assert.Equal(HttpStatusCode.OK, corrigido.StatusCode);
         Assert.NotEqual(versaoInicial, corrigido.Headers.ETag!.ToString());
-        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Enviar(client, HttpMethod.Put, $"/api/assistente/movimentacoes/{mid}", Dados("999"), versaoInicial)).StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Enviar(client, HttpMethod.Put, $"/api/assistant/transactions/{mid}", Dados("999"), versaoInicial)).StatusCode);
         await using (var db = banco.Context())
         {
             var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync(x => x.Id == id);
@@ -104,10 +104,10 @@ public class RevisaoIsolamentoTests
             Assert.Equal(10m, salvo.ToDomain().Amount);
             Assert.Equal(new DateOnly(2026, 9, 30), salvo.Date);
         }
-        Assert.Equal(HttpStatusCode.NoContent, (await Enviar(client, HttpMethod.Delete, $"/api/assistente/movimentacoes/{mid}", etag: corrigido.Headers.ETag!.ToString())).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Enviar(client, HttpMethod.Delete, $"/api/assistant/transactions/{mid}", etag: corrigido.Headers.ETag!.ToString())).StatusCode);
         await using var depois = banco.Context();
         Assert.Empty(await depois.PersonalTransactions.IgnoreQueryFilters().ToListAsync());
-        Assert.Equal("excluida", (await depois.CapturedNotifications.IgnoreQueryFilters().SingleAsync()).Status);
+        Assert.Equal("deleted", (await depois.CapturedNotifications.IgnoreQueryFilters().SingleAsync()).Status);
     }
 
     [Fact]
@@ -118,10 +118,10 @@ public class RevisaoIsolamentoTests
         var id = await Semear(api, banco, banco.PessoaA);
         banco.Relogio.Avancar(TimeSpan.FromDays(30));
         using var renovado = await api.Entrar(banco.PessoaA);
-        Assert.Equal(HttpStatusCode.Gone, (await renovado.GetAsync($"/api/assistente/pendencias/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Gone, (await renovado.GetAsync($"/api/assistant/pending-reviews/{id}")).StatusCode);
         await using var db = banco.Context();
         var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
-        Assert.Equal("expirada", obs.Status);
+        Assert.Equal("expired", obs.Status);
         Assert.Null(db.Entry(obs).Property<string?>("ProtectedText").CurrentValue);
         Assert.Empty(await db.PersonalTransactions.IgnoreQueryFilters().ToListAsync());
     }
@@ -132,11 +132,11 @@ public class RevisaoIsolamentoTests
         using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
         using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         var id = await Semear(api, banco, banco.PessoaA);
-        var consulta = await client.GetAsync($"/api/assistente/pendencias/{id}");
+        var consulta = await client.GetAsync($"/api/assistant/pending-reviews/{id}");
         var etag = consulta.Headers.ETag!.ToString();
         var respostas = await Task.WhenAll(
-            Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag),
-            Enviar(client, HttpMethod.Post, $"/api/assistente/pendencias/{id}/confirmacao", Dados(), etag));
+            Enviar(client, HttpMethod.Post, $"/api/assistant/pending-reviews/{id}/confirmation", Dados(), etag),
+            Enviar(client, HttpMethod.Post, $"/api/assistant/pending-reviews/{id}/confirmation", Dados(), etag));
         Assert.Single(respostas, x => x.StatusCode == HttpStatusCode.OK);
         Assert.All(respostas.Where(x => x.StatusCode != HttpStatusCode.OK), x => Assert.Contains(x.StatusCode, new[] { HttpStatusCode.PreconditionFailed, HttpStatusCode.NotFound }));
         await using var db = banco.Context();
@@ -149,11 +149,11 @@ public class RevisaoIsolamentoTests
         using var banco = new AssistenteFixture(); using var api = new ApiAssistenteCenario(banco);
         using var client = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
         var id = await Semear(api, banco, banco.PessoaA);
-        var consulta = await client.GetAsync($"/api/assistente/pendencias/{id}");
-        Assert.Equal(HttpStatusCode.NoContent, (await Enviar(client, HttpMethod.Delete, $"/api/assistente/pendencias/{id}", etag: consulta.Headers.ETag!.ToString())).StatusCode);
+        var consulta = await client.GetAsync($"/api/assistant/pending-reviews/{id}");
+        Assert.Equal(HttpStatusCode.NoContent, (await Enviar(client, HttpMethod.Delete, $"/api/assistant/pending-reviews/{id}", etag: consulta.Headers.ETag!.ToString())).StatusCode);
         await using var db = banco.Context();
         var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
-        Assert.Equal("descartada", obs.Status);
+        Assert.Equal("discarded", obs.Status);
         Assert.Null(db.Entry(obs).Property<string?>("ProtectedText").CurrentValue);
         Assert.Empty(await db.PersonalTransactions.IgnoreQueryFilters().ToListAsync());
     }
@@ -169,7 +169,7 @@ public class RevisaoIsolamentoTests
         Assert.Equal(1, await service.ExpireBatchAsync(CancellationToken.None));
         await using var db = banco.Context();
         var obs = await db.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
-        Assert.Equal("expirada", obs.Status);
+        Assert.Equal("expired", obs.Status);
         Assert.Null(db.Entry(obs).Property<string?>("ProtectedText").CurrentValue);
     }
 
@@ -190,12 +190,12 @@ public class RevisaoIsolamentoTests
         } // A fixture remove o keyring temporario deste host.
         using var semChave = new ApiAssistenteCenario(banco);
         using var novoLogin = await semChave.Entrar(banco.PessoaA);
-        var response = await novoLogin.GetAsync($"/api/assistente/pendencias/{id}");
+        var response = await novoLogin.GetAsync($"/api/assistant/pending-reviews/{id}");
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.DoesNotContain("EVIDENCIA_SINTETICA", await response.Content.ReadAsStringAsync());
         await using var intacto = banco.Context();
         var registro = await intacto.CapturedNotifications.IgnoreQueryFilters().SingleAsync();
-        Assert.Equal("pendente", registro.Status);
+        Assert.Equal("pending", registro.Status);
         Assert.Equal(textoProtegido, intacto.Entry(registro).Property<string?>("ProtectedText").CurrentValue);
     }
 }

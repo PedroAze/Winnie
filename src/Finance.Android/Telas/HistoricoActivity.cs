@@ -1,3 +1,4 @@
+using Finance.Mobile.Core.Apresentacao;
 using System.Globalization;
 using Android.App;
 using Finance.Mobile.Core.Api;
@@ -46,10 +47,10 @@ public sealed class HistoricoActivity : TelaBase
     private async Task CarregarOpcoes()
     {
         _instituicoes.Clear(); _contas.Clear(); _categorias.Clear();
-        var dados = (await AppServices.Api.Enviar(HttpMethod.Get, "open-finance/historico/opcoes-filtro")).Dados;
-        foreach (var item in dados.GetProperty("instituicoes").EnumerateArray()) _instituicoes.Add((item.GetProperty("id").GetString()!, item.GetProperty("nome").GetString() ?? "Instituição"));
-        foreach (var item in dados.GetProperty("contas").EnumerateArray()) _contas.Add((item.GetProperty("id").GetString()!, item.GetProperty("nome").GetString() ?? "Conta"));
-        foreach (var item in dados.GetProperty("categorias").EnumerateArray()) _categorias.Add(item.GetString()!);
+        var dados = (await AppServices.Api.Enviar(HttpMethod.Get, "open-finance/history/filter-options")).Dados;
+        foreach (var item in dados.GetProperty("institutions").EnumerateArray()) _instituicoes.Add((item.GetProperty("id").GetString()!, item.GetProperty("name").GetString() ?? "Instituição"));
+        foreach (var item in dados.GetProperty("accounts").EnumerateArray()) _contas.Add((item.GetProperty("id").GetString()!, item.GetProperty("name").GetString() ?? "Conta"));
+        foreach (var item in dados.GetProperty("categories").EnumerateArray()) _categorias.Add(item.GetString()!);
     }
 
     private void MontarFiltros()
@@ -63,9 +64,9 @@ public sealed class HistoricoActivity : TelaBase
         _instituicao = Selecao("Instituição", ["Todas", .. _instituicoes.Select(x => x.Nome)], 0);
         _conta = Selecao("Conta ou cartão", ["Todos", .. _contas.Select(x => x.Nome)], 0);
         _sentido = Selecao("Sentido", ["Entradas e saídas", "Somente entradas", "Somente saídas"], 0);
-        _revisao = Selecao("Revisão", ["Todas", "Pendente", "Confirmada", "Descartada", "Requer conciliação"], 0);
+        _revisao = Selecao("Revisão", ["Todas", .. RotulosAssistente.Revisoes.Select(x => x.Rotulo)], 0);
         if (_categorias.Count > 0)
-            _categoria = Selecao("Categoria", ["Todas", .. _categorias], 0);
+            _categoria = Selecao("Categoria", ["Todas", .. _categorias.Select(RotulosAssistente.Categoria)], 0);
         else
             Texto("Você ainda não possui movimentações classificadas.");
         Botao("Sugerir categorias automaticamente", SugerirCategorias);
@@ -88,8 +89,8 @@ public sealed class HistoricoActivity : TelaBase
         try
         {
             Status.Text = "Classificando movimentações importadas...";
-            var dados = (await AppServices.Api.Enviar(HttpMethod.Post, "open-finance/historico/categorias/sugerir")).Dados;
-            Status.Text = $"{dados.GetProperty("classificadas").GetInt32()} sugestão(ões) criada(s). Você pode revisar cada uma no detalhe.";
+            var dados = (await AppServices.Api.Enviar(HttpMethod.Post, "open-finance/history/categories/suggest")).Dados;
+            Status.Text = $"{dados.GetProperty("classified").GetInt32()} sugestão(ões) criada(s). Você pode revisar cada uma no detalhe.";
             await Iniciar();
         }
         catch (FalhaApi ex) { Status.Text = Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para(ex); }
@@ -101,8 +102,8 @@ public sealed class HistoricoActivity : TelaBase
         try
         {
             Status.Text = "Consultando estabelecimentos com CNPJ válido...";
-            var dados = (await AppServices.Api.Enviar(HttpMethod.Post, "open-finance/historico/estabelecimentos/enriquecer")).Dados;
-            Status.Text = $"{dados.GetProperty("enriquecidos").GetInt32()} estabelecimento(s) identificado(s) em {dados.GetProperty("analisados").GetInt32()} descrição(ões).";
+            var dados = (await AppServices.Api.Enviar(HttpMethod.Post, "open-finance/history/merchants/enrich")).Dados;
+            Status.Text = $"{dados.GetProperty("enriched").GetInt32()} estabelecimento(s) identificado(s) em {dados.GetProperty("analyzed").GetInt32()} descrição(ões).";
         }
         catch (FalhaApi ex) { Status.Text = Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para(ex); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = "Não foi possível identificar estabelecimentos agora."; }
@@ -114,23 +115,23 @@ public sealed class HistoricoActivity : TelaBase
         {
             RemoverResultados();
             var dados = (await AppServices.Api.Enviar(HttpMethod.Get, MontarUrl())).Dados;
-            var filtros = dados.GetProperty("filtrosAplicados");
-            Status.Text = $"{dados.GetProperty("total").GetInt32()} resultado(s) · página {dados.GetProperty("pagina").GetInt32()}\nPeríodo: {filtros.GetProperty("dataInicial").GetString()} a {filtros.GetProperty("dataFinal").GetString()}";
-            var transacoes = dados.GetProperty("transacoes").EnumerateArray().ToArray();
+            var filtros = dados.GetProperty("appliedFilters");
+            Status.Text = $"{dados.GetProperty("total").GetInt32()} resultado(s) · página {dados.GetProperty("page").GetInt32()}\nPeríodo: {filtros.GetProperty("startDate").GetString()} a {filtros.GetProperty("endDate").GetString()}";
+            var transacoes = dados.GetProperty("transactions").EnumerateArray().ToArray();
             if (transacoes.Length == 0) Texto("Nenhuma movimentação neste recorte. Ajuste ou limpe os filtros.");
             foreach (var t in transacoes)
             {
-                var data = t.GetProperty("data").GetDateTimeOffset().ToLocalTime();
-                var descricao = t.GetProperty("descricaoPessoal").GetString() ?? t.GetProperty("descricao").GetString() ?? "Sem descrição";
+                var data = t.GetProperty("date").GetDateTimeOffset().ToLocalTime();
+                var descricao = t.GetProperty("personalDescription").GetString() ?? t.GetProperty("description").GetString() ?? "Sem descrição";
                 // valorEfetivo: compra no cartão aparece negativa, como saída (o banco manda positiva).
-                var valor = t.GetProperty("valorEfetivo").GetDecimal(); var moeda = t.GetProperty("moeda").GetString() ?? "BRL";
-                var tipoInterna = t.GetProperty("tipoMovimentacaoInterna").GetString();
-                var conta = t.GetProperty("conta").GetProperty("nome").GetString() ?? "Conta";
-                var instituicao = t.GetProperty("instituicao").GetProperty("nome").GetString() ?? "Instituição";
+                var valor = t.GetProperty("signedAmount").GetDecimal(); var moeda = t.GetProperty("currency").GetString() ?? "BRL";
+                var tipoInterna = t.GetProperty("internalMovementType").GetString();
+                var conta = t.GetProperty("account").GetProperty("name").GetString() ?? "Conta";
+                var instituicao = t.GetProperty("institution").GetProperty("name").GetString() ?? "Instituição";
                 var marcaInterna = tipoInterna switch
                 {
-                    "investimento" => "\n↔ Investimento (fora dos totais)",
-                    "entre_contas" => "\n↔ Entre suas contas (fora dos totais)",
+                    "investment" => "\n↔ Investimento (fora dos totais)",
+                    "between_accounts" => "\n↔ Entre suas contas (fora dos totais)",
                     _ => ""
                 };
                 var botao = Botao($"{data:dd/MM/yyyy} · {descricao}\n{valor.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {moeda} · {conta} · {instituicao}{marcaInterna}", () =>
@@ -140,8 +141,8 @@ public sealed class HistoricoActivity : TelaBase
                 });
                 botao.ContentDescription = "Abrir detalhe de " + descricao;
             }
-            if (dados.GetProperty("temPaginaAnterior").GetBoolean()) Botao("Página anterior", async () => { _pagina--; await CarregarPagina(); });
-            if (dados.GetProperty("temProximaPagina").GetBoolean()) Botao("Próxima página", async () => { _pagina++; await CarregarPagina(); });
+            if (dados.GetProperty("hasPreviousPage").GetBoolean()) Botao("Página anterior", async () => { _pagina--; await CarregarPagina(); });
+            if (dados.GetProperty("hasNextPage").GetBoolean()) Botao("Próxima página", async () => { _pagina++; await CarregarPagina(); });
         }
         catch (FalhaApi ex) { Status.Text = Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para(ex); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = "Não foi possível consultar o histórico agora."; }
@@ -153,14 +154,14 @@ public sealed class HistoricoActivity : TelaBase
     {
         var intent = new global::Android.Content.Intent().SetClassName("br.com.finance.assistente", "br.com.finance.assistente.DetalheMovimentacaoActivity");
         intent.PutExtra("id", transacao.GetProperty("id").GetString());
-        intent.PutExtra("data", data.ToString("dd/MM/yyyy")); intent.PutExtra("descricao", transacao.GetProperty("descricao").GetString() ?? descricao);
-        intent.PutExtra("descricaoPessoal", transacao.GetProperty("descricaoPessoal").GetString());
+        intent.PutExtra("data", data.ToString("dd/MM/yyyy")); intent.PutExtra("descricao", transacao.GetProperty("description").GetString() ?? descricao);
+        intent.PutExtra("descricaoPessoal", transacao.GetProperty("personalDescription").GetString());
         intent.PutExtra("valor", valor.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))); intent.PutExtra("moeda", moeda);
         intent.PutExtra("conta", conta); intent.PutExtra("instituicao", instituicao);
-        intent.PutExtra("categoria", transacao.GetProperty("categoria").GetString());
-        intent.PutExtra("revisao", transacao.GetProperty("revisao").GetString());
-        intent.PutExtra("requerConciliacao", transacao.GetProperty("requerConciliacao").GetBoolean());
-        intent.PutExtra("tipoMovimentacaoInterna", transacao.GetProperty("tipoMovimentacaoInterna").GetString());
+        intent.PutExtra("categoria", transacao.GetProperty("category").GetString());
+        intent.PutExtra("revisao", transacao.GetProperty("review").GetString());
+        intent.PutExtra("requerConciliacao", transacao.GetProperty("needsReconciliation").GetBoolean());
+        intent.PutExtra("tipoMovimentacaoInterna", transacao.GetProperty("internalMovementType").GetString());
         _atualizarAoRetornar = true;
         StartActivity(intent);
     }
@@ -188,15 +189,15 @@ public sealed class HistoricoActivity : TelaBase
 
     private string MontarUrl()
     {
-        var p = new List<string> { $"pagina={_pagina}" }; Adicionar("busca", _busca?.Text);
-        if (_dataInicialSelecionada.HasValue) Adicionar("dataInicial", _dataInicialSelecionada.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        if (_dataFinalSelecionada.HasValue) Adicionar("dataFinal", _dataFinalSelecionada.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        if (_instituicao!.SelectedItemPosition > 0) Adicionar("instituicaoId", _instituicoes[_instituicao.SelectedItemPosition - 1].Id);
-        if (_conta!.SelectedItemPosition > 0) Adicionar("contaId", _contas[_conta.SelectedItemPosition - 1].Id);
-        if (_sentido!.SelectedItemPosition == 1) Adicionar("sentido", "entrada"); if (_sentido.SelectedItemPosition == 2) Adicionar("sentido", "saida");
-        var revisoes = new[] { "", "pendente", "confirmada", "descartada", "requer_conciliacao" }; Adicionar("revisao", revisoes[_revisao!.SelectedItemPosition]);
-        if (_categoria?.SelectedItemPosition > 0) Adicionar("categoria", _categorias[_categoria.SelectedItemPosition - 1]);
-        return "open-finance/historico/transacoes?" + string.Join("&", p);
+        var p = new List<string> { $"page={_pagina}" }; Adicionar("search", _busca?.Text);
+        if (_dataInicialSelecionada.HasValue) Adicionar("startDate", _dataInicialSelecionada.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        if (_dataFinalSelecionada.HasValue) Adicionar("endDate", _dataFinalSelecionada.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        if (_instituicao!.SelectedItemPosition > 0) Adicionar("institutionId", _instituicoes[_instituicao.SelectedItemPosition - 1].Id);
+        if (_conta!.SelectedItemPosition > 0) Adicionar("accountId", _contas[_conta.SelectedItemPosition - 1].Id);
+        if (_sentido!.SelectedItemPosition == 1) Adicionar("direction", "inflow"); if (_sentido.SelectedItemPosition == 2) Adicionar("direction", "outflow");
+        if (_revisao!.SelectedItemPosition > 0) Adicionar("review", RotulosAssistente.Revisoes[_revisao.SelectedItemPosition - 1].Codigo);
+        if (_categoria?.SelectedItemPosition > 0) Adicionar("category", _categorias[_categoria.SelectedItemPosition - 1]);
+        return "open-finance/history/transactions?" + string.Join("&", p);
         void Adicionar(string nome, string? valor) { if (!string.IsNullOrWhiteSpace(valor)) p.Add(nome + "=" + Uri.EscapeDataString(valor.Trim())); }
     }
 }

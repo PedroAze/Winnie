@@ -30,18 +30,18 @@ public sealed class HistoricoTransacoesTests
             inicio, "Segredo da Bia", -100m, "BRL", "POSTED", "CARD", inicio));
         await db.SaveChangesAsync();
 
-        var primeira = await ana.GetAsync("/api/assistente/open-finance/historico/transacoes?dataInicial=2026-10-01&dataFinal=2026-10-31");
+        var primeira = await ana.GetAsync("/api/assistant/open-finance/history/transactions?startDate=2026-10-01&endDate=2026-10-31");
         Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
         using var json = JsonDocument.Parse(await primeira.Content.ReadAsStringAsync());
         Assert.Equal(30, json.RootElement.GetProperty("total").GetInt32());
-        Assert.Equal(25, json.RootElement.GetProperty("transacoes").GetArrayLength());
-        Assert.True(json.RootElement.GetProperty("temProximaPagina").GetBoolean());
+        Assert.Equal(25, json.RootElement.GetProperty("transactions").GetArrayLength());
+        Assert.True(json.RootElement.GetProperty("hasNextPage").GetBoolean());
         Assert.DoesNotContain("Segredo da Bia", await primeira.Content.ReadAsStringAsync());
 
-        var segunda = await ana.GetFromJsonAsync<JsonElement>("/api/assistente/open-finance/historico/transacoes?pagina=2&dataInicial=2026-10-01&dataFinal=2026-10-31&sentido=saida&busca=mercado");
+        var segunda = await ana.GetFromJsonAsync<JsonElement>("/api/assistant/open-finance/history/transactions?page=2&startDate=2026-10-01&endDate=2026-10-31&direction=outflow&search=mercado");
         Assert.Equal(15, segunda.GetProperty("total").GetInt32());
-        Assert.All(segunda.GetProperty("transacoes").EnumerateArray(), x => Assert.True(x.GetProperty("valor").GetDecimal() < 0m));
-        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistente/open-finance/historico/transacoes?contaId={contaA.Id}")).StatusCode);
+        Assert.All(segunda.GetProperty("transactions").EnumerateArray(), x => Assert.True(x.GetProperty("amount").GetDecimal() < 0m));
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistant/open-finance/history/transactions?accountId={contaA.Id}")).StatusCode);
     }
 
     [Fact]
@@ -50,8 +50,8 @@ public sealed class HistoricoTransacoesTests
         using var banco = new AssistenteFixture();
         using var api = new ApiAssistenteCenario(banco);
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await ana.GetAsync("/api/assistente/open-finance/historico/transacoes?pagina=0")).StatusCode);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await ana.GetAsync("/api/assistente/open-finance/historico/transacoes?dataInicial=2026-10-10&dataFinal=2026-10-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await ana.GetAsync("/api/assistant/open-finance/history/transactions?page=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await ana.GetAsync("/api/assistant/open-finance/history/transactions?startDate=2026-10-10&endDate=2026-10-01")).StatusCode);
     }
 
     [Fact]
@@ -69,24 +69,24 @@ public sealed class HistoricoTransacoesTests
         var contaB = AdicionarConta(db, pessoaB, "Banco B", "Conta B");
         var data = new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.Zero);
         db.OpenFinanceTransactions.AddRange(
-            NovaTransacao(pessoaA, contaA.Id, "mercado", -100m, data, "Alimentação"),
-            NovaTransacao(pessoaA, contaA.Id, "transferencia", -80m, data, "Outros", "TRANSFER"),
-            NovaTransacao(pessoaA, cartaoA.Id, "cinema", -50m, data, "Lazer"),
-            NovaTransacao(pessoaB, contaB.Id, "segredo", -999m, data, "Saúde"));
+            NovaTransacao(pessoaA, contaA.Id, "mercado", -100m, data, "food"),
+            NovaTransacao(pessoaA, contaA.Id, "transferencia", -80m, data, "other", "TRANSFER"),
+            NovaTransacao(pessoaA, cartaoA.Id, "cinema", -50m, data, "leisure"),
+            NovaTransacao(pessoaB, contaB.Id, "segredo", -999m, data, "health"));
         await db.SaveChangesAsync();
 
-        var resposta = await ana.GetFromJsonAsync<JsonElement>("/api/assistente/open-finance/historico/resumo-categorias?fonte=contas&dataInicial=2026-10-01&dataFinal=2026-10-31");
-        Assert.Equal("BRL", resposta.GetProperty("moeda").GetString());
+        var resposta = await ana.GetFromJsonAsync<JsonElement>("/api/assistant/open-finance/history/category-summary?source=accounts&startDate=2026-10-01&endDate=2026-10-31");
+        Assert.Equal("BRL", resposta.GetProperty("currency").GetString());
         Assert.Equal(100m, resposta.GetProperty("total").GetDecimal());
-        var categoria = Assert.Single(resposta.GetProperty("categorias").EnumerateArray());
-        Assert.Equal("Alimentação", categoria.GetProperty("categoria").GetString());
-        Assert.Equal(100m, categoria.GetProperty("valor").GetDecimal());
-        Assert.Equal(100m, categoria.GetProperty("percentual").GetDecimal());
+        var categoria = Assert.Single(resposta.GetProperty("categories").EnumerateArray());
+        Assert.Equal("food", categoria.GetProperty("category").GetString());
+        Assert.Equal(100m, categoria.GetProperty("amount").GetDecimal());
+        Assert.Equal(100m, categoria.GetProperty("percentage").GetDecimal());
 
-        var cartoes = await ana.GetFromJsonAsync<JsonElement>("/api/assistente/open-finance/historico/resumo-categorias?fonte=cartoes&dataInicial=2026-10-01&dataFinal=2026-10-31");
+        var cartoes = await ana.GetFromJsonAsync<JsonElement>("/api/assistant/open-finance/history/category-summary?source=cards&startDate=2026-10-01&endDate=2026-10-31");
         Assert.Equal(50m, cartoes.GetProperty("total").GetDecimal());
-        Assert.Equal("Lazer", Assert.Single(cartoes.GetProperty("categorias").EnumerateArray()).GetProperty("categoria").GetString());
-        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistente/open-finance/historico/resumo-categorias?contaId={contaA.Id}")).StatusCode);
+        Assert.Equal("leisure", Assert.Single(cartoes.GetProperty("categories").EnumerateArray()).GetProperty("category").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await bia.GetAsync($"/api/assistant/open-finance/history/category-summary?accountId={contaA.Id}")).StatusCode);
     }
 
     private static OpenFinanceTransaction NovaTransacao(Guid pessoa, Guid conta, string identificador, decimal valor,
@@ -94,7 +94,7 @@ public sealed class HistoricoTransacoesTests
     {
         var transacao = new OpenFinanceTransaction(Guid.NewGuid(), pessoa, conta, identificador, data,
             identificador, valor, "BRL", "POSTED", tipo, data);
-        transacao.ApplyReview("confirmada", categoria, null, false);
+        transacao.ApplyReview("confirmed", categoria, null, false);
         return transacao;
     }
 

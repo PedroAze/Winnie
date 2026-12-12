@@ -6,7 +6,7 @@ namespace Finance.Domain.Tests.Assistant;
 public sealed class PersonalTransactionTests
 {
     private const decimal OriginalAmount = 12.34m;
-    private const string EstimatedFromReceipt = "estimada_recebimento";
+    private const string EstimatedFromReceipt = "estimated_from_receipt";
 
     [Fact]
     public void Expense_starts_with_unidentified_category()
@@ -14,9 +14,9 @@ public sealed class PersonalTransactionTests
         var transaction = NewTransaction(Data());
 
         Assert.Equal(OriginalAmount, transaction.Amount);
-        Assert.Equal("saida", transaction.Type);
+        Assert.Equal("outflow", transaction.Type);
         Assert.Equal(PersonalTransaction.UnidentifiedCategory, transaction.Category);
-        Assert.Equal("automatica", transaction.Confirmation);
+        Assert.Equal("automatic", transaction.Confirmation);
         Assert.Equal(EstimatedFromReceipt, transaction.DateSource);
     }
 
@@ -68,16 +68,31 @@ public sealed class PersonalTransactionTests
         AssertUnchanged(transaction);
     }
 
+    // The Portuguese codes were migrated to English (migration TraduzirValoresGravadosParaIngles);
+    // an old app build that still sends them must get a validation error, not a silent save.
+    [Theory]
+    [InlineData("saida", "food")]
+    [InlineData("outflow", "alimentacao")]
+    [InlineData("outflow", "Food")]
+    public void Old_or_differently_cased_codes_are_rejected(string type, string category)
+    {
+        var transaction = NewTransaction(Data());
+
+        Assert.ThrowsAny<ArgumentException>(() => transaction.Correct(Data(20) with { Type = type, Category = category }));
+
+        AssertUnchanged(transaction);
+    }
+
     [Fact]
     public void Correction_keeps_identity_and_origin()
     {
         var transaction = NewTransaction(Data());
         var identity = (transaction.Id, transaction.PersonId, transaction.NotificationId, transaction.Bank);
 
-        transaction.Correct(Data() with { Type = "entrada", Category = "remuneracao" });
+        transaction.Correct(Data() with { Type = "inflow", Category = "income" });
 
         Assert.Equal(identity, (transaction.Id, transaction.PersonId, transaction.NotificationId, transaction.Bank));
-        Assert.Equal("automatica", transaction.Confirmation);
+        Assert.Equal("automatic", transaction.Confirmation);
     }
 
     [Fact]
@@ -101,7 +116,7 @@ public sealed class PersonalTransactionTests
     }
 
     [Theory]
-    [InlineData("notificacao")]
+    [InlineData("notification")]
     [InlineData(EstimatedFromReceipt)]
     [InlineData(PersonalTransaction.ConfirmedByPerson)]
     public void Any_correction_records_the_person_as_date_source(string dateSource)
@@ -122,9 +137,9 @@ public sealed class PersonalTransactionTests
     private static decimal Parse(string text) => decimal.Parse(text, CultureInfo.InvariantCulture);
 
     private static PersonalTransactionData Data(decimal amount = OriginalAmount)
-        => new(amount, "BRL", "saida", new DateOnly(2026, 10, 3));
+        => new(amount, "BRL", "outflow", new DateOnly(2026, 10, 3));
 
     private static PersonalTransaction NewTransaction(PersonalTransactionData data,
-        string confirmation = "automatica", string dateSource = EstimatedFromReceipt)
+        string confirmation = "automatic", string dateSource = EstimatedFromReceipt)
         => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "nubank", data, confirmation, dateSource);
 }

@@ -5,28 +5,28 @@ namespace Finance.Api.Tests.Assistente;
 public sealed class ClassificadorCategoriasTests
 {
     [Theory]
-    [InlineData("IFOOD *RESTAURANTE X", "Alimentação")]
-    [InlineData("SUPERMERCADO EXTRA", "Alimentação")]
-    [InlineData("Lanchonete da Esquina", "Alimentação")]
-    [InlineData("UBER EATS", "Alimentação")]
-    [InlineData("UBER *TRIP", "Transporte")]
-    [InlineData("99 POP", "Transporte")]
-    [InlineData("99*POP 1234", "Transporte")]
-    [InlineData("POSTO SHELL", "Transporte")]
-    [InlineData("Ônibus municipal", "Transporte")]
-    [InlineData("NETFLIX.COM", "Assinaturas")]
-    [InlineData("PRIME VIDEO", "Assinaturas")]
-    [InlineData("TIM S/A", "Moradia")]
-    [InlineData("Condomínio Ed. Sol", "Moradia")]
-    [InlineData("Farmácia São João", "Saúde")]
-    [InlineData("CLINICAS INTEGRADAS", "Saúde")]
-    [InlineData("CURSOS ONLINE", "Educação")]
-    [InlineData("BAR DO ZE", "Lazer")]
-    [InlineData("TESOURO DIRETO", "Investimentos")]
-    [InlineData("INVESTIMENTO CDB", "Investimentos")]
+    [InlineData("IFOOD *RESTAURANTE X", "food")]
+    [InlineData("SUPERMERCADO EXTRA", "food")]
+    [InlineData("Lanchonete da Esquina", "food")]
+    [InlineData("UBER EATS", "food")]
+    [InlineData("UBER *TRIP", "transport")]
+    [InlineData("99 POP", "transport")]
+    [InlineData("99*POP 1234", "transport")]
+    [InlineData("POSTO SHELL", "transport")]
+    [InlineData("Ônibus municipal", "transport")]
+    [InlineData("NETFLIX.COM", "subscriptions")]
+    [InlineData("PRIME VIDEO", "subscriptions")]
+    [InlineData("TIM S/A", "housing")]
+    [InlineData("Condomínio Ed. Sol", "housing")]
+    [InlineData("Farmácia São João", "health")]
+    [InlineData("CLINICAS INTEGRADAS", "health")]
+    [InlineData("CURSOS ONLINE", "education")]
+    [InlineData("BAR DO ZE", "leisure")]
+    [InlineData("TESOURO DIRETO", "investments")]
+    [InlineData("INVESTIMENTO CDB", "investments")]
     // O intermediário sai da descrição, mas o vendedor que aparece depois dele ainda conta.
-    [InlineData("PAG*SUPERMERCADO BOM", "Alimentação")]
-    [InlineData("MP *POSTO SHELL", "Transporte")]
+    [InlineData("PAG*SUPERMERCADO BOM", "food")]
+    [InlineData("MP *POSTO SHELL", "transport")]
     public void ReconhecePalavrasERadicais(string descricao, string esperada)
         => Assert.Equal(esperada, CategoryClassifier.Suggest(descricao, -10m, "DEBIT"));
 
@@ -55,10 +55,10 @@ public sealed class ClassificadorCategoriasTests
 
     [Fact]
     public void TransferenciaVemDoTipoMesmoComDescricaoDeOutraCategoria()
-        => Assert.Equal("Transferência", CategoryClassifier.Suggest("PADARIA", -10m, "transfer"));
+        => Assert.Equal("transfer", CategoryClassifier.Suggest("PADARIA", -10m, "transfer"));
 
     [Theory]
-    [InlineData(5000, "Salário")]
+    [InlineData(5000, "salary")]
     [InlineData(-5000, null)]
     public void SalarioSoParaEntradas(decimal valor, string? esperada)
         => Assert.Equal(esperada, CategoryClassifier.Suggest("SALARIO EMPRESA X", valor, "CREDIT"));
@@ -67,8 +67,8 @@ public sealed class ClassificadorCategoriasTests
     [Theory]
     [InlineData("PIX RECEBIDO PAGAMENTO", null)]
     [InlineData("PAGAMENTO RECEBIDO JOAO", null)]
-    [InlineData("PAGAMENTO SALARIO EMPRESA X", "Salário")]
-    [InlineData("PROVENTOS FOLHA", "Salário")]
+    [InlineData("PAGAMENTO SALARIO EMPRESA X", "salary")]
+    [InlineData("PROVENTOS FOLHA", "salary")]
     public void PagamentoSozinhoNaoViraSalario(string descricao, string? esperada)
         => Assert.Equal(esperada, CategoryClassifier.Suggest(descricao, 1500m, "CREDIT"));
 }

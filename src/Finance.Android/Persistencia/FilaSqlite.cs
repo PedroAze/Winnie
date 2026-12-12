@@ -25,8 +25,8 @@ public sealed class FilaSqlite : SQLiteOpenHelper
             var item = IdentidadeObservacao.Receber(anterior, post, hash, DateTimeOffset.Now);
             if (item == anterior) { db.SetTransactionSuccessful(); return; }
             if (Contar(pessoa) >= 10000) { EstadoCaptura.Erro = "Fila cheia. Envie ou descarte pendencias para retomar."; return; }
-            var envelope = new { eventoId = item.EventoId, instalacaoId = Guid.Parse(EstadoCaptura.Instalacao), banco, pacote, chaveNotificacao = chave,
-                postTime = post, primeiroRecebimento = item.PrimeiroRecebimento, dataLocalRecebimento = item.PrimeiroRecebimento.ToString("yyyy-MM-dd"), titulo, texto, eventoRelacionadoId = item.Relacionado };
+            var envelope = new { eventId = item.EventoId, installationId = Guid.Parse(EstadoCaptura.Instalacao), bank = banco, package = pacote, notificationKey = chave,
+                postTime = post, firstReceivedAt = item.PrimeiroRecebimento, localReceivedDate = item.PrimeiroRecebimento.ToString("yyyy-MM-dd"), title = titulo, text = texto, relatedEventId = item.Relacionado };
             var cifrado = Convert.ToBase64String(Cofre.Cifrar(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(envelope)), "finance.fila." + pessoa));
             using var values = new ContentValues(); values.Put("evento", item.EventoId.ToString()); values.Put("pessoa", pessoa); values.Put("chave", chave);
             values.Put("post", post); values.Put("hash", hash); values.Put("primeiro", item.PrimeiroRecebimento.ToString("O")); values.Put("removida", 0);
@@ -46,7 +46,8 @@ public sealed class FilaSqlite : SQLiteOpenHelper
         using var c = ReadableDatabase!.RawQuery("SELECT evento,payload FROM fila WHERE pessoa=? AND status='pendente' AND payload IS NOT NULL ORDER BY rowid LIMIT 1", new[] { pessoa });
         if (!c.MoveToFirst()) return null;
         var texto = Encoding.UTF8.GetString(Cofre.Abrir(Convert.FromBase64String(c.GetString(1)!), "finance.fila." + pessoa));
-        return (c.GetString(0)!, JsonSerializer.Deserialize<JsonElement>(texto));
+        // Itens gravados antes do refactor 4b têm os campos em português.
+        return (c.GetString(0)!, EnvelopeNotificacao.ComNomesAtuais(JsonSerializer.Deserialize<JsonElement>(texto)));
     }
     public void Reconhecer(string pessoa, string id)
     {

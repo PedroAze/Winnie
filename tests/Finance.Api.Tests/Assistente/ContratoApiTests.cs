@@ -23,7 +23,7 @@ namespace Finance.Api.Tests.Assistente;
 /// </remarks>
 public sealed class ContratoApiTests
 {
-    private const string Base = "/api/assistente";
+    private const string Base = "/api/assistant";
     private const string OpenFinance = Base + "/open-finance";
     private readonly StringBuilder _retrato = new();
 
@@ -39,37 +39,37 @@ public sealed class ContratoApiTests
         });
         using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
 
-        var pessoaId = (await Registrar("GET /perfil", ana.GetAsync(Base + "/perfil"))).GetProperty("id").GetGuid();
-        await Registrar("PUT /perfil", ana.PutAsJsonAsync(Base + "/perfil", new { nomeExibicao = "Ana" }));
+        var pessoaId = (await Registrar("GET /profile", ana.GetAsync(Base + "/profile"))).GetProperty("id").GetGuid();
+        await Registrar("PUT /profile", ana.PutAsJsonAsync(Base + "/profile", new { displayName = "Ana" }));
 
         await PercorrerCapturaERevisaoAsync(ana);
         await PercorrerOpenFinanceAsync(ana, pluggy, pessoaId);
-        await Registrar("problema (404)", ana.GetAsync($"{Base}/pendencias/{Guid.NewGuid()}"), HttpStatusCode.NotFound);
+        await Registrar("problema (404)", ana.GetAsync($"{Base}/pending-reviews/{Guid.NewGuid()}"), HttpStatusCode.NotFound);
 
         CompararComRetratoGravado(_retrato.ToString());
     }
 
     private async Task PercorrerCapturaERevisaoAsync(HttpClient ana)
     {
-        await Registrar("GET /origens", ana.GetAsync(Base + "/origens"));
+        await Registrar("GET /sources", ana.GetAsync(Base + "/sources"));
         var instalacao = Guid.NewGuid();
-        await Registrar("PUT /instalacoes/{id}", ana.PutAsJsonAsync($"{Base}/instalacoes/{instalacao}",
-            new { origens = new[] { "nubank" }, capturaAtiva = true }));
+        await Registrar("PUT /installations/{id}", ana.PutAsJsonAsync($"{Base}/installations/{instalacao}",
+            new { sources = new[] { "nubank" }, captureEnabled = true }));
 
-        await Registrar("POST /observacoes", ana.PostAsJsonAsync(Base + "/observacoes", Envelope(instalacao)), HttpStatusCode.Created);
-        var pendencias = await Registrar("GET /pendencias", ana.GetAsync(Base + "/pendencias"));
-        var pendenciaId = pendencias.GetProperty("itens")[0].GetProperty("id").GetString();
+        await Registrar("POST /notifications", ana.PostAsJsonAsync(Base + "/notifications", Envelope(instalacao)), HttpStatusCode.Created);
+        var pendencias = await Registrar("GET /pending-reviews", ana.GetAsync(Base + "/pending-reviews"));
+        var pendenciaId = pendencias.GetProperty("items")[0].GetProperty("id").GetString();
 
-        var detalhe = await ana.GetAsync($"{Base}/pendencias/{pendenciaId}");
-        await Registrar("GET /pendencias/{id}", Task.FromResult(detalhe));
-        var confirmacao = await EnviarComVersao(ana, HttpMethod.Post, $"{Base}/pendencias/{pendenciaId}/confirmacao", detalhe.Headers.ETag!,
-            new { valor = "12.34", moeda = "BRL", tipo = "saida", data = "2026-10-03", categoria = "alimentacao" });
-        var movimentoId = (await Registrar("POST /pendencias/{id}/confirmacao", Task.FromResult(confirmacao))).GetProperty("id").GetString();
+        var detalhe = await ana.GetAsync($"{Base}/pending-reviews/{pendenciaId}");
+        await Registrar("GET /pending-reviews/{id}", Task.FromResult(detalhe));
+        var confirmacao = await EnviarComVersao(ana, HttpMethod.Post, $"{Base}/pending-reviews/{pendenciaId}/confirmation", detalhe.Headers.ETag!,
+            new { amount = "12.34", currency = "BRL", type = "outflow", date = "2026-10-03", category = "food" });
+        var movimentoId = (await Registrar("POST /pending-reviews/{id}/confirmation", Task.FromResult(confirmacao))).GetProperty("id").GetString();
 
-        var movimento = await ana.GetAsync($"{Base}/movimentacoes/{movimentoId}");
-        await Registrar("GET /movimentacoes/{id}", Task.FromResult(movimento));
-        await Registrar("PUT /movimentacoes/{id}", EnviarComVersao(ana, HttpMethod.Put, $"{Base}/movimentacoes/{movimentoId}", movimento.Headers.ETag!,
-            new { valor = "20.00", moeda = "BRL", tipo = "saida", data = "2026-10-02", categoria = "alimentacao", fonte = "Mercado" }));
+        var movimento = await ana.GetAsync($"{Base}/transactions/{movimentoId}");
+        await Registrar("GET /transactions/{id}", Task.FromResult(movimento));
+        await Registrar("PUT /transactions/{id}", EnviarComVersao(ana, HttpMethod.Put, $"{Base}/transactions/{movimentoId}", movimento.Headers.ETag!,
+            new { amount = "20.00", currency = "BRL", type = "outflow", date = "2026-10-02", category = "food", source = "Mercado" }));
     }
 
     private async Task PercorrerOpenFinanceAsync(HttpClient ana, PluggyFake pluggy, Guid pessoaId)
@@ -79,53 +79,53 @@ public sealed class ContratoApiTests
         pluggy.Accounts.Add(new("acc-cartao", "CREDIT", "CREDIT_CARD", "9876", "Cartao", "Cartao Gold", -80m, "item-1", "BRL"));
 
         await Registrar("POST /open-finance/connect-token", ana.PostAsJsonAsync(OpenFinance + "/connect-token", new { }));
-        var conexaoId = (await Registrar("POST /open-finance/conexoes",
-            ana.PostAsJsonAsync(OpenFinance + "/conexoes", new { itemId = "item-1" }))).GetProperty("id").GetGuid();
-        await Registrar("GET /open-finance/conexoes", ana.GetAsync(OpenFinance + "/conexoes"));
-        await Registrar("GET /open-finance/conexoes-salvas", ana.GetAsync(OpenFinance + "/conexoes-salvas"));
-        await Registrar("GET /open-finance/conexoes-locais", ana.GetAsync(OpenFinance + "/conexoes-locais"));
+        var conexaoId = (await Registrar("POST /open-finance/connections",
+            ana.PostAsJsonAsync(OpenFinance + "/connections", new { itemId = "item-1" }))).GetProperty("id").GetGuid();
+        await Registrar("GET /open-finance/connections", ana.GetAsync(OpenFinance + "/connections"));
+        await Registrar("GET /open-finance/saved-connections", ana.GetAsync(OpenFinance + "/saved-connections"));
+        await Registrar("GET /open-finance/local-connections", ana.GetAsync(OpenFinance + "/local-connections"));
 
-        await Registrar("POST /open-finance/conexoes/{id}/contas/sincronizar",
-            ana.PostAsJsonAsync($"{OpenFinance}/conexoes/{conexaoId}/contas/sincronizar", new { }));
-        var contas = await Registrar("GET /open-finance/conexoes/{id}/contas", ana.GetAsync($"{OpenFinance}/conexoes/{conexaoId}/contas"));
-        var contaIds = contas.GetProperty("contas").EnumerateArray()
+        await Registrar("POST /open-finance/connections/{id}/accounts/sync",
+            ana.PostAsJsonAsync($"{OpenFinance}/connections/{conexaoId}/accounts/sync", new { }));
+        var contas = await Registrar("GET /open-finance/connections/{id}/accounts", ana.GetAsync($"{OpenFinance}/connections/{conexaoId}/accounts"));
+        var contaIds = contas.GetProperty("accounts").EnumerateArray()
             .ToDictionary(x => x.GetProperty("accountId").GetString()!, x => x.GetProperty("id").GetGuid());
 
-        await Registrar("POST /open-finance/contas/{id}/transacoes/sincronizar",
-            ana.PostAsJsonAsync($"{OpenFinance}/contas/{contaIds["acc-cartao"]}/transacoes/sincronizar", new { }));
-        await ana.PostAsJsonAsync($"{OpenFinance}/contas/{contaIds["acc-conta"]}/transacoes/sincronizar", new { });
-        var transacoes = await Registrar("GET /open-finance/contas/{id}/transacoes",
-            ana.GetAsync($"{OpenFinance}/contas/{contaIds["acc-conta"]}/transacoes"));
-        var pixId = transacoes.GetProperty("transacoes").EnumerateArray()
+        await Registrar("POST /open-finance/accounts/{id}/transactions/sync",
+            ana.PostAsJsonAsync($"{OpenFinance}/accounts/{contaIds["acc-cartao"]}/transactions/sync", new { }));
+        await ana.PostAsJsonAsync($"{OpenFinance}/accounts/{contaIds["acc-conta"]}/transactions/sync", new { });
+        var transacoes = await Registrar("GET /open-finance/accounts/{id}/transactions",
+            ana.GetAsync($"{OpenFinance}/accounts/{contaIds["acc-conta"]}/transactions"));
+        var pixId = transacoes.GetProperty("transactions").EnumerateArray()
             .Single(x => x.GetProperty("transactionId").GetString() == "t-pix").GetProperty("id").GetGuid();
 
-        await Registrar("PATCH /open-finance/transacoes/{id}/revisao", ana.PatchAsJsonAsync(
-            $"{OpenFinance}/transacoes/{pixId}/revisao", new { revisao = "confirmada", categoria = "Lazer", descricaoPessoal = "Show" }));
+        await Registrar("PATCH /open-finance/transactions/{id}/review", ana.PatchAsJsonAsync(
+            $"{OpenFinance}/transactions/{pixId}/review", new { review = "confirmed", category = "leisure", personalDescription = "Show" }));
 
         await PercorrerHistoricoAsync(ana);
         await PercorrerCategoriasAsync(ana);
 
-        await Registrar("POST /open-finance/historico/conciliacao", ana.PostAsJsonAsync(OpenFinance + "/historico/conciliacao", new { }));
-        await Registrar("DELETE /open-finance/conexoes/{id}", ana.DeleteAsync($"{OpenFinance}/conexoes/{conexaoId}"), HttpStatusCode.NoContent);
+        await Registrar("POST /open-finance/history/reconciliation", ana.PostAsJsonAsync(OpenFinance + "/history/reconciliation", new { }));
+        await Registrar("DELETE /open-finance/connections/{id}", ana.DeleteAsync($"{OpenFinance}/connections/{conexaoId}"), HttpStatusCode.NoContent);
     }
 
     private async Task PercorrerHistoricoAsync(HttpClient ana)
     {
-        const string periodo = "dataInicial=2026-09-01&dataFinal=2026-09-30";
-        await Registrar("GET /open-finance/historico/opcoes-filtro", ana.GetAsync(OpenFinance + "/historico/opcoes-filtro"));
-        await Registrar("GET /open-finance/historico/transacoes", ana.GetAsync($"{OpenFinance}/historico/transacoes?{periodo}"));
-        await Registrar("GET /open-finance/historico/resumo-categorias", ana.GetAsync($"{OpenFinance}/historico/resumo-categorias?{periodo}"));
-        await Registrar("GET /open-finance/historico/resumo-mensal", ana.GetAsync(OpenFinance + "/historico/resumo-mensal"));
+        const string periodo = "startDate=2026-09-01&endDate=2026-09-30";
+        await Registrar("GET /open-finance/history/filter-options", ana.GetAsync(OpenFinance + "/history/filter-options"));
+        await Registrar("GET /open-finance/history/transactions", ana.GetAsync($"{OpenFinance}/history/transactions?{periodo}"));
+        await Registrar("GET /open-finance/history/category-summary", ana.GetAsync($"{OpenFinance}/history/category-summary?{periodo}"));
+        await Registrar("GET /open-finance/history/monthly-summary", ana.GetAsync(OpenFinance + "/history/monthly-summary"));
     }
 
     private async Task PercorrerCategoriasAsync(HttpClient ana)
     {
-        await Registrar("POST /open-finance/historico/categorias/sugerir", ana.PostAsJsonAsync(OpenFinance + "/historico/categorias/sugerir", new { }));
-        await Registrar("POST /open-finance/historico/estabelecimentos/enriquecer",
-            ana.PostAsJsonAsync(OpenFinance + "/historico/estabelecimentos/enriquecer", new { }));
-        await Registrar("GET /open-finance/historico/regras-categoria", ana.GetAsync(OpenFinance + "/historico/regras-categoria"));
-        await Registrar("POST /open-finance/historico/regras-categoria/reaplicar",
-            ana.PostAsJsonAsync(OpenFinance + "/historico/regras-categoria/reaplicar", new { }));
+        await Registrar("POST /open-finance/history/categories/suggest", ana.PostAsJsonAsync(OpenFinance + "/history/categories/suggest", new { }));
+        await Registrar("POST /open-finance/history/merchants/enrich",
+            ana.PostAsJsonAsync(OpenFinance + "/history/merchants/enrich", new { }));
+        await Registrar("GET /open-finance/history/category-rules", ana.GetAsync(OpenFinance + "/history/category-rules"));
+        await Registrar("POST /open-finance/history/category-rules/reapply",
+            ana.PostAsJsonAsync(OpenFinance + "/history/category-rules/reapply", new { }));
     }
 
     // Descrições sem CNPJ: o enriquecimento não chama a BrasilAPI de verdade.
@@ -142,9 +142,9 @@ public sealed class ContratoApiTests
 
     private static object Envelope(Guid instalacao) => new
     {
-        instalacaoId = instalacao, eventoId = Guid.NewGuid(), banco = "nubank", pacote = "com.nu.production",
-        chaveNotificacao = "synthetic-key", postTime = 1L, primeiroRecebimento = "2026-10-03T09:00:00-03:00",
-        dataLocalRecebimento = "2026-10-03", titulo = "Teste sintetico", texto = "Compra sintetica"
+        installationId = instalacao, eventId = Guid.NewGuid(), bank = "nubank", package = "com.nu.production",
+        notificationKey = "synthetic-key", postTime = 1L, firstReceivedAt = "2026-10-03T09:00:00-03:00",
+        localReceivedDate = "2026-10-03", title = "Teste sintetico", text = "Compra sintetica"
     };
 
     private static Task<HttpResponseMessage> EnviarComVersao(HttpClient client, HttpMethod metodo, string rota, EntityTagHeaderValue versao, object corpo)

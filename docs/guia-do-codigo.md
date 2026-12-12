@@ -93,26 +93,26 @@ a pessoa pode executar a operação. As duas coisas não são sinônimos.
 
 ## 6. Endpoint, JSON, DTO e HTTP
 
-Um endpoint é uma operação publicada em um endereço. `GET /api/assistente/perfil` consulta;
-`PUT /api/assistente/perfil` salva. O cliente envia e recebe JSON, um formato de dados em texto.
+Um endpoint é uma operação publicada em um endereço. `GET /api/assistant/profile` consulta;
+`PUT /api/assistant/profile` salva. O cliente envia e recebe JSON, um formato de dados em texto.
 Um DTO/record de entrada descreve os dados que podem atravessar esse contrato.
 
 Rotas relevantes já mapeadas no modo Assistente:
 
 | Operação | Finalidade |
 | --- | --- |
-| `POST /api/assistente/auth/register` | Cadastrar acesso |
-| `POST /api/assistente/auth/login` | Obter tokens após credenciais válidas e email confirmado |
-| `GET` / `PUT /api/assistente/perfil` | Consultar e salvar identificação pessoal |
-| `GET /api/assistente/origens` | Consultar origens previstas e estado dos formatos |
-| `PUT /api/assistente/instalacoes/{id}` | Registrar seleção e autorização de captura |
-| `POST /api/assistente/observacoes` | Receber uma notificação capturada |
-| `GET /api/assistente/pendencias` | Listar observações para revisão |
-| `POST /api/assistente/pendencias/{id}/confirmacao` | Criar registro confirmado a partir de uma pendência |
-| `GET` / `PUT` / `DELETE /api/assistente/movimentacoes/{id}` | Consultar, corrigir ou excluir um registro específico |
-| `GET /api/assistente/open-finance/conexoes` | Consultar conexões Pluggy autorizadas, somente leitura |
-| `POST /api/assistente/open-finance/conexoes` | Registrar o Item Pluggy autorizado da pessoa |
-| `GET /api/assistente/open-finance/conexoes-salvas` | Consultar conexões Pluggy persistidas por pessoa |
+| `POST /api/assistant/auth/register` | Cadastrar acesso |
+| `POST /api/assistant/auth/login` | Obter tokens após credenciais válidas e email confirmado |
+| `GET` / `PUT /api/assistant/profile` | Consultar e salvar identificação pessoal |
+| `GET /api/assistant/sources` | Consultar origens previstas e estado dos formatos |
+| `PUT /api/assistant/installations/{id}` | Registrar seleção e autorização de captura |
+| `POST /api/assistant/notifications` | Receber uma notificação capturada |
+| `GET /api/assistant/pending-reviews` | Listar observações para revisão |
+| `POST /api/assistant/pending-reviews/{id}/confirmation` | Criar registro confirmado a partir de uma pendência |
+| `GET` / `PUT` / `DELETE /api/assistant/transactions/{id}` | Consultar, corrigir ou excluir um registro específico |
+| `GET /api/assistant/open-finance/connections` | Consultar conexões Pluggy autorizadas, somente leitura |
+| `POST /api/assistant/open-finance/connections` | Registrar o Item Pluggy autorizado da pessoa |
+| `GET /api/assistant/open-finance/saved-connections` | Consultar conexões Pluggy persistidas por pessoa |
 
 Esta tabela não anuncia uma rota de listagem geral de movimentações: ela ainda está pendente.
 O [contrato HTTP](../specs/006-assistente-financeiro/contracts/http.md) também contém planejamento;

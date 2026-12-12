@@ -41,7 +41,7 @@ public class ModoAplicacaoTests
 
     [Theory]
     [InlineData("Assistente,Laboratorio")]
-    [InlineData("desconhecido")]
+    [InlineData("unknown")]
     public void RejeitaModoInvalidoOuSimultaneo(string modo)
     {
         using var factory = Factory(modo);
