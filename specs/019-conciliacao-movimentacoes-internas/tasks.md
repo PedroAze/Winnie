@@ -8,5 +8,5 @@
 - [x] T006 Conciliar após cada sincronização e em `POST /historico/conciliacao`; desfazer em `DELETE /transacoes/{id}/contrapartida`.
 - [x] T007 Resumos excluem pares; histórico indica movimentação interna.
 - [x] T008 Android: marcação no histórico e botão para desfazer no detalhe.
-- [x] T010 Conciliação independente da ordem de sincronização: cada rodada recalcula também os pares existentes e separa os que passaram a empatar (achado na validação com dados reais).
+- [x] T010 Conciliação independente da ordem de sincronização: cada rodada recalcula também os pares existentes e separa os que passaram a empatar (falha de lógica achada ao revisar a validação; nos dados reais os pares já estavam certos).
 - [ ] T009 Validar no celular com os dados reais: conferir alguns pares e o total mensal antes/depois.
