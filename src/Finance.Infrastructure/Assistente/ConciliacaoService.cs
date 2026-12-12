@@ -3,36 +3,58 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Infrastructure.Assistente;
 
+/// <summary>Quantos pares a rodada criou e quantos pares automáticos antigos ela separou.</summary>
+public sealed record ResultadoConciliacao(int Formados, int Desfeitos);
+
 /// <summary>
 /// Aplica o <see cref="ConciliadorMovimentacoesInternas"/> às transações da pessoa atual
 /// e grava os pares. As regras ficam no domínio; aqui só se busca e se salva.
 /// </summary>
 public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pessoa)
 {
-    /// <summary>Pareia as transações ainda livres. Devolve quantos pares novos foram gravados.</summary>
-    public async Task<int> ConciliarAsync(CancellationToken ct)
+    /// <summary>
+    /// Refaz a conciliação sobre todas as transações da pessoa, inclusive as já pareadas.
+    /// Assim o resultado depende só do conjunto de transações, e não da ordem em que as contas
+    /// foram sincronizadas: um par antigo que passa a empatar com uma transação nova é separado.
+    /// Pares recusados pela pessoa e transações descartadas ficam de fora.
+    /// </summary>
+    public async Task<ResultadoConciliacao> ConciliarAsync(CancellationToken ct)
     {
         var candidatos = await (
             from transacao in db.TransacoesOpenFinance
             join conta in db.ContasOpenFinance on transacao.ContaId equals conta.Id
             where transacao.PessoaId == pessoa.Id && conta.PessoaId == pessoa.Id
-                && transacao.ContrapartidaId == null && !transacao.ContrapartidaRecusada
-                && transacao.Revisao != "descartada"
+                && !transacao.ContrapartidaRecusada && transacao.Revisao != "descartada"
             select new CandidatoConciliacao(
                 transacao.Id, transacao.ContaId, conta.Tipo, transacao.Data, transacao.ValorEfetivo, transacao.Moeda))
             .ToListAsync(ct);
 
-        var pares = ConciliadorMovimentacoesInternas.Encontrar(candidatos);
-        if (pares.Count == 0) return 0;
+        var esperados = ConciliadorMovimentacoesInternas.Encontrar(candidatos).ToHashSet();
+        var pareadas = await db.TransacoesOpenFinance
+            .Where(x => x.PessoaId == pessoa.Id && x.ContrapartidaId != null)
+            .ToDictionaryAsync(x => x.Id, ct);
+        var atuais = pareadas.Values
+            .Where(x => x.ValorEfetivo < 0m)
+            .Select(x => new ParConciliado(x.Id, x.ContrapartidaId!.Value))
+            .ToHashSet();
 
-        var ids = pares.SelectMany(par => new[] { par.SaidaId, par.EntradaId }).ToList();
-        var transacoes = await db.TransacoesOpenFinance
+        var desfazer = atuais.Except(esperados).ToList();
+        var formar = esperados.Except(atuais).ToList();
+        if (desfazer.Count == 0 && formar.Count == 0) return new(0, 0);
+
+        // Separa antes de formar: uma transação pode trocar de par na mesma rodada.
+        foreach (var par in desfazer)
+            TransacaoOpenFinance.Separar(pareadas[par.SaidaId], pareadas[par.EntradaId]);
+
+        var ids = formar.SelectMany(par => new[] { par.SaidaId, par.EntradaId }).ToList();
+        var livres = await db.TransacoesOpenFinance
             .Where(x => x.PessoaId == pessoa.Id && ids.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, ct);
-        foreach (var par in pares)
-            TransacaoOpenFinance.Parear(transacoes[par.SaidaId], transacoes[par.EntradaId]);
+        foreach (var par in formar)
+            TransacaoOpenFinance.Parear(livres[par.SaidaId], livres[par.EntradaId]);
+
         await db.SaveChangesAsync(ct);
-        return pares.Count;
+        return new(formar.Count, desfazer.Count);
     }
 
     /// <summary>

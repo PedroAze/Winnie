@@ -46,6 +46,23 @@ public sealed class TransacaoOpenFinanceTests
     }
 
     [Fact]
+    public void SepararDesfazOParSemVirarRecusa()
+    {
+        var saida = Nova(-500m, "DEBIT");
+        var entrada = Nova(500m, "CREDIT");
+        TransacaoOpenFinance.Parear(saida, entrada);
+
+        TransacaoOpenFinance.Separar(entrada, saida);
+
+        Assert.Null(saida.ContrapartidaId);
+        Assert.False(saida.ContrapartidaRecusada);
+        Assert.False(entrada.ContrapartidaRecusada);
+        TransacaoOpenFinance.Parear(saida, entrada); // a conciliação pode voltar a pareá-las
+        Assert.Equal(entrada.Id, saida.ContrapartidaId);
+        Assert.Throws<InvalidOperationException>(() => TransacaoOpenFinance.Separar(saida, Nova(500m, "CREDIT")));
+    }
+
+    [Fact]
     public void NaoPareiaConsigoMesmaNemQuemJaTemPar()
     {
         var saida = Nova(-500m, "DEBIT");

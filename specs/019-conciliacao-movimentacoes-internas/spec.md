@@ -56,13 +56,15 @@ Contagens agregadas do banco local. Nenhuma descrição foi lida.
 
   Cartão → banco ficou de fora (1 caso nos dados, normalmente estorno).
 - **Ambiguidade não é resolvida no chute.** Um lançamento é pareado com o candidato mais próximo na data. Se houver empate nessa distância, ele fica sem par.
-- Lançamento descartado na revisão, ou cujo par a pessoa desfez, não entra no pareamento.
+- Lançamento descartado na revisão, ou cujo par a pessoa desfez, não entra no pareamento. Se ele já tinha par automático, perde o par na rodada seguinte.
 - O pareamento roda depois de cada sincronização de transações e sob demanda (`POST /historico/conciliacao`).
+- **Cada rodada recalcula tudo, inclusive os pares já formados.** O resultado depende só do conjunto de transações, e não da ordem em que as contas sincronizam. Um par automático antigo que passa a empatar com uma transação recém-importada é separado (sem virar recusa), e uma transação pode trocar de par se chegar um candidato mais próximo.
 
 ## Decisões
 
 - **Sentido pelo tipo, não pelo sinal.** O sinal depende da convenção de cada tipo de conta; o tipo não. O valor original do banco continua guardado em `Valor`, e o efetivo fica em `ValorEfetivo`, calculado pelo domínio a cada importação.
 - **Par automático com desfazer, em vez de sugestão para confirmar.** Com 55 pares nos dados reais, pedir confirmação de cada um seria trabalho manual demais. A regra é conservadora (ambiguidade fica sem par) e o desfazer é permanente, então um erro custa um toque.
+- **Recalcular em vez de só parear o que está livre.** A primeira versão olhava só transações sem par, então um par formado numa sincronização anterior nunca era reavaliado: se a conta corrente sincronizasse antes do cartão, um empate que surgisse depois não era detectado. A falha apareceu ao revisar a validação de 12/12/2026. Lá, uma análise por dia (sem a hora) sugeriu dois casos assim, mas pela hora os dois pares estavam certos: a saída do banco tinha o mesmo instante de um pagamento de cartão, e o outro pagamento de mesmo valor estava horas depois. A correção ficou porque a falha na lógica é real e está coberta por testes. Recalcular custa uma consulta a mais por sincronização e torna o resultado previsível.
 - **O pagamento da fatura sai dos totais também na visão "contas".** Ele é dinheiro indo da conta para o cartão. A despesa real são as compras, que aparecem na visão de cartões. Assim a mesma regra vale para todas as fontes.
 
 ## Limitações conhecidas

@@ -15,7 +15,10 @@ public static partial class PluggyEndpoints
     }
 
     private static async Task<IResult> ConciliarAsync(ConciliacaoService conciliacao, CancellationToken ct)
-        => Results.Ok(new { pares = await conciliacao.ConciliarAsync(ct) });
+    {
+        var resultado = await conciliacao.ConciliarAsync(ct);
+        return Results.Ok(new { pares = resultado.Formados, desfeitos = resultado.Desfeitos });
+    }
 
     /// <summary>A pessoa diz que o par está errado: os dois voltam aos totais e não são pareados de novo.</summary>
     private static async Task<IResult> DesfazerContrapartidaAsync(

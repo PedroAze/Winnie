@@ -152,8 +152,12 @@ public static partial class PluggyEndpoints
 
         await db.SaveChangesAsync(ct);
         // Depois de salvar: a outra ponta de uma transferência pode estar em outra conta já importada.
-        var conciliadas = await conciliacao.ConciliarAsync(ct);
-        return Results.Ok(new { importadas, conciliadas, proximaPagina = (string?)null, completa = true });
+        var conciliacaoFeita = await conciliacao.ConciliarAsync(ct);
+        return Results.Ok(new
+        {
+            importadas, conciliadas = conciliacaoFeita.Formados, paresDesfeitos = conciliacaoFeita.Desfeitos,
+            proximaPagina = (string?)null, completa = true
+        });
     }
 
     // Usa o ValorEfetivo: no cartão o valor do banco vem com o sinal invertido (spec 019),

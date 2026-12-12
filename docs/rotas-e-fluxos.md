@@ -27,7 +27,7 @@ Prefixo: `/api/assistente/open-finance`. Todas as rotas exigem login. O registro
 | --- | --- | --- |
 | POST `/conexoes/{conexaoId}/contas/sincronizar` | Guid local da conexão | Busca contas do item, atualiza/adiciona e salva; retorna a quantidade informada pelo provedor |
 | GET `/conexoes/{conexaoId}/contas` | Guid local da conexão | Envelope `total`/`contas`, com tipo, saldo opcional, moeda e data de atualização |
-| POST `/contas/{contaId}/transacoes/sincronizar` | Guid local da conta | Percorre todas as páginas, atualiza/adiciona transações e sugere categoria (regra aprendida da pessoa → classificador por palavra-chave); salva só após a leitura completa e, em seguida, roda a conciliação de movimentações internas. Retorna `importadas`, `conciliadas` (pares novos), `proximaPagina: null`, `completa: true` |
+| POST `/contas/{contaId}/transacoes/sincronizar` | Guid local da conta | Percorre todas as páginas, atualiza/adiciona transações e sugere categoria (regra aprendida da pessoa → classificador por palavra-chave); salva só após a leitura completa e, em seguida, roda a conciliação de movimentações internas. Retorna `importadas`, `conciliadas` (pares novos), `paresDesfeitos` (pares automáticos antigos que deixaram de valer), `proximaPagina: null`, `completa: true` |
 | GET `/contas/{contaId}/transacoes` | Guid, `pagina` (padrão 1, até 10000), `estado`/`revisao` opcionais | Página de 50 transações, da mais recente para a mais antiga (o Id desempata datas iguais). Retorna `total`, `pagina`, `itensPorPagina`, `temPaginaAnterior` e `temProximaPagina`; página fora do intervalo responde 422 |
 | PATCH `/transacoes/{transacaoId}/revisao` | `revisao`, categoria/descrição e conciliação opcionais | Atualiza campos pessoais da transação. Se vier categoria, grava/atualiza a regra do estabelecimento para as próximas importações. Não altera nada no banco externo |
 
@@ -48,7 +48,7 @@ Nos resumos, sem `moeda` a API escolhe BRL (ou a primeira disponível); uma moed
 
 | Método e sufixo | Entrada | Ação e resultado |
 | --- | --- | --- |
-| POST `/historico/conciliacao` | Pessoa autenticada | Pareia movimentações internas ainda livres (também roda após cada sincronização); retorna `pares` |
+| POST `/historico/conciliacao` | Pessoa autenticada | Refaz a conciliação sobre todas as transações, inclusive as já pareadas (também roda após cada sincronização); retorna `pares` (novos) e `desfeitos` |
 | DELETE `/transacoes/{transacaoId}/contrapartida` | Guid de uma das pontas | Desfaz o par de vez: as duas voltam aos totais e não são pareadas de novo. `204`, ou `404` se não houver par |
 
 Uma movimentação interna é dinheiro que saiu de uma conta da pessoa e entrou em outra dela: transferência entre contas (`BANK` → `BANK`) ou pagamento de fatura (`BANK` → `CREDIT`). O par exige mesmo valor, mesma moeda, sentidos opostos e até 3 dias de diferença; empate entre candidatos deixa sem par. Regras, evidência dos dados e limitações em [specs/019](../specs/019-conciliacao-movimentacoes-internas/spec.md).
