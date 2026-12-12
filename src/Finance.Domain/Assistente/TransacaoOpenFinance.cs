@@ -33,8 +33,8 @@ public sealed class TransacaoOpenFinance
     public bool InvestimentoRecusado { get; private set; }
     public DateTimeOffset AtualizadaEm { get; private set; }
 
-    /// <summary>Transferência entre contas próprias, pagamento de fatura ou investimento: não entra nos totais.</summary>
-    public bool MovimentacaoInterna => ContrapartidaId is not null || Investimento;
+    /// <summary>Transfer between own accounts, card bill payment or investment: left out of the totals.</summary>
+    public bool IsInternalMovement => ContrapartidaId is not null || Investimento;
 
     private TransacaoOpenFinance() { }
 
@@ -102,59 +102,49 @@ public sealed class TransacaoOpenFinance
         return true;
     }
 
-    /// <summary>Liga duas transações da mesma pessoa como as duas pontas de uma movimentação interna.</summary>
-    public static void Parear(TransacaoOpenFinance saida, TransacaoOpenFinance entrada)
+    /// <summary>Links two transactions of the same person as the two sides of an internal transfer.</summary>
+    public static void Pair(TransacaoOpenFinance outgoing, TransacaoOpenFinance incoming)
     {
-        if (saida.Id == entrada.Id || saida.PessoaId != entrada.PessoaId)
-            throw new InvalidOperationException("Só transações diferentes da mesma pessoa formam um par.");
-        if (saida.ContrapartidaId is not null || entrada.ContrapartidaId is not null)
-            throw new InvalidOperationException("A transação já faz parte de um par.");
-        if (saida.ContrapartidaRecusada || entrada.ContrapartidaRecusada)
-            throw new InvalidOperationException("A pessoa já recusou um par para esta transação.");
-        saida.ContrapartidaId = entrada.Id;
-        entrada.ContrapartidaId = saida.Id;
+        if (outgoing.Id == incoming.Id || outgoing.PessoaId != incoming.PessoaId)
+            throw new InvalidOperationException("Only two different transactions of the same person can be paired.");
+        if (outgoing.ContrapartidaId is not null || incoming.ContrapartidaId is not null)
+            throw new InvalidOperationException("The transaction is already paired.");
+        if (outgoing.ContrapartidaRecusada || incoming.ContrapartidaRecusada)
+            throw new InvalidOperationException("The person already rejected a pair for this transaction.");
+        outgoing.ContrapartidaId = incoming.Id;
+        incoming.ContrapartidaId = outgoing.Id;
     }
 
-    /// <summary>Desfaz o par e impede que qualquer uma das duas volte a ser pareada automaticamente.</summary>
-    public static void Desfazer(TransacaoOpenFinance uma, TransacaoOpenFinance outra)
-        => Romper(uma, outra, recusadoPelaPessoa: true);
-
     /// <summary>
-    /// Desfaz um par automático que deixou de valer quando a conciliação foi refeita (por exemplo,
-    /// chegou uma transação que empata com ele). Não é recusa: as duas podem ser pareadas de novo.
+    /// Breaks an automatic pair that no longer holds after reconciliation ran again (for example,
+    /// a new transaction now ties with it). Both transactions can be paired again later.
     /// </summary>
-    public static void Separar(TransacaoOpenFinance uma, TransacaoOpenFinance outra)
-        => Romper(uma, outra, recusadoPelaPessoa: false);
-
-    /// <summary>
-    /// Marca ou desmarca como investimento conforme a conciliação reconheceu. Respeita a recusa
-    /// da pessoa. Devolve verdadeiro quando a marcação mudou.
-    /// </summary>
-    public bool DefinirInvestimento(bool reconhecido)
+    public static void Unpair(TransacaoOpenFinance one, TransacaoOpenFinance other)
     {
-        var novo = reconhecido && !InvestimentoRecusado;
-        if (novo == Investimento) return false;
-        Investimento = novo;
-        return true;
+        if (one.ContrapartidaId != other.Id || other.ContrapartidaId != one.Id)
+            throw new InvalidOperationException("The transactions are not paired with each other.");
+        one.ContrapartidaId = null;
+        other.ContrapartidaId = null;
     }
 
-    /// <summary>A pessoa diz que não é investimento: volta aos totais e não é marcada de novo.</summary>
-    public void RecusarInvestimento()
+    /// <summary>The person says the pair is wrong: it is broken and neither side is paired automatically again.</summary>
+    public static void RejectPair(TransacaoOpenFinance one, TransacaoOpenFinance other)
     {
-        if (!Investimento) throw new InvalidOperationException("A transação não está marcada como investimento.");
+        Unpair(one, other);
+        one.ContrapartidaRecusada = true;
+        other.ContrapartidaRecusada = true;
+    }
+
+    /// <summary>Marks or unmarks the transaction as an investment movement, unless the person rejected the mark.</summary>
+    public void ApplyInvestmentRecognition(bool recognized)
+        => Investimento = recognized && !InvestimentoRecusado;
+
+    /// <summary>The person says it is not an investment: it goes back into the totals and is never marked again.</summary>
+    public void RejectInvestment()
+    {
+        if (!Investimento) throw new InvalidOperationException("The transaction is not marked as an investment.");
         Investimento = false;
         InvestimentoRecusado = true;
-    }
-
-    private static void Romper(TransacaoOpenFinance uma, TransacaoOpenFinance outra, bool recusadoPelaPessoa)
-    {
-        if (uma.ContrapartidaId != outra.Id || outra.ContrapartidaId != uma.Id)
-            throw new InvalidOperationException("As transações não formam um par.");
-        foreach (var transacao in new[] { uma, outra })
-        {
-            transacao.ContrapartidaId = null;
-            transacao.ContrapartidaRecusada |= recusadoPelaPessoa;
-        }
     }
 
     // Medido nos dados do Pluggy (spec 019): DEBIT é sempre saída e CREDIT sempre entrada,

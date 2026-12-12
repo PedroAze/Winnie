@@ -7,7 +7,7 @@ namespace Finance.Infrastructure.Assistente;
 public sealed record ResultadoConciliacao(int Formados, int Desfeitos);
 
 /// <summary>
-/// Aplica o <see cref="ConciliadorMovimentacoesInternas"/> às transações da pessoa atual
+/// Aplica o <see cref="InternalTransferMatcher"/> às transações da pessoa atual
 /// e grava os pares. As regras ficam no domínio; aqui só se busca e se salva.
 /// </summary>
 public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pessoa)
@@ -27,19 +27,19 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
             join conta in db.ContasOpenFinance on transacao.ContaId equals conta.Id
             where transacao.PessoaId == pessoa.Id && conta.PessoaId == pessoa.Id
                 && !transacao.ContrapartidaRecusada && transacao.Revisao != "descartada"
-            select new CandidatoConciliacao(
+            select new TransferCandidate(
                 transacao.Id, transacao.ContaId, conta.Tipo, transacao.Data, transacao.ValorEfetivo, transacao.Moeda))
             .ToListAsync(ct))
             .Where(x => !investimentos.Contains(x.Id))
             .ToList();
 
-        var esperados = ConciliadorMovimentacoesInternas.Encontrar(candidatos).ToHashSet();
+        var esperados = InternalTransferMatcher.FindPairs(candidatos).ToHashSet();
         var pareadas = await db.TransacoesOpenFinance
             .Where(x => x.PessoaId == pessoa.Id && x.ContrapartidaId != null)
             .ToDictionaryAsync(x => x.Id, ct);
         var atuais = pareadas.Values
             .Where(x => x.ValorEfetivo < 0m)
-            .Select(x => new ParConciliado(x.Id, x.ContrapartidaId!.Value))
+            .Select(x => new TransferPair(x.Id, x.ContrapartidaId!.Value))
             .ToHashSet();
 
         var desfazer = atuais.Except(esperados).ToList();
@@ -47,14 +47,14 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
 
         // Separa antes de formar: uma transação pode trocar de par na mesma rodada.
         foreach (var par in desfazer)
-            TransacaoOpenFinance.Separar(pareadas[par.SaidaId], pareadas[par.EntradaId]);
+            TransacaoOpenFinance.Unpair(pareadas[par.OutgoingId], pareadas[par.IncomingId]);
 
-        var ids = formar.SelectMany(par => new[] { par.SaidaId, par.EntradaId }).ToList();
+        var ids = formar.SelectMany(par => new[] { par.OutgoingId, par.IncomingId }).ToList();
         var livres = await db.TransacoesOpenFinance
             .Where(x => x.PessoaId == pessoa.Id && ids.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, ct);
         foreach (var par in formar)
-            TransacaoOpenFinance.Parear(livres[par.SaidaId], livres[par.EntradaId]);
+            TransacaoOpenFinance.Pair(livres[par.OutgoingId], livres[par.IncomingId]);
 
         await db.SaveChangesAsync(ct);
         return new(formar.Count, desfazer.Count);
@@ -78,7 +78,7 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
         foreach (var transacao in transacoes)
         {
             var naConta = contasBancarias.Contains(transacao.ContaId);
-            transacao.DefinirInvestimento(naConta && MovimentacaoInvestimento.Reconhece(transacao.Descricao));
+            transacao.ApplyInvestmentRecognition(naConta && InvestmentDescription.DescribesInvestmentMovement(transacao.Descricao));
             if (transacao.Investimento) marcadas.Add(transacao.Id);
         }
         return marcadas;
@@ -99,10 +99,10 @@ public sealed class ConciliacaoService(AssistenteDbContext db, IPessoaAtual pess
         {
             var contrapartida = await db.TransacoesOpenFinance
                 .SingleAsync(x => x.Id == contrapartidaId && x.PessoaId == pessoa.Id, ct);
-            TransacaoOpenFinance.Desfazer(transacao, contrapartida);
+            TransacaoOpenFinance.RejectPair(transacao, contrapartida);
         }
         else if (transacao.Investimento)
-            transacao.RecusarInvestimento();
+            transacao.RejectInvestment();
         else
             return false;
 
