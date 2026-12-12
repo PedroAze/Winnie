@@ -4,6 +4,8 @@ Set-Location $repo
 $ownedDatabase = 'FinanceTests_' + [Guid]::NewGuid().ToString('N')
 $apiProcess = $null
 $databaseCreated = $false
+$previousConnection = $env:ConnectionStrings__Finance
+$previousEnvironment = $env:ASPNETCORE_ENVIRONMENT
 try {
     & sqlcmd -S '.\SQLEXPRESS' -E -C -b -Q "CREATE DATABASE [$ownedDatabase]"
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar base de teste' }
@@ -17,14 +19,14 @@ try {
     $testPort = $listener.LocalEndpoint.Port
     $listener.Stop()
     $testUrl = "http://127.0.0.1:$testPort"
-    $apiProcess = Start-Process dotnet -ArgumentList @('run','--project','src/Finance.Api','-c','Release','--no-build','--no-launch-profile','--urls',$testUrl) -WorkingDirectory $repo -WindowStyle Hidden -PassThru -RedirectStandardOutput "$repo/TestResults/extrato-host.log" -RedirectStandardError "$repo/TestResults/extrato-host-error.log"
+    $apiProcess = Start-Process dotnet -ArgumentList @('run','--project','src/Finance.Api','-c','Release','--no-build','--no-launch-profile','--urls',$testUrl) -WorkingDirectory $repo -WindowStyle Hidden -PassThru -RedirectStandardOutput "$repo/TestResults/account-list-host.log" -RedirectStandardError "$repo/TestResults/account-list-host-error.log"
     $ready = $false
     for ($i=0;$i -lt 30;$i++) {
         try { $r=Invoke-WebRequest $testUrl -UseBasicParsing; if ($r.StatusCode -eq 200) {$ready=$true;break} } catch {}
         Start-Sleep -Milliseconds 500
     }
     if (!$ready) { throw 'API de teste não iniciou' }
-    & python tests/Finance.Api.Tests/Browser/extrato.py --url $testUrl
+    & python tests/Finance.Api.Tests/Browser/account-list.py --url $testUrl
     if ($LASTEXITCODE -ne 0) { throw 'Jornada visual falhou' }
 } finally {
     if ($apiProcess -and !$apiProcess.HasExited) {
@@ -39,5 +41,6 @@ try {
     if ($databaseCreated -and $ownedDatabase -match '^FinanceTests_[0-9a-f]{32}$') {
         & sqlcmd -S '.\SQLEXPRESS' -E -C -b -Q "ALTER DATABASE [$ownedDatabase] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$ownedDatabase]"
     }
-    Remove-Item Env:ConnectionStrings__Finance -ErrorAction SilentlyContinue
+    $env:ConnectionStrings__Finance = $previousConnection
+    $env:ASPNETCORE_ENVIRONMENT = $previousEnvironment
 }

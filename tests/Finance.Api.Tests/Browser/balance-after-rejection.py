@@ -42,10 +42,10 @@ with sync_playwright() as p:
                             "movements":[],"nextPage":None}
                     route.fulfill(status=200,content_type="application/json",body=json.dumps(data)); return
                 requests.append((route.request.method, path))
-                assert page.locator("#conta-id").is_disabled()
-                assert page.locator("#depositar").is_disabled()
-                assert page.locator("#criar").is_disabled()
-                assert page.locator("[data-abrir-conta]").is_disabled()
+                assert page.locator("#account-id").is_disabled()
+                assert page.locator("#deposit").is_disabled()
+                assert page.locator("#create").is_disabled()
+                assert page.locator("[data-open-account]").is_disabled()
                 if route.request.method == "POST":
                     route.fulfill(status=status, content_type="application/problem+json",
                         body=json.dumps({"code":code,"detail":"Mensagem original de rejeição."}))
@@ -63,25 +63,25 @@ with sync_playwright() as p:
                 route.fulfill(status=200, content_type=kind, body=file.read_text(encoding="utf-8-sig"))
         page.route("http://finance.test/**", route_request)
         page.goto("http://finance.test/")
-        page.locator("[data-abrir-conta]").click()
-        expect(page.locator("#sacar")).to_be_enabled()
+        page.locator("[data-open-account]").click()
+        expect(page.locator("#withdraw")).to_be_enabled()
         ready["value"] = True
-        page.locator("#valor").fill("100")
+        page.locator("#amount").fill("100")
         page.get_by_role("button", name="Sacar", exact=True).click()
-        expect(page.locator("#consultar")).to_be_enabled()
+        expect(page.locator("#find")).to_be_enabled()
         if expected_get and refresh == "ok":
-            expect(page.locator("#sacar")).to_be_enabled()
+            expect(page.locator("#withdraw")).to_be_enabled()
         else:
-            expect(page.locator("#sacar")).to_be_disabled()
-        expect(page.locator("[data-saldo-conta]")).to_have_text("60.00" if expected_get and refresh == "ok" else "50.00")
+            expect(page.locator("#withdraw")).to_be_disabled()
+        expect(page.locator("[data-account-balance]")).to_have_text("60.00" if expected_get and refresh == "ok" else "50.00")
         expect(page.locator("#status")).to_have_text("HTTP " + str(status))
-        expect(page.locator("#mensagem")).to_contain_text("Mensagem original de rejeição.")
-        expect(page.locator("#resposta")).to_contain_text(code)
-        expect(page.locator("#saldo")).to_have_text("60.00" if expected_get and refresh == "ok" else "—")
+        expect(page.locator("#message")).to_contain_text("Mensagem original de rejeição.")
+        expect(page.locator("#response")).to_contain_text(code)
+        expect(page.locator("#balance")).to_have_text("60.00" if expected_get and refresh == "ok" else "—")
         assert requests == [("POST", "/api/accounts/" + account + "/withdrawals")] + (
             [("GET", "/api/accounts/" + account)] if expected_get else [])
         if expected_get and refresh != "ok":
-            expect(page.locator("#mensagem")).to_contain_text("Não foi possível atualizar")
+            expect(page.locator("#message")).to_contain_text("Não foi possível atualizar")
         context.close()
     print(str(len(cases)) + " cenários visuais aprovados: erro preservado, consulta única, sem repetir saque.")
     browser.close()
