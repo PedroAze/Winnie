@@ -43,7 +43,7 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 | 2.1 | ~~Conciliação entre origens~~ ✅ 06/12/2026 (falta validar no celular) | G | Feito na [spec 019](../specs/019-conciliacao-movimentacoes-internas/spec.md). Ao medir os dados reais, apareceu um bug anterior: no cartão o Pluggy manda compra com valor positivo, e a visão de cartões somava o pagamento da fatura como gasto. Agora o sentido vem do tipo (`ValorEfetivo`), e transferência e fatura são pareadas e saem dos totais, com desfazer no app |
 | 2.2 | ~~Ajustes do classificador (após D3)~~ ✅ 05/12/2026 | P | Feito: `PaymentIntermediaries` tira o nome do intermediário antes de classificar (o vendedor que vier depois ainda conta: "MP *POSTO SHELL" → Transporte) e impede regra aprendida quando a descrição é só o intermediário (senão categorizar uma compra no Mercado Pago categorizaria todas). Regras antigas com chave assim deixam de ser aplicadas, mas continuam na lista até serem excluídas. Limitação conhecida: "proventos" ainda vira Salário, mas também é o nome de dividendos de ações/FII |
 | 2.3 | Regras por estabelecimento mais robustas | M | Mesmo lugar com nomes diferentes (ex.: "PAG*LOJAX" e "LOJA X LTDA") pode cair na mesma regra; usar o CNPJ enriquecido quando existir |
-| 2.4 | ~~Paginar `GET /contas/{id}/transacoes`~~ ✅ 06/12/2026 | P | Feito: 50 por página com desempate estável pelo Id; `OpenFinanceActivity` navega por páginas em vez de cortar em 100 |
+| 2.4 | ~~Paginar `GET /accounts/{id}/transactions`~~ ✅ 06/12/2026 | P | Feito: 50 por página com desempate estável pelo Id; `OpenFinanceActivity` navega por páginas em vez de cortar em 100 |
 | 2.5 | ~~Padronizar 404 das regras de categoria~~ ✅ 06/12/2026 | P | Feito: responde `nao_encontrado` via `AssistantProblems`, como as demais rotas |
 
 ### Fase 3 — Robustez
@@ -51,7 +51,7 @@ Tamanho: **P** = uma tarde, **M** = alguns dias, **G** = uma spec inteira. Cada 
 | # | Item | Tam. | Pronto quando |
 | --- | --- | --- | --- |
 | 3.1 | Sincronização em segundo plano no servidor | G | O app dispara a sincronização e consulta o progresso; históricos grandes deixam de estourar o timeout de 30 s do cliente |
-| 3.2 | Menos chamadas ao Pluggy por requisição | M | `OpenFinanceOwnershipFilter` e `conexoes-salvas` consultam o item no Pluggy a cada chamada; um cache curto da posse (com expiração) reduz latência sem perder a revalidação |
+| 3.2 | Menos chamadas ao Pluggy por requisição | M | `OpenFinanceOwnershipFilter` e `saved-connections` consultam o item no Pluggy a cada chamada; um cache curto da posse (com expiração) reduz latência sem perder a revalidação |
 
 ### Fase 4 — Publicação (spec 015)
 
