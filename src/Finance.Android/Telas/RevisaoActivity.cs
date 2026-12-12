@@ -15,35 +15,37 @@ public sealed class RevisaoActivity : TelaBase
     }
     private async Task Carregar()
     {
-        var r = await AppServices.Api.Enviar(HttpMethod.Get, "pendencias?pagina=" + pagina);
-        var itens = r.Dados.GetProperty("itens").EnumerateArray().ToArray();
+        var r = await AppServices.Api.Enviar(HttpMethod.Get, "pending-reviews?page=" + pagina);
+        var itens = r.Dados.GetProperty("items").EnumerateArray().ToArray();
         Lista(); Status.Text = itens.Length == 0 ? "Nenhuma pendencia nesta pagina." : "Selecione uma notificacao.";
         foreach (var item in itens)
         {
             var id = item.GetProperty("id").GetString()!;
-            Botao(item.GetProperty("banco").GetString() + " - " + item.GetProperty("dataLocalRecebimento").GetString(), () => Detalhe(id, false));
+            Botao(item.GetProperty("bank").GetString() + " - " + item.GetProperty("localReceivedDate").GetString(), () => Detalhe(id, false));
         }
-        if (r.Dados.GetProperty("proximaPagina").ValueKind == JsonValueKind.Number)
+        if (r.Dados.GetProperty("nextPage").ValueKind == JsonValueKind.Number)
             Botao("Proxima pagina", async () => { pagina++; await Carregar(); });
         if (pagina > 1) Botao("Pagina anterior", async () => { pagina--; await Carregar(); });
     }
     private async Task Detalhe(string id, bool confirmado)
     {
-        var rota = (confirmado ? "movimentacoes/" : "pendencias/") + id;
+        var rota = (confirmado ? "transactions/" : "pending-reviews/") + id;
         var response = await AppServices.Api.Enviar(HttpMethod.Get, rota);
         var d = response.Dados;
         Montar(confirmado ? "Movimentacao" : "Revisar notificacao", "Confira os dados. Informe o valor em reais, como 32,50, sem separador de milhar.");
-        if (!confirmado) { Texto(d.GetProperty("texto").GetString() ?? "Sem texto disponivel."); Texto(d.GetProperty("motivo").GetString() ?? "Revisao necessaria."); }
-        else Texto("Confirmacao: " + d.GetProperty("modoConfirmacao").GetString() + " | Data: " + d.GetProperty("procedenciaData").GetString());
+        if (!confirmado) { Texto(d.GetProperty("text").GetString() ?? "Sem texto disponivel."); Texto(RotulosAssistente.Texto(d.GetProperty("reason").GetString() ?? "Revisao necessaria.")); }
+        else Texto("Confirmacao: " + RotulosAssistente.Texto(d.GetProperty("confirmation").GetString()) + " | Data: " + RotulosAssistente.Texto(d.GetProperty("dateSource").GetString()));
         Secao("Dados da movimentação");
         var valor = Campo("Valor em reais (ex.: 32,50)");
-        var tipos = new[] { "", "entrada", "saida" };
-        var tipoAtual = confirmado ? d.GetProperty("tipo").GetString() : "";
-        var tipo = Selecao("Tipo", new[] { "Selecione entrada ou saída", "Entrada", "Saída" }, Math.Max(0, Array.IndexOf(tipos, tipoAtual)));
-        var categorias = new[] { "nao_identificada", "alimentacao", "moradia", "transporte", "saude", "lazer", "educacao", "compras", "servicos", "remuneracao", "outras" };
-        var categoriaAtual = confirmado ? d.GetProperty("categoria").GetString() : "nao_identificada";
-        var categoria = Selecao("Categoria", new[] { "Não identificada", "Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Educação", "Compras", "Serviços", "Remuneração", "Outras" }, Math.Max(0, Array.IndexOf(categorias, categoriaAtual)));
-        var dataAtual = DateOnly.ParseExact(d.GetProperty(confirmado ? "data" : "dataLocalRecebimento").GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        // Posição 0 é "Selecione"; a 1 e a 2 são os sentidos, na ordem de RotulosAssistente.Sentidos.
+        var sentidos = RotulosAssistente.Sentidos;
+        var tipoAtual = confirmado ? d.GetProperty("type").GetString() : null;
+        var indiceTipo = sentidos.ToList().FindIndex(x => x.Codigo == tipoAtual) + 1;
+        var tipo = Selecao("Tipo", ["Selecione entrada ou saída", .. sentidos.Select(x => x.Rotulo)], indiceTipo);
+        var categorias = RotulosAssistente.CategoriasPessoais;
+        var categoriaAtual = confirmado ? d.GetProperty("category").GetString() : null;
+        var categoria = Selecao("Categoria", categorias.Select(x => x.Rotulo).ToArray(), RotulosAssistente.Indice(categorias, categoriaAtual));
+        var dataAtual = DateOnly.ParseExact(d.GetProperty(confirmado ? "date" : "localReceivedDate").GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var dataExibida = Texto("Data: " + dataAtual.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
         Botao("Escolher data", () =>
         {
@@ -58,8 +60,8 @@ public sealed class RevisaoActivity : TelaBase
         var fonte = Campo("Fonte (opcional)"); var descricao = Campo("Descricao (opcional)");
         if (confirmado)
         {
-            valor.Text = d.GetProperty("valor").GetString()!.Replace('.', ',');
-            fonte.Text = d.GetProperty("fonte").GetString(); descricao.Text = d.GetProperty("descricao").GetString();
+            valor.Text = d.GetProperty("amount").GetString()!.Replace('.', ',');
+            fonte.Text = d.GetProperty("source").GetString(); descricao.Text = d.GetProperty("description").GetString();
         }
         Botao(confirmado ? "Salvar correcao" : "Confirmar movimentacao", async () =>
         {
@@ -74,10 +76,10 @@ public sealed class RevisaoActivity : TelaBase
                 Status.Text = "Escolha se é uma entrada ou uma saída.";
                 tipo.RequestFocus(); return;
             }
-            var body = new { valor = valorContrato, moeda = "BRL", tipo = tipos[tipo.SelectedItemPosition],
-                data = dataAtual.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), categoria = categorias[categoria.SelectedItemPosition],
-                fonte = string.IsNullOrWhiteSpace(fonte.Text) ? null : fonte.Text, descricao = descricao.Text };
-            var saved = await AppServices.Api.Enviar(confirmado ? HttpMethod.Put : HttpMethod.Post, confirmado ? rota : rota + "/confirmacao", body, true, response.ETag);
+            var body = new { amount = valorContrato, currency = "BRL", type = sentidos[tipo.SelectedItemPosition - 1].Codigo,
+                date = dataAtual.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), category = categorias[categoria.SelectedItemPosition].Codigo,
+                source = string.IsNullOrWhiteSpace(fonte.Text) ? null : fonte.Text, description = descricao.Text };
+            var saved = await AppServices.Api.Enviar(confirmado ? HttpMethod.Put : HttpMethod.Post, confirmado ? rota : rota + "/confirmation", body, true, response.ETag);
             await Detalhe(saved.Dados.GetProperty("id").GetString()!, true);
             Status.Text = "Registro salvo.";
         }, EstiloBotao.Principal);

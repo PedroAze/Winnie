@@ -23,7 +23,7 @@ public sealed class DashboardSyncService(ClienteAssistente api)
     {
         var sources = new List<SyncSourceResult>();
         var connections = await api.Enviar(
-            HttpMethod.Get, "open-finance/conexoes-salvas");
+            HttpMethod.Get, "open-finance/saved-connections");
 
         foreach (var connection in connections.Dados.EnumerateArray())
         {
@@ -32,7 +32,7 @@ public sealed class DashboardSyncService(ClienteAssistente api)
             if (string.IsNullOrWhiteSpace(connectionId))
                 continue;
 
-            var source = connection.GetProperty("instituicao").GetString()
+            var source = connection.GetProperty("institution").GetString()
                 ?? "Instituição bancária";
             var imported = 0;
             var failures = 0;
@@ -40,13 +40,13 @@ public sealed class DashboardSyncService(ClienteAssistente api)
             {
                 await api.Enviar(
                     HttpMethod.Post,
-                    $"open-finance/conexoes/{connectionId}/contas/sincronizar",
+                    $"open-finance/connections/{connectionId}/accounts/sync",
                     new { });
 
                 var accounts = await api.Enviar(
                     HttpMethod.Get,
-                    $"open-finance/conexoes/{connectionId}/contas");
-                foreach (var account in accounts.Dados.GetProperty("contas").EnumerateArray())
+                    $"open-finance/connections/{connectionId}/accounts");
+                foreach (var account in accounts.Dados.GetProperty("accounts").EnumerateArray())
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     var accountId = account.GetProperty("id").GetString();
@@ -57,16 +57,16 @@ public sealed class DashboardSyncService(ClienteAssistente api)
                     {
                         var transactions = await api.Enviar(
                             HttpMethod.Post,
-                            $"open-finance/contas/{accountId}/transacoes/sincronizar",
+                            $"open-finance/accounts/{accountId}/transactions/sync",
                             new { });
-                        if (transactions.Dados.TryGetProperty("proximaPagina", out var cursor)
+                        if (transactions.Dados.TryGetProperty("nextPage", out var cursor)
                             && cursor.ValueKind == JsonValueKind.String
                             && !string.IsNullOrWhiteSpace(cursor.GetString()))
                         {
                             failures++;
                             continue;
                         }
-                        if (transactions.Dados.TryGetProperty("importadas", out var count)
+                        if (transactions.Dados.TryGetProperty("imported", out var count)
                             && count.ValueKind == JsonValueKind.Number)
                             imported += count.GetInt32();
                     }

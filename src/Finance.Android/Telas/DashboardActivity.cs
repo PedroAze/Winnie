@@ -16,7 +16,7 @@ public sealed class DashboardActivity : TelaBase
     private readonly DashboardSyncService _syncService = new(AppServices.Api);
     private readonly List<FonteFluxo> _fontesFluxo = [];
     private Guid? _fonteFluxoSelecionada;
-    private string _modoFluxo = "contas";
+    private string _modoFluxo = "accounts"; // valores do parâmetro "source" da API
     private bool _sincronizando;
     private int _indiceDados;
     private bool _dashboardMontado;
@@ -68,7 +68,7 @@ public sealed class DashboardActivity : TelaBase
                 ? await _syncService.SynchronizeAsync()
                 : new DashboardSyncResult([]);
             var conexoes = await AppServices.Api.Enviar(HttpMethod.Get,
-                sincronizar ? "open-finance/conexoes-salvas" : "open-finance/conexoes-locais");
+                sincronizar ? "open-finance/saved-connections" : "open-finance/local-connections");
             var contas = new List<AccountSummary>();
             _fontesFluxo.Clear();
             DateTimeOffset? atualizadaEm = null;
@@ -79,12 +79,12 @@ public sealed class DashboardActivity : TelaBase
                 if (string.IsNullOrWhiteSpace(conexaoId))
                     continue;
 
-                var instituicao = NomeInstituicao(conexao.GetProperty("instituicao").GetString());
+                var instituicao = NomeInstituicao(conexao.GetProperty("institution").GetString());
                 RespostaApi respostaContas;
                 try
                 {
                     respostaContas = await AppServices.Api.Enviar(
-                        HttpMethod.Get, $"open-finance/conexoes/{conexaoId}/contas");
+                        HttpMethod.Get, $"open-finance/connections/{conexaoId}/accounts");
                 }
                 catch (FalhaApi)
                 {
@@ -97,16 +97,16 @@ public sealed class DashboardActivity : TelaBase
                     continue;
                 }
 
-                foreach (var conta in respostaContas.Dados.GetProperty("contas").EnumerateArray())
+                foreach (var conta in respostaContas.Dados.GetProperty("accounts").EnumerateArray())
                 {
-                    var updated = conta.GetProperty("atualizadaEm").GetDateTimeOffset();
+                    var updated = conta.GetProperty("updatedAt").GetDateTimeOffset();
                     atualizadaEm = !atualizadaEm.HasValue || updated > atualizadaEm
                         ? updated
                         : atualizadaEm;
-                    var nomeConta = conta.GetProperty("nome").GetString() ?? "Conta";
-                    var tipoConta = conta.GetProperty("tipo").GetString() ?? "UNKNOWN";
+                    var nomeConta = conta.GetProperty("name").GetString() ?? "Conta";
+                    var tipoConta = conta.GetProperty("type").GetString() ?? "UNKNOWN";
                     var instituicaoExibida = instituicao == "Instituição bancária"
-                        ? NomeInstituicao(conta.GetProperty("nomeComercial").GetString()) is var marketing
+                        ? NomeInstituicao(conta.GetProperty("marketingName").GetString()) is var marketing
                             && marketing != "Instituição bancária"
                                 ? marketing
                                 : nomeConta
@@ -115,9 +115,9 @@ public sealed class DashboardActivity : TelaBase
                         instituicaoExibida,
                         tipoConta,
                         nomeConta,
-                        conta.GetProperty("numero").GetString() ?? "",
-                        conta.GetProperty("saldo").GetDecimal(),
-                        conta.GetProperty("moeda").GetString() ?? "BRL",
+                        conta.GetProperty("number").GetString() ?? "",
+                        conta.GetProperty("balance").GetDecimal(),
+                        conta.GetProperty("currency").GetString() ?? "BRL",
                         updated));
                     if (Guid.TryParse(conta.GetProperty("id").GetString(), out var contaId))
                         _fontesFluxo.Add(new FonteFluxo(contaId, instituicaoExibida, nomeConta, tipoConta));
@@ -209,15 +209,15 @@ public sealed class DashboardActivity : TelaBase
     {
         try
         {
-            var rota = "open-finance/historico/resumo-mensal?fonte=" + modo;
+            var rota = "open-finance/history/monthly-summary?source=" + modo;
             if (contaId.HasValue)
-                rota += "&contaId=" + contaId.Value;
+                rota += "&accountId=" + contaId.Value;
             var dados = (await AppServices.Api.Enviar(HttpMethod.Get, rota)).Dados;
-            var moeda = dados.GetProperty("moeda").GetString() ?? "BRL";
-            return dados.GetProperty("resumo").EnumerateArray().Select(item => new FluxoMensal(
-                item.GetProperty("mes").GetString() ?? "",
-                item.GetProperty("entradas").GetDecimal(),
-                item.GetProperty("saidas").GetDecimal(),
+            var moeda = dados.GetProperty("currency").GetString() ?? "BRL";
+            return dados.GetProperty("summary").EnumerateArray().Select(item => new FluxoMensal(
+                item.GetProperty("month").GetString() ?? "",
+                item.GetProperty("inflows").GetDecimal(),
+                item.GetProperty("outflows").GetDecimal(),
                 moeda)).ToArray();
         }
         catch (Exception ex) when (ex is FalhaApi or HttpRequestException or TaskCanceledException)
@@ -231,7 +231,7 @@ public sealed class DashboardActivity : TelaBase
         var fonte = _fonteFluxoSelecionada.HasValue
             ? _fontesFluxo.FirstOrDefault(x => x.Id == _fonteFluxoSelecionada.Value)
             : null;
-        var resumoCartao = fonte?.EhCartao ?? (! _fonteFluxoSelecionada.HasValue && _modoFluxo == "cartoes");
+        var resumoCartao = fonte?.EhCartao ?? (! _fonteFluxoSelecionada.HasValue && _modoFluxo == "cards");
         var descricaoFonte = fonte is not null
             ? $"Fonte: {fonte.NomeExibicao}. Transferências internas não entram no total."
             : resumoCartao
@@ -269,14 +269,14 @@ public sealed class DashboardActivity : TelaBase
         var fonteSelecionada = _fonteFluxoSelecionada;
         var selecionado = fonteSelecionada.HasValue
             ? Array.FindIndex(fontes, x => x.Id == fonteSelecionada.Value) + 2
-            : _modoFluxo == "cartoes" ? 1 : 0;
+            : _modoFluxo == "cards" ? 1 : 0;
         var builder = new AlertDialog.Builder(this)!;
         AlertDialog? dialog = null;
         builder.SetTitle("Fonte do fluxo mensal")!
             .SetSingleChoiceItems(opcoes, Math.Max(0, selecionado), (_, args) =>
             {
                 _fonteFluxoSelecionada = args.Which < 2 ? null : fontes[args.Which - 2].Id;
-                _modoFluxo = args.Which == 1 ? "cartoes" : "contas";
+                _modoFluxo = args.Which == 1 ? "cards" : "accounts";
                 dialog?.Dismiss();
                 _ = AtualizarFluxoMensal();
             })!

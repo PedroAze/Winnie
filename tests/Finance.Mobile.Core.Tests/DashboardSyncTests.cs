@@ -21,19 +21,19 @@ public sealed class DashboardSyncTests
             var path = request.RequestUri!.AbsolutePath;
             Chamadas.Add(path);
             object response;
-            if (path.EndsWith("conexoes-salvas"))
-                response = new[] { new { id = "banco-1", instituicao = "Banco 1" }, new { id = "banco-2", instituicao = "Banco 2" } };
-            else if (path.EndsWith("contas/sincronizar")) response = new { total = 3 };
-            else if (path.EndsWith("/contas"))
-                response = new { contas = path.Contains("banco-1")
+            if (path.EndsWith("saved-connections"))
+                response = new[] { new { id = "banco-1", institution = "Banco 1" }, new { id = "banco-2", institution = "Banco 2" } };
+            else if (path.EndsWith("accounts/sync")) response = new { total = 3 };
+            else if (path.EndsWith("/accounts"))
+                response = new { accounts = path.Contains("banco-1")
                     ? new[] { new { id = "primeira" }, new { id = "falha" }, new { id = "terceira" } }
                     : new[] { new { id = "quarta" } } };
             else if (path.Contains("/falha/"))
             {
                 if (!incompleta) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
-                response = new { importadas = 0, proximaPagina = "restante" };
+                response = new { imported = 0, nextPage = "restante" };
             }
-            else response = new { importadas = 2, proximaPagina = (string?)null };
+            else response = new { imported = 2, nextPage = (string?)null };
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(response) });
         }
     }

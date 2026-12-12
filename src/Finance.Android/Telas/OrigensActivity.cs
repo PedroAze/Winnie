@@ -26,16 +26,16 @@ public sealed class OrigensActivity : TelaBase
         Botao("2. Ativar bancos selecionados", async () =>
         {
             if (!EstadoCaptura.Permitida) { Status.Text = "Primeiro autorize o acesso nas configuracoes do Android."; return; }
-            var perfil = await AppServices.Api.Enviar(HttpMethod.Get, "perfil"); EstadoCaptura.Identificar(perfil.Dados.GetProperty("id").GetString()!);
+            var perfil = await AppServices.Api.Enviar(HttpMethod.Get, "profile"); EstadoCaptura.Identificar(perfil.Dados.GetProperty("id").GetString()!);
             var origens = checks.Where(x => x.Value.Checked && x.Value.Enabled).Select(x => x.Key).ToArray();
             if (origens.Length == 0) { Status.Text = "Selecione ao menos um banco instalado."; return; }
-            await AppServices.Api.Enviar(HttpMethod.Put, "instalacoes/" + EstadoCaptura.Instalacao, new { origens, capturaAtiva = true });
+            await AppServices.Api.Enviar(HttpMethod.Put, "installations/" + EstadoCaptura.Instalacao, new { sources = origens, captureEnabled = true });
             EstadoCaptura.Autorizar(origens); EnvioJobService.Agendar(); Status.Text = "Captura ativada para notificacoes futuras. Revise os registros enviados na tela de pendencias.";
         }, EstiloBotao.Principal);
         Botao("Pausar captura e envio", async () =>
         {
             EstadoCaptura.Pausar(); Status.Text = "Captura e envio pausados neste aparelho.";
-            if (!string.IsNullOrEmpty(EstadoCaptura.Instalacao)) await AppServices.Api.Enviar(HttpMethod.Put, "instalacoes/" + EstadoCaptura.Instalacao, new { origens = EstadoCaptura.Origens.Split(',', StringSplitOptions.RemoveEmptyEntries), capturaAtiva = false });
+            if (!string.IsNullOrEmpty(EstadoCaptura.Instalacao)) await AppServices.Api.Enviar(HttpMethod.Put, "installations/" + EstadoCaptura.Instalacao, new { sources = EstadoCaptura.Origens.Split(',', StringSplitOptions.RemoveEmptyEntries), captureEnabled = false });
         });
         Secao("Envio de notificações", "A fila contém itens que ainda precisam chegar ao servidor.");
         Botao("Consultar fila", () => { using var fila = new FilaSqlite(); Status.Text = "Pendentes neste aparelho: " + fila.Contar(EstadoCaptura.Pessoa) + ". " + EstadoCaptura.Erro; return Task.CompletedTask; });

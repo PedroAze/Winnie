@@ -1,3 +1,4 @@
+using Finance.Mobile.Core.Apresentacao;
 ﻿using System.Globalization;
 using Android.App;
 using Android.Widget;
@@ -9,7 +10,7 @@ namespace Finance.Android.Telas;
 public sealed class AnaliseCategoriasActivity : TelaBase
 {
     private readonly List<(string Id, string Nome, string Tipo)> _todasAsContas = [];
-    private string _fonte = "contas";
+    private string _fonte = "accounts"; // valores do parâmetro "source" da API
     private DateOnly? _dataInicial, _dataFinal;
     private Spinner? _conta;
     private TextView? _periodo;
@@ -27,13 +28,13 @@ public sealed class AnaliseCategoriasActivity : TelaBase
         try
         {
             Status.Text = "Carregando opções da análise...";
-            var dados = (await AppServices.Api.Enviar(HttpMethod.Get, "open-finance/historico/opcoes-filtro")).Dados;
+            var dados = (await AppServices.Api.Enviar(HttpMethod.Get, "open-finance/history/filter-options")).Dados;
             _todasAsContas.Clear();
-            foreach (var item in dados.GetProperty("contas").EnumerateArray())
+            foreach (var item in dados.GetProperty("accounts").EnumerateArray())
                 _todasAsContas.Add((
                     item.GetProperty("id").GetString()!,
-                    item.GetProperty("nome").GetString() ?? "Conta",
-                    item.GetProperty("tipo").GetString() ?? "BANK"));
+                    item.GetProperty("name").GetString() ?? "Conta",
+                    item.GetProperty("type").GetString() ?? "BANK"));
             MontarTela();
             await Recarregar();
         }
@@ -43,10 +44,10 @@ public sealed class AnaliseCategoriasActivity : TelaBase
     private void MontarTela()
     {
         Montar("Análise por categoria", "Despesas importadas por categoria. Não representa saldo oficial.", Finish);
-        Botao("Despesas das contas", async () => { _fonte = "contas"; MontarTela(); await Recarregar(); },
-            _fonte == "contas" ? EstiloBotao.Principal : EstiloBotao.Secundario);
-        Botao("Gastos dos cartões", async () => { _fonte = "cartoes"; MontarTela(); await Recarregar(); },
-            _fonte == "cartoes" ? EstiloBotao.Principal : EstiloBotao.Secundario);
+        Botao("Despesas das contas", async () => { _fonte = "accounts"; MontarTela(); await Recarregar(); },
+            _fonte == "accounts" ? EstiloBotao.Principal : EstiloBotao.Secundario);
+        Botao("Gastos dos cartões", async () => { _fonte = "cards"; MontarTela(); await Recarregar(); },
+            _fonte == "cards" ? EstiloBotao.Principal : EstiloBotao.Secundario);
 
         Secao("Período", "Escolha um intervalo antes de aplicar a análise.");
         Botao("Últimos 30 dias", async () =>
@@ -68,13 +69,13 @@ public sealed class AnaliseCategoriasActivity : TelaBase
         Botao("Escolher data final", () => EscolherData(false));
 
         var contasDaFonte = ContasDaFonte().ToArray();
-        _conta = Selecao(_fonte == "cartoes" ? "Cartão" : "Conta", ["Todos", .. contasDaFonte.Select(x => x.Nome)], 0);
+        _conta = Selecao(_fonte == "cards" ? "Cartão" : "Conta", ["Todos", .. contasDaFonte.Select(x => x.Nome)], 0);
         Botao("Aplicar análise", Recarregar, EstiloBotao.Principal);
         _inicioResultados = Conteudo.ChildCount;
     }
 
     private IEnumerable<(string Id, string Nome, string Tipo)> ContasDaFonte() => _todasAsContas.Where(x =>
-        _fonte == "cartoes" ? string.Equals(x.Tipo, "CREDIT", StringComparison.OrdinalIgnoreCase)
+        _fonte == "cards" ? string.Equals(x.Tipo, "CREDIT", StringComparison.OrdinalIgnoreCase)
             : string.Equals(x.Tipo, "BANK", StringComparison.OrdinalIgnoreCase));
 
     private Task EscolherData(bool inicial)
@@ -113,27 +114,27 @@ public sealed class AnaliseCategoriasActivity : TelaBase
         Status.Text = "Calculando análise...";
         try
         {
-            var parametros = new List<string> { "fonte=" + _fonte };
-            if (_dataInicial.HasValue) parametros.Add("dataInicial=" + _dataInicial.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            if (_dataFinal.HasValue) parametros.Add("dataFinal=" + _dataFinal.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            var parametros = new List<string> { "source=" + _fonte };
+            if (_dataInicial.HasValue) parametros.Add("startDate=" + _dataInicial.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            if (_dataFinal.HasValue) parametros.Add("endDate=" + _dataFinal.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             var contasDaFonte = ContasDaFonte().ToArray();
             if (_conta?.SelectedItemPosition > 0)
-                parametros.Add("contaId=" + contasDaFonte[_conta.SelectedItemPosition - 1].Id);
+                parametros.Add("accountId=" + contasDaFonte[_conta.SelectedItemPosition - 1].Id);
 
             var dados = (await AppServices.Api.Enviar(HttpMethod.Get,
-                "open-finance/historico/resumo-categorias?" + string.Join("&", parametros))).Dados;
-            Status.Text = _fonte == "cartoes"
+                "open-finance/history/category-summary?" + string.Join("&", parametros))).Dados;
+            Status.Text = _fonte == "cards"
                 ? "Gastos dos cartões no período selecionado."
                 : "Despesas das contas no período selecionado.";
-            var moeda = dados.GetProperty("moeda").GetString() ?? "BRL";
-            foreach (var categoria in dados.GetProperty("categorias").EnumerateArray())
+            var moeda = dados.GetProperty("currency").GetString() ?? "BRL";
+            foreach (var categoria in dados.GetProperty("categories").EnumerateArray())
             {
-                var nome = categoria.GetProperty("categoria").GetString() ?? "Sem categoria";
-                var valor = categoria.GetProperty("valor").GetDecimal();
-                var percentual = categoria.GetProperty("percentual").GetDecimal();
+                var nome = RotulosAssistente.Categoria(categoria.GetProperty("category").GetString());
+                var valor = categoria.GetProperty("amount").GetDecimal();
+                var percentual = categoria.GetProperty("percentage").GetDecimal();
                 Botao($"{nome}\n{valor.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {moeda} · {percentual:N2}%", () => Task.CompletedTask);
             }
-            if (dados.GetProperty("categorias").GetArrayLength() == 0)
+            if (dados.GetProperty("categories").GetArrayLength() == 0)
                 Texto("Nenhuma despesa encontrada neste recorte.");
         }
         catch (Exception ex) { Status.Text = Finance.Mobile.Core.Apresentacao.MensagemDeFalha.Para(ex); }

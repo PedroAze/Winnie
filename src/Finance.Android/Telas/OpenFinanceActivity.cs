@@ -1,3 +1,4 @@
+using Finance.Mobile.Core.Apresentacao;
 using System.Globalization;
 using Finance.Mobile.Core.Api;
 
@@ -25,7 +26,7 @@ public sealed class OpenFinanceActivity : TelaBase
     {
         try
         {
-            var resposta = await AppServices.Api.Enviar(HttpMethod.Get, "open-finance/conexoes-salvas");
+            var resposta = await AppServices.Api.Enviar(HttpMethod.Get, "open-finance/saved-connections");
             var conexoes = resposta.Dados.EnumerateArray().ToArray();
             if (conexoes.Length == 0)
             {
@@ -42,8 +43,8 @@ public sealed class OpenFinanceActivity : TelaBase
                     continue;
 
                 var instituicao = await ObterNomeInstituicao(id,
-                    NomeInstituicao(conexao.GetProperty("instituicao").GetString()));
-                var estado = conexao.GetProperty("estado").GetString() ?? "desconhecido";
+                    NomeInstituicao(conexao.GetProperty("institution").GetString()));
+                var estado = conexao.GetProperty("status").GetString() ?? "unknown";
                 Botao($"{instituicao}\n{EstadoLegivel(estado)}", () => MostrarContas(id, instituicao));
             }
         }
@@ -64,14 +65,14 @@ public sealed class OpenFinanceActivity : TelaBase
         {
             await AppServices.Api.Enviar(
                 HttpMethod.Post,
-                $"open-finance/conexoes/{conexaoId}/contas/sincronizar",
+                $"open-finance/connections/{conexaoId}/accounts/sync",
                 new { });
             await MostrarContas(conexaoId, instituicao);
         }, EstiloBotao.Principal);
         Botao("Remover esta conexão", () => ConfirmarRemocao(conexaoId, instituicao), EstiloBotao.Destrutivo);
         var resposta = await AppServices.Api.Enviar(
-            HttpMethod.Get, $"open-finance/conexoes/{conexaoId}/contas");
-        var contas = resposta.Dados.GetProperty("contas").EnumerateArray().ToArray();
+            HttpMethod.Get, $"open-finance/connections/{conexaoId}/accounts");
+        var contas = resposta.Dados.GetProperty("accounts").EnumerateArray().ToArray();
         if (contas.Length == 0)
         {
             Texto("Nenhuma conta sincronizada. Toque em “Sincronizar contas”.");
@@ -85,9 +86,9 @@ public sealed class OpenFinanceActivity : TelaBase
             if (string.IsNullOrWhiteSpace(id))
                 continue;
 
-            var nome = conta.GetProperty("nome").GetString() ?? "Conta";
-            var saldo = conta.GetProperty("saldo").GetDecimal();
-            var moeda = conta.GetProperty("moeda").GetString() ?? "BRL";
+            var nome = conta.GetProperty("name").GetString() ?? "Conta";
+            var saldo = conta.GetProperty("balance").GetDecimal();
+            var moeda = conta.GetProperty("currency").GetString() ?? "BRL";
             Botao($"{nome}\n{saldo.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {moeda}",
                 () => MostrarTransacoes(id, nome));
         }
@@ -106,7 +107,7 @@ public sealed class OpenFinanceActivity : TelaBase
 
     private async Task RemoverConexao(string conexaoId)
     {
-        await AppServices.Api.Enviar(HttpMethod.Delete, $"open-finance/conexoes/{conexaoId}");
+        await AppServices.Api.Enviar(HttpMethod.Delete, $"open-finance/connections/{conexaoId}");
         await CarregarConexoes();
         Status.Text = "Conexão removida do Winnie.";
     }
@@ -119,9 +120,9 @@ public sealed class OpenFinanceActivity : TelaBase
         {
             var resultado = await AppServices.Api.Enviar(
                 HttpMethod.Post,
-                $"open-finance/contas/{contaId}/transacoes/sincronizar",
+                $"open-finance/accounts/{contaId}/transactions/sync",
                 new { });
-            var novas = resultado.Dados.GetProperty("importadas").GetInt32();
+            var novas = resultado.Dados.GetProperty("imported").GetInt32();
             await MostrarTransacoes(contaId, nomeConta, 1, $"Sincronização concluída. Novas: {novas}.");
         }, EstiloBotao.Principal);
         await CarregarTransacoes(contaId, nomeConta, pagina, aviso);
@@ -130,9 +131,9 @@ public sealed class OpenFinanceActivity : TelaBase
     private async Task CarregarTransacoes(string contaId, string nomeConta, int pagina, string? aviso)
     {
         var resposta = await AppServices.Api.Enviar(
-            HttpMethod.Get, $"open-finance/contas/{contaId}/transacoes?pagina={pagina}");
+            HttpMethod.Get, $"open-finance/accounts/{contaId}/transactions?page={pagina}");
         var dados = resposta.Dados;
-        var transacoes = dados.GetProperty("transacoes").EnumerateArray().ToArray();
+        var transacoes = dados.GetProperty("transactions").EnumerateArray().ToArray();
         if (transacoes.Length == 0)
         {
             Status.Text = aviso ?? "";
@@ -144,16 +145,16 @@ public sealed class OpenFinanceActivity : TelaBase
         Status.Text = aviso is null ? resumo : $"{aviso}\n{resumo}";
         foreach (var transacao in transacoes)
         {
-            var data = transacao.GetProperty("data").GetDateTimeOffset().ToLocalTime();
-            var descricao = transacao.GetProperty("descricao").GetString() ?? "Sem descrição";
-            var valor = transacao.GetProperty("valor").GetDecimal();
-            var moeda = transacao.GetProperty("moeda").GetString() ?? "BRL";
-            var revisao = transacao.GetProperty("revisao").GetString() ?? "pendente";
+            var data = transacao.GetProperty("date").GetDateTimeOffset().ToLocalTime();
+            var descricao = transacao.GetProperty("description").GetString() ?? "Sem descrição";
+            var valor = transacao.GetProperty("amount").GetDecimal();
+            var moeda = transacao.GetProperty("currency").GetString() ?? "BRL";
+            var revisao = RotulosAssistente.Revisao(transacao.GetProperty("review").GetString() ?? "pending");
             Texto($"{data:dd/MM/yyyy} - {descricao}\n{valor.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {moeda} | Revisão: {revisao}");
         }
-        if (dados.GetProperty("temPaginaAnterior").GetBoolean())
+        if (dados.GetProperty("hasPreviousPage").GetBoolean())
             Botao("Página anterior", () => MostrarTransacoes(contaId, nomeConta, pagina - 1));
-        if (dados.GetProperty("temProximaPagina").GetBoolean())
+        if (dados.GetProperty("hasNextPage").GetBoolean())
             Botao("Próxima página", () => MostrarTransacoes(contaId, nomeConta, pagina + 1));
     }
 
@@ -169,7 +170,7 @@ public sealed class OpenFinanceActivity : TelaBase
         estado.Equals("UPDATED", StringComparison.OrdinalIgnoreCase) ? "Conectada e atualizada" :
         estado.Equals("LOGIN_ERROR", StringComparison.OrdinalIgnoreCase) ? "Precisa de atenção" :
         estado.Equals("CONNECTED", StringComparison.OrdinalIgnoreCase) ? "Conectada" :
-        estado;
+        RotulosAssistente.Texto(estado);
 
     private async Task<string> ObterNomeInstituicao(string conexaoId, string fallback)
     {
@@ -179,15 +180,15 @@ public sealed class OpenFinanceActivity : TelaBase
         try
         {
             var resposta = await AppServices.Api.Enviar(
-                HttpMethod.Get, $"open-finance/conexoes/{conexaoId}/contas");
-            var conta = resposta.Dados.GetProperty("contas").EnumerateArray().FirstOrDefault();
+                HttpMethod.Get, $"open-finance/connections/{conexaoId}/accounts");
+            var conta = resposta.Dados.GetProperty("accounts").EnumerateArray().FirstOrDefault();
             if (conta.ValueKind == System.Text.Json.JsonValueKind.Object)
             {
-                var nomeComercial = NomeInstituicao(conta.GetProperty("nomeComercial").GetString());
+                var nomeComercial = NomeInstituicao(conta.GetProperty("marketingName").GetString());
                 if (nomeComercial != "Instituição bancária")
                     return nomeComercial;
 
-                var nome = NomeInstituicao(conta.GetProperty("nome").GetString());
+                var nome = NomeInstituicao(conta.GetProperty("name").GetString());
                 if (nome != "Instituição bancária")
                     return nome;
             }
