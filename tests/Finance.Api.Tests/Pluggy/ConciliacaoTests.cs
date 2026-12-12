@@ -32,6 +32,11 @@ public sealed class ConciliacaoTests
             ("a4", 10, "PAGAMENTO FATURA CARTAO", -300m, "DEBIT"),
         ],
         ["acc-b"] = [("b1", 2, "TRANSF RECEBIDA CONTA A", 1000m, "CREDIT")],
+        // Cenário de ordem: os 400 empatam entre a conta Y e o cartão Z (mesmo dia); os 700
+        // chegam na conta Y dois dias depois, mas no cartão Z no mesmo dia, que é o mais próximo.
+        ["acc-x"] = [("x1", 15, "TRANSF ENVIADA", -400m, "DEBIT"), ("x2", 20, "PAGAMENTO FATURA", -700m, "DEBIT")],
+        ["acc-y"] = [("y1", 15, "TRANSF RECEBIDA", 400m, "CREDIT"), ("y2", 22, "TRANSF RECEBIDA", 700m, "CREDIT")],
+        ["acc-z"] = [("z1", 15, "PAGAMENTO RECEBIDO", -400m, "CREDIT"), ("z2", 20, "PAGAMENTO RECEBIDO", -700m, "CREDIT")],
         ["acc-cartao"] =
         [
             ("c1", 3, "CINEMA CENTRO", 100m, "DEBIT"),
@@ -101,6 +106,57 @@ public sealed class ConciliacaoTests
 
         var deNovo = await ana.DeleteAsync($"{Rota}/transacoes/{transferencia}/contrapartida");
         Assert.Equal(HttpStatusCode.NotFound, deNovo.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("acc-x", "acc-y", "acc-z")]
+    [InlineData("acc-z", "acc-y", "acc-x")]
+    [InlineData("acc-y", "acc-z", "acc-x")]
+    public async Task OrdemDaSincronizacaoNaoMudaOsPares(string primeira, string segunda, string terceira)
+    {
+        using var banco = new AssistenteFixture();
+        var fake = new PluggyFake { Transactions = Extrato };
+        using var api = Api(banco, fake);
+        using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var contas = new Dictionary<string, ContaOpenFinance>
+        {
+            ["acc-x"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-x", "BANK"),
+            ["acc-y"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-y", "BANK"),
+            ["acc-z"] = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-z", "CREDIT"),
+        };
+
+        foreach (var conta in new[] { primeira, segunda, terceira })
+            await SincronizarAsync(ana, contas[conta]);
+
+        // Os 400 empatam (Y e Z no mesmo dia): ninguém pareia. Os 700 vão para o cartão, mais próximo.
+        await using var db = banco.Context();
+        var pares = await db.TransacoesOpenFinance.IgnoreQueryFilters()
+            .Where(x => x.ContrapartidaId != null && x.ValorEfetivo < 0)
+            .Join(db.TransacoesOpenFinance.IgnoreQueryFilters(), x => x.ContrapartidaId, y => y.Id,
+                (saida, entrada) => saida.TransactionId + "-" + entrada.TransactionId)
+            .ToListAsync();
+        Assert.Equal(["x2-z2"], pares);
+        Assert.False(await db.TransacoesOpenFinance.IgnoreQueryFilters().AnyAsync(x => x.ContrapartidaRecusada));
+    }
+
+    [Fact]
+    public async Task ParAntigoQuePassaAEmpatarESeparadoNaSincronizacaoSeguinte()
+    {
+        using var banco = new AssistenteFixture();
+        var fake = new PluggyFake { Transactions = Extrato };
+        using var api = Api(banco, fake);
+        using var ana = await api.PrepararPessoa(banco.PessoaA, banco, "Ana");
+        var x = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-x", "BANK");
+        var y = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-y", "BANK");
+        var z = await CriarContaAsync(banco, fake, banco.PessoaA.Email, "acc-z", "CREDIT");
+        await SincronizarAsync(ana, x);
+        Assert.Equal(2, await SincronizarAsync(ana, y)); // x1-y1 e x2-y2, por enquanto
+
+        var resposta = await ana.PostAsJsonAsync($"{Rota}/contas/{z.Id}/transacoes/sincronizar", new { });
+        var dados = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(1, dados.GetProperty("conciliadas").GetInt32());   // x2-z2
+        Assert.Equal(2, dados.GetProperty("paresDesfeitos").GetInt32()); // x1-y1 (empate) e x2-y2 (troca)
     }
 
     [Fact]
