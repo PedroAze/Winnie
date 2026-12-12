@@ -12,7 +12,7 @@ public class TypedAmountTests
     [InlineData("0,01", "0.01")]
     [InlineData("79228162514264337593543950335", "79228162514264337593543950335.00")]
     [InlineData("792281625142643375935439503.35", "792281625142643375935439503.35")]
-    public void ConverteSemPerderCentavos(string text, string expected)
+    public void ConvertsWithoutLosingCents(string text, string expected)
     {
         Assert.True(TypedAmount.TryParse(text, out var result));
         Assert.Equal(expected, result);
@@ -35,7 +35,7 @@ public class TypedAmountTests
     [InlineData(",50")]
     [InlineData("79228162514264337593543950336")]
     [InlineData("7922816251426433759354395033,51")]
-    public void RejeitaEntradaAmbiguaOuInexata(string? text)
+    public void RejectsAmbiguousOrInexactInput(string? text)
     {
         Assert.False(TypedAmount.TryParse(text, out var result));
         Assert.Equal("", result);

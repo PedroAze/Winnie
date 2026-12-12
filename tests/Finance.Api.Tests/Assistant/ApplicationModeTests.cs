@@ -2,19 +2,19 @@ using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace Finance.Api.Tests.Assistente;
+namespace Finance.Api.Tests.Assistant;
 
-public class ModoAplicacaoTests
+public class ApplicationModeTests
 {
-    private const string Laboratorio = "Server=.\\SQLEXPRESS;Database=FinanceEstudos;Integrated Security=True;TrustServerCertificate=True";
-    private const string Pessoal = "Host=localhost;Port=5432;Database=finance_mode_tests;Username=test;Password=test";
+    private const string Lab = "Server=.\\SQLEXPRESS;Database=FinanceEstudos;Integrated Security=True;TrustServerCertificate=True";
+    private const string Personal = "Host=localhost;Port=5432;Database=finance_mode_tests;Username=test;Password=test";
 
-    private static WebApplicationFactory<Program> Factory(string? modo, string? pessoal = Pessoal) =>
+    private static WebApplicationFactory<Program> Factory(string? mode, string? personal = Personal) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("ModoAplicacao", modo ?? "");
-            builder.UseSetting("ConnectionStrings:Finance", Laboratorio);
-            builder.UseSetting("ConnectionStrings:Assistente", pessoal ?? "");
+            builder.UseSetting("ModoAplicacao", mode ?? "");
+            builder.UseSetting("ConnectionStrings:Finance", Lab);
+            builder.UseSetting("ConnectionStrings:Assistente", personal ?? "");
             builder.UseSetting("Assistente:Banco:Provedor", "PostgreSql");
         });
 
@@ -22,19 +22,19 @@ public class ModoAplicacaoTests
     [InlineData("/api/contas")]
     [InlineData("/")]
     [InlineData("/index.html")]
-    public async Task AssistenteNaoExpoeLaboratorio(string rota)
+    public async Task AssistantDoesNotExposeTheLab(string route)
     {
         using var factory = Factory("Assistente");
         using var client = factory.CreateClient();
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(rota)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(route)).StatusCode);
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("Laboratorio")]
-    public async Task AusenciaDeModoPreservaPaginaDoLaboratorio(string? modo)
+    public async Task MissingModeKeepsTheLabPage(string? mode)
     {
-        using var factory = Factory(modo);
+        using var factory = Factory(mode);
         using var client = factory.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/")).StatusCode);
     }
@@ -42,9 +42,9 @@ public class ModoAplicacaoTests
     [Theory]
     [InlineData("Assistente,Laboratorio")]
     [InlineData("unknown")]
-    public void RejeitaModoInvalidoOuSimultaneo(string modo)
+    public void RejectsInvalidOrSimultaneousMode(string mode)
     {
-        using var factory = Factory(modo);
+        using var factory = Factory(mode);
         Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
     }
 
@@ -53,7 +53,7 @@ public class ModoAplicacaoTests
     [InlineData("")]
     [InlineData("nao e uma conexao")]
     [InlineData("Server=.\\SQLEXPRESS;Integrated Security=True")]
-    public void AssistenteExigeConexaoPropriaValida(string? connection)
+    public void AssistantRequiresItsOwnValidConnection(string? connection)
     {
         using var factory = Factory("Assistente", connection);
         Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
@@ -62,9 +62,9 @@ public class ModoAplicacaoTests
     [Theory]
     [InlineData("FinanceEstudos")]
     [InlineData("financeestudos")]
-    public void AssistenteRejeitaCatalogoDoLaboratorio(string catalogo)
+    public void AssistantRejectsTheLabCatalog(string catalog)
     {
-        using var factory = Factory("Assistente", $"Host=localhost;Database={catalogo};Username=test;Password=test");
+        using var factory = Factory("Assistente", $"Host=localhost;Database={catalog};Username=test;Password=test");
         Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
     }
 }

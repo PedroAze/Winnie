@@ -59,7 +59,7 @@ Decidido em 12/12/2026: o código do Winnie passa para inglês e Clean Code ante
 2. ~~Domain inteiro, com a migration que renomeia tabelas e colunas~~
 3. ~~Infrastructure do assistente: `ReconciliationService`, `ReviewService`, `AssistantDbContext`, Pluggy~~ (o laboratório em SQL Server fica num PR próprio)
 4. Api e Android, dividido em três porque é o passo mais arriscado:
-   - ~~4a. Código interno da Api em inglês, sem mudar o contrato. O teste `ContratoApiTests` grava em `ContratoApi.txt` os campos de todas as respostas, e esse arquivo não pode mudar.~~
+   - ~~4a. Código interno da Api em inglês, sem mudar o contrato. O teste `ApiContractTests` (antes `ContratoApiTests`) grava em `ApiContract.txt` os campos de todas as respostas, e esse arquivo não pode mudar.~~
    - ~~4b. O contrato de uma vez: rotas, JSON, parâmetros de query, valores gravados (com migration de dados), HMAC do envelope em forma canônica, cliente do Android e testes.~~
    - ~~4c. Nomes internos do Android e do Mobile.Core: tipos, pastas (`Telas` → `Screens`, `Captura` → `Capture`...), membros, variáveis e extras de `Intent`. Os nomes de métodos de teste ficam para o PR 5.~~
 5. **Testes de API** e README em inglês
@@ -68,7 +68,7 @@ Nenhuma feature nova até o fim. Cada PR passa no CI e é revisado antes do pró
 
 ## Contrato depois do 4b
 
-Rotas em `/api/assistant/...`, campos JSON e query string em camelCase inglês, códigos de erro em inglês na extensão `code` (`not_found`, `stale_version`...). O `title`/`detail` dos erros continua em português porque é mostrado à pessoa. O retrato `tests/Finance.Api.Tests/Assistente/ContratoApi.txt` lista todos os campos; a partir daqui ele volta a ser uma trava (não pode mudar sem querer).
+Rotas em `/api/assistant/...`, campos JSON e query string em camelCase inglês, códigos de erro em inglês na extensão `code` (`not_found`, `stale_version`...). O `title`/`detail` dos erros continua em português porque é mostrado à pessoa. O retrato `tests/Finance.Api.Tests/Assistant/ApiContract.txt` (regravado com `UPDATE_API_CONTRACT=1`) lista todos os campos; a partir daqui ele volta a ser uma trava (não pode mudar sem querer).
 
 **Valores gravados viraram códigos em inglês** e o app mostra rótulos em português (`AssistantLabels`, em Mobile.Core). Por que códigos e não os rótulos que já existiam: as categorias do Open Finance eram gravadas como texto de tela ("Saúde"), então mudar a grafia na tela era mudar dado. Com código, a tela pode mudar à vontade.
 

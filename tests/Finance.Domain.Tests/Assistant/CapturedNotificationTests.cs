@@ -9,7 +9,7 @@ public sealed class CapturedNotificationTests
     private static readonly PersonalTransactionData ValidData = new(10, "BRL", "outflow", new DateOnly(2026, 10, 2));
 
     [Fact]
-    public void Invalid_confirmation_keeps_the_pending_review()
+    public void InvalidConfirmationKeepsThePendingReview()
     {
         var notification = PendingNotification();
 
@@ -20,7 +20,7 @@ public sealed class CapturedNotificationTests
     }
 
     [Fact]
-    public void Keeps_the_local_date_and_instant_of_the_first_receipt()
+    public void KeepsTheLocalDateAndInstantOfTheFirstReceipt()
     {
         var notification = PendingNotification();
 
@@ -29,7 +29,7 @@ public sealed class CapturedNotificationTests
     }
 
     [Fact]
-    public void Confirmation_creates_a_transaction_dated_by_the_person()
+    public void ConfirmationCreatesATransactionDatedByThePerson()
     {
         var notification = PendingNotification();
 
@@ -40,7 +40,7 @@ public sealed class CapturedNotificationTests
     }
 
     [Fact]
-    public void Confirmed_notification_cannot_be_reviewed_or_confirmed_again()
+    public void ConfirmedNotificationCannotBeReviewedOrConfirmedAgain()
     {
         var notification = PendingNotification();
         notification.Confirm(ValidData, ReceivedAt);
@@ -50,7 +50,7 @@ public sealed class CapturedNotificationTests
     }
 
     [Fact]
-    public void Deleting_the_transaction_marks_the_notification_deleted()
+    public void DeletingTheTransactionMarksTheNotificationDeleted()
     {
         var notification = PendingNotification();
         notification.Confirm(ValidData, ReceivedAt);
@@ -61,7 +61,7 @@ public sealed class CapturedNotificationTests
     }
 
     [Fact]
-    public void Expires_exactly_at_the_end_of_the_review_window()
+    public void ExpiresExactlyAtTheEndOfTheReviewWindow()
     {
         var notification = PendingNotification();
 
@@ -71,7 +71,7 @@ public sealed class CapturedNotificationTests
     }
 
     [Fact]
-    public void Expired_notification_cannot_be_confirmed()
+    public void ExpiredNotificationCannotBeConfirmed()
     {
         var notification = PendingNotification();
         var expiry = ReceivedAt + CapturedNotification.ReviewWindow;
@@ -81,7 +81,7 @@ public sealed class CapturedNotificationTests
     }
 
     [Fact]
-    public void Discarded_notification_neither_expires_nor_reopens()
+    public void DiscardedNotificationNeitherExpiresNorReopens()
     {
         var notification = PendingNotification();
         notification.Discard();
@@ -92,7 +92,7 @@ public sealed class CapturedNotificationTests
     }
 
     [Fact]
-    public void Ignored_notification_cannot_be_reopened_or_confirmed()
+    public void IgnoredNotificationCannotBeReopenedOrConfirmed()
     {
         var notification = NewNotification();
         notification.Ignore();

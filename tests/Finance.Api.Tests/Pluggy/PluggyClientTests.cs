@@ -9,9 +9,9 @@ namespace Finance.Api.Tests.Pluggy;
 public sealed class PluggyClientTests
 {
     [Fact]
-    public async Task ListaItensAutenticaUmaVezEnquantoAChaveContinuaValida()
+    public async Task ListItemsAuthenticatesOnceWhileTheKeyIsValid()
     {
-        var handler = new RespostasPluggyHandler();
+        var handler = new PluggyResponsesHandler();
         using var http = new HttpClient(handler) { BaseAddress = new Uri("https://pluggy.test/") };
         var client = new PluggyClient(
             http,
@@ -32,9 +32,9 @@ public sealed class PluggyClientTests
     }
 
     [Fact]
-    public async Task RenovaChaveQuandoPluggyResponde401()
+    public async Task RenewsKeyWhenPluggyAnswers401()
     {
-        var handler = new RespostasPluggyHandler { UnauthorizedFirstItemRequest = true };
+        var handler = new PluggyResponsesHandler { UnauthorizedFirstItemRequest = true };
         using var http = new HttpClient(handler) { BaseAddress = new Uri("https://pluggy.test/") };
         var client = new PluggyClient(
             http,
@@ -50,9 +50,9 @@ public sealed class PluggyClientTests
     }
 
     [Fact]
-    public async Task CriaConnectTokenComClientUserIdEApiKey()
+    public async Task CreatesConnectTokenWithClientUserIdAndApiKey()
     {
-        var handler = new RespostasPluggyHandler();
+        var handler = new PluggyResponsesHandler();
         using var http = new HttpClient(handler) { BaseAddress = new Uri("https://pluggy.test/") };
         var client = new PluggyClient(
             http,
@@ -67,7 +67,7 @@ public sealed class PluggyClientTests
         Assert.Contains("pessoa-1", handler.ConnectTokenBody);
     }
 
-    private sealed class RespostasPluggyHandler : HttpMessageHandler
+    private sealed class PluggyResponsesHandler : HttpMessageHandler
     {
         public int AuthenticationCalls { get; private set; }
         public int ItemCalls { get; private set; }

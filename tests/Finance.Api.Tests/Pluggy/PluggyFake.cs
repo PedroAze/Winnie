@@ -10,7 +10,7 @@ internal sealed class PluggyFake : IPluggyClient
         = (_, _) => new(0, [], null);
     public bool Unavailable { get; set; }
     public Task<PluggyItem> GetItemAsync(string itemId, CancellationToken cancellationToken)
-        => Unavailable ? throw new PluggyDependencyException("Indisponível")
+        => Unavailable ? throw new PluggyDependencyException("Unavailable")
             : Task.FromResult(Items.Single(x => x.Id == itemId));
     public Task<PluggyItemsResponse> ListItemsAsync(CancellationToken cancellationToken)
         => Task.FromResult(new PluggyItemsResponse(Items.Count, Items));

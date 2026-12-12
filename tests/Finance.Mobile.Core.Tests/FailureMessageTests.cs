@@ -7,14 +7,14 @@ namespace Finance.Mobile.Core.Tests;
 public class FailureMessageTests
 {
     [Fact]
-    public void SessaoInvalidaTemOrientacaoPropria() =>
+    public void InvalidSessionHasItsOwnGuidance() =>
         Assert.Equal(FailureMessage.SessionExpired, FailureMessage.Of(new ApiFailure(HttpStatusCode.Unauthorized)));
 
     [Fact]
-    public void FalhaDeRedeTemOrientacaoDeConexao() =>
+    public void NetworkFailureHasConnectionGuidance() =>
         Assert.Equal(FailureMessage.Offline, FailureMessage.Of(new HttpRequestException()));
 
     [Fact]
-    public void OutroErroHttpPreservaMensagemSeguraDaApi() =>
+    public void OtherHttpErrorKeepsTheApisSafeMessage() =>
         Assert.Equal("Muitas tentativas. Aguarde um minuto.", FailureMessage.Of(new ApiFailure(HttpStatusCode.TooManyRequests)));
 }

@@ -7,7 +7,7 @@ public sealed class InstallationTests
     private static readonly DateTimeOffset Now = new(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public void Starts_inactive_for_its_person()
+    public void StartsInactiveForItsPerson()
     {
         var personId = Guid.NewGuid();
 
@@ -18,11 +18,11 @@ public sealed class InstallationTests
     }
 
     [Fact]
-    public void Requires_a_person()
+    public void RequiresAPerson()
         => Assert.Throws<ArgumentException>(() => new Installation(Guid.NewGuid(), Guid.Empty));
 
     [Fact]
-    public void Authorizes_only_the_configured_banks()
+    public void AuthorizesOnlyTheConfiguredBanks()
     {
         var installation = NewInstallation();
 
@@ -33,7 +33,7 @@ public sealed class InstallationTests
     }
 
     [Fact]
-    public void Unsupported_bank_keeps_the_previous_consent()
+    public void UnsupportedBankKeepsThePreviousConsent()
     {
         var installation = NewInstallation();
         installation.Configure(["nubank"], true, Now);
@@ -45,11 +45,11 @@ public sealed class InstallationTests
     }
 
     [Fact]
-    public void Cannot_be_activated_without_banks()
+    public void CannotBeActivatedWithoutBanks()
         => Assert.Throws<ArgumentException>(() => NewInstallation().Configure([], true, Now));
 
     [Fact]
-    public void Paused_installation_authorizes_nothing()
+    public void PausedInstallationAuthorizesNothing()
     {
         var installation = NewInstallation();
         installation.Configure(["itau"], true, Now);

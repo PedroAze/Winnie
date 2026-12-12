@@ -25,9 +25,9 @@ public sealed class InternalTransferMatcherTests
     public void CardBillPaymentBecomesAPair()
     {
         var paidFromBank = Candidate(AccountA, "BANK", -1234.56m);
-        var recebidoNoCard = Candidate(Card, "CREDIT", 1234.56m, hours: 30);
+        var receivedOnCard = Candidate(Card, "CREDIT", 1234.56m, hours: 30);
 
-        Assert.Single(InternalTransferMatcher.FindPairs([paidFromBank, recebidoNoCard]));
+        Assert.Single(InternalTransferMatcher.FindPairs([paidFromBank, receivedOnCard]));
     }
 
     [Theory]

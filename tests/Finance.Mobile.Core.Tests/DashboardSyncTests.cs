@@ -41,7 +41,7 @@ public sealed class DashboardSyncTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ContinuaOutrasContasPreservaContagemENaoDeclaraSucessoParcial(bool incomplete)
+    public async Task ContinuesOtherAccountsKeepsCountsAndDoesNotReportPartialSuccess(bool incomplete)
     {
         var handler = new Handler(incomplete);
         using var http = new HttpClient(handler) { BaseAddress = new Uri("https://local.test/") };
