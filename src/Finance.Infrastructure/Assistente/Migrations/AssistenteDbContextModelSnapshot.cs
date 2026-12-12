@@ -338,6 +338,12 @@ namespace Finance.Infrastructure.Assistente.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<bool>("Investimento")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("InvestimentoRecusado")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Moeda")
                         .IsRequired()
                         .HasMaxLength(3)

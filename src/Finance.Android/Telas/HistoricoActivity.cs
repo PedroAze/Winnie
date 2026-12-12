@@ -124,10 +124,15 @@ public sealed class HistoricoActivity : TelaBase
                 var descricao = t.GetProperty("descricaoPessoal").GetString() ?? t.GetProperty("descricao").GetString() ?? "Sem descrição";
                 // valorEfetivo: compra no cartão aparece negativa, como saída (o banco manda positiva).
                 var valor = t.GetProperty("valorEfetivo").GetDecimal(); var moeda = t.GetProperty("moeda").GetString() ?? "BRL";
-                var interna = t.GetProperty("movimentacaoInterna").GetBoolean();
+                var tipoInterna = t.GetProperty("tipoMovimentacaoInterna").GetString();
                 var conta = t.GetProperty("conta").GetProperty("nome").GetString() ?? "Conta";
                 var instituicao = t.GetProperty("instituicao").GetProperty("nome").GetString() ?? "Instituição";
-                var marcaInterna = interna ? "\n↔ Entre suas contas (fora dos totais)" : "";
+                var marcaInterna = tipoInterna switch
+                {
+                    "investimento" => "\n↔ Investimento (fora dos totais)",
+                    "entre_contas" => "\n↔ Entre suas contas (fora dos totais)",
+                    _ => ""
+                };
                 var botao = Botao($"{data:dd/MM/yyyy} · {descricao}\n{valor.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {moeda} · {conta} · {instituicao}{marcaInterna}", () =>
                 {
                     AbrirDetalhe(t, data, descricao, valor, moeda, conta, instituicao);
@@ -155,7 +160,7 @@ public sealed class HistoricoActivity : TelaBase
         intent.PutExtra("categoria", transacao.GetProperty("categoria").GetString());
         intent.PutExtra("revisao", transacao.GetProperty("revisao").GetString());
         intent.PutExtra("requerConciliacao", transacao.GetProperty("requerConciliacao").GetBoolean());
-        intent.PutExtra("movimentacaoInterna", transacao.GetProperty("movimentacaoInterna").GetBoolean());
+        intent.PutExtra("tipoMovimentacaoInterna", transacao.GetProperty("tipoMovimentacaoInterna").GetString());
         _atualizarAoRetornar = true;
         StartActivity(intent);
     }

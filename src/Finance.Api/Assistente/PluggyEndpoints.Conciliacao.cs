@@ -5,13 +5,14 @@ namespace Finance.Api.Assistente;
 public static partial class PluggyEndpoints
 {
     /// <summary>
-    /// Movimentações internas: transferências entre contas da pessoa e pagamento de fatura
-    /// (spec 019). A conciliação também roda sozinha depois de cada sincronização.
+    /// Movimentações internas: transferências entre contas da pessoa, pagamento de fatura e
+    /// aplicação/resgate de investimento (spec 019). A conciliação também roda sozinha depois
+    /// de cada sincronização.
     /// </summary>
     private static void MapearConciliacao(RouteGroupBuilder grupo)
     {
         grupo.MapPost("/historico/conciliacao", ConciliarAsync);
-        grupo.MapDelete("/transacoes/{transacaoId:guid}/contrapartida", DesfazerContrapartidaAsync);
+        grupo.MapDelete("/transacoes/{transacaoId:guid}/movimentacao-interna", DesfazerMovimentacaoInternaAsync);
     }
 
     private static async Task<IResult> ConciliarAsync(ConciliacaoService conciliacao, CancellationToken ct)
@@ -20,10 +21,13 @@ public static partial class PluggyEndpoints
         return Results.Ok(new { pares = resultado.Formados, desfeitos = resultado.Desfeitos });
     }
 
-    /// <summary>A pessoa diz que o par está errado: os dois voltam aos totais e não são pareados de novo.</summary>
-    private static async Task<IResult> DesfazerContrapartidaAsync(
+    /// <summary>
+    /// A pessoa diz que não é movimentação interna: o par (as duas pontas) ou o investimento
+    /// volta aos totais e não é marcado de novo.
+    /// </summary>
+    private static async Task<IResult> DesfazerMovimentacaoInternaAsync(
         Guid transacaoId, ConciliacaoService conciliacao, HttpContext context, CancellationToken ct)
         => await conciliacao.DesfazerAsync(transacaoId, ct)
             ? Results.NoContent()
-            : NaoEncontrado(context, "A transação não foi encontrada ou não faz parte de um par.");
+            : NaoEncontrado(context, "A transação não foi encontrada ou não é uma movimentação interna.");
 }

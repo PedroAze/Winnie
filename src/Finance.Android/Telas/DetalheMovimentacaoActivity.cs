@@ -24,10 +24,16 @@ public sealed class DetalheMovimentacaoActivity : TelaBase
         var valor = Intent?.GetStringExtra("valor") ?? "";
         var moeda = Intent?.GetStringExtra("moeda") ?? "BRL";
         Texto($"{Intent?.GetStringExtra("data")} · {valor} {moeda}\n{descricao}\n{Intent?.GetStringExtra("conta")} · {Intent?.GetStringExtra("instituicao")}");
-        if (Intent?.GetBooleanExtra("movimentacaoInterna", false) == true)
+        switch (Intent?.GetStringExtra("tipoMovimentacaoInterna"))
         {
-            Texto("↔ Movimentação entre suas contas (transferência ou pagamento de fatura). Ela não entra nos totais para não contar o mesmo dinheiro duas vezes.");
-            Botao("Não é entre minhas contas", DesfazerMovimentacaoInterna);
+            case "entre_contas":
+                Texto("↔ Movimentação entre suas contas (transferência ou pagamento de fatura). Ela não entra nos totais para não contar o mesmo dinheiro duas vezes.");
+                Botao("Não é entre minhas contas", DesfazerMovimentacaoInterna);
+                break;
+            case "investimento":
+                Texto("↔ Aplicação ou resgate de investimento. É o seu dinheiro trocando de lugar, então não entra nos totais como gasto nem como renda.");
+                Botao("Não é investimento", DesfazerMovimentacaoInterna);
+                break;
         }
 
         var categoriaAtual = Intent?.GetStringExtra("categoria");
@@ -43,11 +49,11 @@ public sealed class DetalheMovimentacaoActivity : TelaBase
         Botao("Salvar revisão", Salvar, EstiloBotao.Principal);
     }
 
-    // Desfaz o par de vez: as duas pontas voltam aos totais e não são pareadas de novo.
+    // Desfaz de vez: o par (as duas pontas) ou o investimento volta aos totais e não é marcado de novo.
     private async Task DesfazerMovimentacaoInterna()
     {
-        await AppServices.Api.Enviar(HttpMethod.Delete, $"open-finance/transacoes/{_id}/contrapartida");
-        Status.Text = "Pronto: esta movimentação e a da outra conta voltaram aos totais.";
+        await AppServices.Api.Enviar(HttpMethod.Delete, $"open-finance/transacoes/{_id}/movimentacao-interna");
+        Status.Text = "Pronto: a movimentação voltou aos totais.";
     }
 
     private async Task Salvar()
