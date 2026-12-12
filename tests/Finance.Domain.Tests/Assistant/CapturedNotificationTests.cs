@@ -6,7 +6,7 @@ namespace Finance.Domain.Tests.Assistant;
 public sealed class CapturedNotificationTests
 {
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 3, 23, 30, 0, TimeSpan.FromHours(-3));
-    private static readonly PersonalTransactionData ValidData = new(10, "BRL", "saida", new DateOnly(2026, 10, 2));
+    private static readonly PersonalTransactionData ValidData = new(10, "BRL", "outflow", new DateOnly(2026, 10, 2));
 
     [Fact]
     public void Invalid_confirmation_keeps_the_pending_review()

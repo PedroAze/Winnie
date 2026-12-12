@@ -5,7 +5,7 @@ public sealed class OpenFinanceConnection
     public Guid Id { get; private set; }
     public Guid PersonId { get; private set; }
     // Stored values.
-    private const string UnknownStatus = "desconhecido";
+    private const string UnknownStatus = "unknown";
 
     public string Provider { get; private set; } = "pluggy";
     public string ProviderItemId { get; private set; } = "";

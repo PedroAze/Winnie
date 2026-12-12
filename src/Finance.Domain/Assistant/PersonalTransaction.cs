@@ -7,15 +7,15 @@ public sealed record PersonalTransactionData(decimal Amount, string Currency, st
 /// <summary>A transaction the person confirmed from a captured bank notification.</summary>
 public sealed class PersonalTransaction
 {
-    // Stored values, part of the API contract.
-    public const string UnidentifiedCategory = "nao_identificada";
-    public const string ConfirmedByPerson = "pessoa";
-    private static readonly HashSet<string> Confirmations = new(StringComparer.Ordinal) { "automatica", ConfirmedByPerson };
-    private static readonly HashSet<string> DateSources = new(StringComparer.Ordinal) { "notificacao", "estimada_recebimento", ConfirmedByPerson };
-    private static readonly HashSet<string> Types = new(StringComparer.Ordinal) { "entrada", "saida" };
+    // Stored codes, part of the API contract. The app shows them with Portuguese labels.
+    public const string UnidentifiedCategory = "unidentified";
+    public const string ConfirmedByPerson = "person";
+    private static readonly HashSet<string> Confirmations = new(StringComparer.Ordinal) { "automatic", ConfirmedByPerson };
+    private static readonly HashSet<string> DateSources = new(StringComparer.Ordinal) { "notification", "estimated_from_receipt", ConfirmedByPerson };
+    private static readonly HashSet<string> Types = new(StringComparer.Ordinal) { "inflow", "outflow" };
     private static readonly HashSet<string> Categories = new(StringComparer.Ordinal)
     {
-        "alimentacao", "moradia", "transporte", "saude", "lazer", "educacao", "compras", "servicos", "remuneracao", "outras",
+        "food", "housing", "transport", "health", "leisure", "education", "shopping", "services", "income", "other",
         UnidentifiedCategory,
     };
 
