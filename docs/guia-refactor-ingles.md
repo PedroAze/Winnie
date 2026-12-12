@@ -63,6 +63,7 @@ Decidido em 12/12/2026: o código do Winnie passa para inglês e Clean Code ante
    - ~~4b. O contrato de uma vez: rotas, JSON, parâmetros de query, valores gravados (com migration de dados), HMAC do envelope em forma canônica, cliente do Android e testes.~~
    - ~~4c. Nomes internos do Android e do Mobile.Core: tipos, pastas (`Telas` → `Screens`, `Captura` → `Capture`...), membros, variáveis e extras de `Intent`. Os nomes de métodos de teste ficam para o PR 5.~~
 5. ~~Testes do assistente (Api, Domain, Mobile.Core) e README em inglês, com `README.pt-BR.md`~~. Os testes do laboratório SQL Server ficam para o PR do laboratório.
+6. ~~Laboratório SQL Server inteiro: nomes internos, tabelas (`Contas`/`Movimentacoes` → `Accounts`/`Movements`), contrato HTTP (`/api/contas` → `/api/accounts`, `codigo` → `code`), página `wwwroot` e testes (pasta `tests/Finance.Api.Tests/Lab`).~~
 
 Nenhuma feature nova até o fim. Cada PR passa no CI e é revisado antes do próximo.
 
@@ -91,7 +92,7 @@ A migration `TraduzirValoresGravadosParaIngles` é escrita à mão (o EF só enx
 
 **Fila do celular**: envelopes gravados antes do 4b têm os campos em português. A API os recusa (400), e no app um 4xx pausa a captura, então a fila renomeia os campos ao ler (`NotificationEnvelope.WithCurrentNames`), sem mexer nos valores.
 
-**Specs antigas** (`specs/006` a `specs/019`) continuam com as rotas em português: são o registro do que foi decidido na época. O catálogo em `docs/catalogo` é gerado e será regravado.
+**Specs antigas** (`specs/003` a `specs/019`) continuam com as rotas em português: são o registro do que foi decidido na época. O catálogo em `docs/catalogo` é gerado e será regravado.
 
 ## O que continua em português de propósito
 
@@ -110,5 +111,10 @@ A migration `TraduzirValoresGravadosParaIngles` é escrita à mão (o EF só enx
 
 - **Renomear por texto pega strings**: no 4c o renome foi feito por token do Roslyn (só identificadores, nunca strings e comentários), e as strings que precisavam mudar (nomes Java das Activities, extras de `Intent`, eventos da ponte JS do widget) foram trocadas à parte, uma lista conferida contra as strings gravadas acima.
 - **Dois nomes antigos, um nome novo**: `fontes` e `origens` viraram `sources`; um local novo com o nome de um membro esconde o membro sem erro de compilação. Cada alvo repetido e cada nome novo que já existia no arquivo foi conferido; o único conflito real (`title` em `ScreenBase.DashboardCard`) o compilador acusou.
+
+- **Renomear por token pega segmento de namespace**: no laboratório, o mapa `Data` → ... renomeou também `Microsoft.Data.SqlClient` e `System.Data`. Mapear nomes curtos e comuns só com o arquivo conferido depois.
+- **`nameof` muda texto observável**: `nameof(titular)` virou `nameof(holder)`, e o `ParamName` da exceção é comparado pelo endpoint e pelos testes. Procurar `ParamName` e `nameof` depois de renomear parâmetros.
+- **EF gera DropTable + CreateTable para rename**: com a configuração mudando nome de tabela e de todas as colunas ao mesmo tempo, o EF não reconhece o rename e apagaria os dados. A migration `TraduzirEsquemaLaboratorioParaIngles` é escrita à mão (`RenameTable`, `RenameColumn`, `sp_rename` das PKs, constraints recriadas); `SchemaRenameMigrationTests` faz a ida e volta com dados.
+- **Teste que prova ausência fica vazio**: os testes que provam que o modo assistente não expõe o laboratório esperam 404 em `/api/contas`. Depois da troca de rota eles continuariam verdes sem provar nada; foram apontados para `/api/accounts`.
 
 O teste `EsquemaMigradoTests` compara um banco migrado com um criado direto do modelo (colunas, restrições e índices), para provar que as migrations escritas à mão chegam no mesmo esquema.

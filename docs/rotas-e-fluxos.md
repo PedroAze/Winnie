@@ -138,11 +138,13 @@ Disponível somente com `ModoAplicacao=Laboratorio`.
 | Rota | Comportamento |
 | --- | --- |
 | GET `/` | Página HTML de estudo em `wwwroot` |
-| POST `/api/contas` | Cria conta fictícia com saldo inicial zero |
-| GET `/api/contas` | Lista/busca contas fictícias |
-| GET `/api/contas/{id}` | Consulta uma conta |
-| POST `/api/contas/{id}/depositos` | Aumenta saldo fictício após validar |
-| POST `/api/contas/{id}/saques` | Reduz saldo fictício após validar saldo disponível |
-| GET `/api/contas/{id}/extrato` | Consulta movimentos confirmados do exercício |
+| POST `/api/accounts` | Cria conta fictícia com saldo inicial zero (corpo `{ "holder": "..." }`) |
+| GET `/api/accounts?search=&page=&verifyId=` | Lista/busca contas fictícias |
+| GET `/api/accounts/{id}` | Consulta uma conta |
+| POST `/api/accounts/{id}/deposits` | Aumenta saldo fictício após validar (corpo `{ "amount": "100.00" }`) |
+| POST `/api/accounts/{id}/withdrawals` | Reduz saldo fictício após validar saldo disponível |
+| GET `/api/accounts/{id}/statement?position=&before=` | Consulta movimentos confirmados do exercício |
+
+Erros seguem o mesmo padrão do assistente: código em inglês na extensão `code` (`insufficient_balance`, `invalid_amount`, `account_not_found`...) e `title`/`detail` em português.
 
 Essas rotas não são a interface para importar extratos bancários reais. O banco pessoal e o banco do laboratório são separados.

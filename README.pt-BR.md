@@ -75,7 +75,7 @@ A cada push e pull request, o GitHub Actions ([ci.yml](.github/workflows/ci.yml)
 Rodar em Linux não é detalhe: é o sistema da publicação na Oracle. Logo na primeira execução apareceram duas diferenças que o PC com Windows escondia:
 
 - **Keyring:** no Windows a `AssistantDataProtection` protege as chaves com DPAPI; no Linux ela exige um certificado. O CI gera um certificado descartável a cada execução.
-- **Banco fora do ar:** `ContasSqlServer` reconhecia "servidor indisponível" pelos códigos de erro de socket do Windows (10061 etc.). No Linux esses erros chegam com outro código, e a API respondia 500 em vez de 503. Corrigido e coberto pelos testes que já existiam, agora executados também em Linux.
+- **Banco fora do ar:** `AccountsSqlServer` (na época `ContasSqlServer`) reconhecia "servidor indisponível" pelos códigos de erro de socket do Windows (10061 etc.). No Linux esses erros chegam com outro código, e a API respondia 500 em vez de 503. Corrigido e coberto pelos testes que já existiam, agora executados também em Linux.
 
 ## Estrutura
 

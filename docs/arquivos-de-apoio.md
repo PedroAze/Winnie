@@ -63,33 +63,33 @@ Arquivos de `obj/` são gerados. Alterar o manifesto gerado ali perde efeito na 
 
 ## Página web do laboratório
 
-[index.html](../src/Finance.Api/wwwroot/index.html) define os formulários e áreas da página. [styles.css](../src/Finance.Api/wwwroot/styles.css) define apresentação. [app.js](../src/Finance.Api/wwwroot/app.js) liga eventos e chama as rotas fictícias. [listagem.js](../src/Finance.Api/wwwroot/listagem.js) cuida da busca/listagem separadamente da conta selecionada.
+[index.html](../src/Finance.Api/wwwroot/index.html) define os formulários e áreas da página. [styles.css](../src/Finance.Api/wwwroot/styles.css) define apresentação. [app.js](../src/Finance.Api/wwwroot/app.js) liga eventos e chama as rotas fictícias. [account-list.js](../src/Finance.Api/wwwroot/account-list.js) cuida da busca/listagem separadamente da conta selecionada.
 
 | Função em `app.js` | Responsabilidade |
 | --- | --- |
 | `byId` | Localiza um elemento da página pelo ID |
-| `limparSaldo` | Remove a apresentação do saldo selecionado |
-| `confirmar` | Confere formato/identidade da resposta e aceita o estado da conta |
-| `invalidarSelecao` | Invalida leitura anterior quando a seleção muda |
-| `abrirConta` | Consulta e apresenta a conta escolhida; a função local `atual` confere se a resposta ainda corresponde à seleção |
-| `enviar` | Envia operação HTTP e trata resposta/falha |
-| `rejeicaoDeMovimento` | Identifica rejeições esperadas de depósito/saque |
-| `atualizarSaldoAposRejeicao` | Consulta o saldo após uma rejeição para manter estado compreensível na tela |
-| `contaPath` | Monta caminho da conta selecionada |
-| `atualizarBotoes` | Habilita/desabilita ações conforme o estado da interface |
-| `limparExtrato` | Limpa a apresentação do extrato |
-| `invalidarExtrato` | Cancela/invalida leitura antiga do extrato |
-| `consultarExtrato` | Busca, valida e apresenta movimentos e continuação |
+| `clearBalance` | Remove a apresentação do saldo selecionado |
+| `showAccount` | Confere formato/identidade da resposta e aceita o estado da conta |
+| `invalidateSelection` | Invalida leitura anterior quando a seleção muda |
+| `openAccount` | Consulta e apresenta a conta escolhida; a função local `isCurrent` confere se a resposta ainda corresponde à seleção |
+| `send` | Envia operação HTTP e trata resposta/falha |
+| `isMovementRejection` | Identifica rejeições esperadas de depósito/saque |
+| `refreshBalanceAfterRejection` | Consulta o saldo após uma rejeição para manter estado compreensível na tela |
+| `accountPath` | Monta caminho da conta selecionada |
+| `updateButtons` | Habilita/desabilita ações conforme o estado da interface |
+| `clearStatement` | Limpa a apresentação do extrato |
+| `invalidateStatement` | Cancela/invalida leitura antiga do extrato |
+| `loadStatement` | Busca, valida e apresenta movimentos e continuação |
 
-| Função em `listagem.js` | Responsabilidade |
+| Função em `account-list.js` | Responsabilidade |
 | --- | --- |
 | `el` | Localiza controle pelo ID |
-| `criarListagem` | Cria controlador da lista e recebe callback para abrir uma conta |
-| `botoes` | Sincroniza habilitação de controles com leitura/escrita em andamento |
-| `renderizar` | Monta a lista de contas, identificadores e botões Abrir |
-| `invalidar` | Invalida a versão anterior e cancela requisição pendente |
-| `carregar` | Busca e valida página de resultados |
-| `atualizar` | Reinicia a consulta a partir da busca atual |
+| `createAccountList` | Cria controlador da lista e recebe callback para abrir uma conta |
+| `updateButtons` | Sincroniza habilitação de controles com leitura/escrita em andamento |
+| `render` | Monta a lista de contas, identificadores e botões Abrir |
+| `invalidate` | Invalida a versão anterior e cancela requisição pendente |
+| `load` | Busca e valida página de resultados |
+| `refresh` | Reinicia a consulta a partir da busca atual |
 
 Callbacks de `addEventListener` são funções anônimas, equivalentes à ideia de handlers de evento. Não são rotas de servidor. Essa página não é a interface web atual do assistente pessoal.
 
