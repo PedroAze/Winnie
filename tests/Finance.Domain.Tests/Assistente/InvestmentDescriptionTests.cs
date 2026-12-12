@@ -16,7 +16,8 @@ public sealed class InvestmentDescriptionTests
 
     [Theory]
     [InlineData("PAGAMENTO APLICATIVO TRANSPORTE")] // "APLIC" only as a whole word
-    [InlineData("RENDIMENTO")]                      // interest is real income
+    [InlineData("RENDIMENTO")]                      // interest is real income...
+    [InlineData("RENDIMENTO APLIC RDB")]            // ...even when it names the investment
     [InlineData("PIX ENVIADO ACME INVESTIMENTO")]   // may be a payment to a company
     [InlineData("SUPERMERCADO")]
     [InlineData("")]

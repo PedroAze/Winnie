@@ -10,8 +10,8 @@ namespace Finance.Domain.Assistente;
 /// </summary>
 /// <remarks>
 /// The word list was measured on real data (spec 019). Only whole words count, so "APLIC" does
-/// not match "APLICATIVO". "RENDIMENTO" is left out because interest is real income, and
-/// "INVESTIMENTO" because it shows up in payments to companies with no matching redemption.
+/// not match "APLICATIVO". "INVESTIMENTO" is left out because it shows up in payments to
+/// companies with no matching redemption.
 /// </remarks>
 public static partial class InvestmentDescription
 {
@@ -21,9 +21,15 @@ public static partial class InvestmentDescription
         "RDB", "CDB", "LCI", "LCA", "POUPANCA", "CAIXINHA", "CAIXINHAS", "COFRINHO", "COFRINHOS",
     ];
 
+    // Interest is income even when the description also names the investment ("RENDIMENTO APLIC RDB").
+    private static readonly HashSet<string> IncomeWords = ["RENDIMENTO", "RENDIMENTOS"];
+
     public static bool DescribesInvestmentMovement(string? description)
-        => !string.IsNullOrWhiteSpace(description)
-            && WordsOf(description).Any(InvestmentWords.Contains);
+    {
+        if (string.IsNullOrWhiteSpace(description)) return false;
+        var words = WordsOf(description).ToList();
+        return words.Any(InvestmentWords.Contains) && !words.Any(IncomeWords.Contains);
+    }
 
     private static IEnumerable<string> WordsOf(string description)
         => WordPattern()
