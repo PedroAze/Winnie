@@ -33,7 +33,7 @@ public class AccountListStateTests
     {
         using var fixture=new SqlServerFixture();
         await AccountListTestSupport.Prepare(fixture,21);
-        using(var db=fixture.Context()) await db.Database.ExecuteSqlRawAsync("UPDATE dbo.Contas SET Titular=N'ZZZ ',SaldoInteiro=0 WHERE Titular=N'Conta 020'");
+        using(var db=fixture.Context()) await db.Database.ExecuteSqlRawAsync("UPDATE dbo.Accounts SET Holder=N'ZZZ ',BalanceWhole=0 WHERE Holder=N'Conta 020'");
         using var api=new LabApiScenario(fixture);
         await LabApiScenario.Error(await api.Client.GetAsync("/api/contas"),HttpStatusCode.InternalServerError,"erro_interno");
     }

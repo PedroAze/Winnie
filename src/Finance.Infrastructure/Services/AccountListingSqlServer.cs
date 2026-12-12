@@ -19,8 +19,8 @@ public sealed class AccountListingSqlServer(IDbContextFactory<FinanceDbContext> 
                 // while the collation is a constant. nvarchar(max) keeps long holder names.
                 var query = accountQuery.Search.Length == 0 ? db.Accounts.AsNoTracking() :
                     db.Accounts.FromSqlInterpolated($"""
-                        SELECT * FROM [Contas]
-                        WHERE CHARINDEX({accountQuery.Search}, [Titular] COLLATE Latin1_General_100_CI_AI_SC) > 0
+                        SELECT * FROM [Accounts]
+                        WHERE CHARINDEX({accountQuery.Search}, [Holder] COLLATE Latin1_General_100_CI_AI_SC) > 0
                         """).AsNoTracking();
                 var offset = checked((accountQuery.Page - 1) * AccountQuery.PageSize);
                 var rows = await query.OrderBy(x => EF.Functions.Collate(x.Holder, Collation))

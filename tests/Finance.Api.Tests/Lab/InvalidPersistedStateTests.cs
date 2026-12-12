@@ -15,8 +15,8 @@ public class InvalidPersistedStateTests
         var id = Guid.Parse(await api.Create());
         using (var db = fixture.Context())
         {
-            if (holder) await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.Contas SET Titular = N' Ana ' WHERE Id = {id}");
-            else await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.Contas SET SaldoInteiro = 792281625142643375935439503, SaldoCentavos = 36 WHERE Id = {id}");
+            if (holder) await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.Accounts SET Holder = N' Ana ' WHERE Id = {id}");
+            else await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.Accounts SET BalanceWhole = 792281625142643375935439503, BalanceCents = 36 WHERE Id = {id}");
         }
         await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + id), HttpStatusCode.InternalServerError, "erro_interno");
         foreach (var op in new[] { "depositos", "saques" })
@@ -28,9 +28,9 @@ public class InvalidPersistedStateTests
         Assert.Equal(holder ? 0 : 36, row.BalanceCents);
     }
     [Theory]
-    [InlineData("SaldoInteiro = -1")]
-    [InlineData("SaldoCentavos = 100")]
-    [InlineData("SaldoInteiro = 79228162514264337593543950335, SaldoCentavos = 1")]
+    [InlineData("BalanceWhole = -1")]
+    [InlineData("BalanceCents = 100")]
+    [InlineData("BalanceWhole = 79228162514264337593543950335, BalanceCents = 1")]
     public async Task ConstraintsRejectInvalidComponents(string assignment)
     {
         using var fixture = new SqlServerFixture();
@@ -38,7 +38,7 @@ public class InvalidPersistedStateTests
         var id = await api.Create();
         using var db = fixture.Context();
         // The values in this SQL are theory constants, never external input.
-        await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlRawAsync("UPDATE dbo.Contas SET " + assignment));
+        await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlRawAsync("UPDATE dbo.Accounts SET " + assignment));
         await api.Find(id, "0.00");
     }
 }

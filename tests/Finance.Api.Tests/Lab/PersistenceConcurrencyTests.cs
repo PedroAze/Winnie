@@ -12,7 +12,7 @@ public class PersistenceConcurrencyTests
         {
             Interlocked.Increment(ref Attempts);
             using var concurrent = fixture.Context();
-            await concurrent.Database.ExecuteSqlRawAsync("UPDATE dbo.Contas SET Titular = Titular", cancellationToken);
+            await concurrent.Database.ExecuteSqlRawAsync("UPDATE dbo.Accounts SET Holder = Holder", cancellationToken);
             return result;
         }
     }

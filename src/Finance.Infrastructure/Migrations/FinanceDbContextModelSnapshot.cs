@@ -22,39 +22,39 @@ namespace Finance.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Finance.Infrastructure.Persistence.ContaRegistro", b =>
+            modelBuilder.Entity("Finance.Infrastructure.Persistence.AccountRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<bool>("HistoricoParcial")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTimeOffset>("InicioAcompanhamento")
-                        .HasColumnType("datetimeoffset(7)");
-
-                    b.Property<byte>("SaldoCentavos")
+                    b.Property<byte>("BalanceCents")
                         .HasColumnType("tinyint");
 
-                    b.Property<decimal>("SaldoInteiro")
+                    b.Property<decimal>("BalanceWhole")
                         .HasPrecision(29)
                         .HasColumnType("decimal(29,0)");
 
-                    b.Property<byte>("SaldoReferenciaCentavos")
-                        .HasColumnType("tinyint");
-
-                    b.Property<decimal>("SaldoReferenciaInteiro")
-                        .HasPrecision(29)
-                        .HasColumnType("decimal(29,0)");
-
-                    b.Property<string>("Titular")
+                    b.Property<string>("Holder")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<long>("UltimaSequencia")
+                    b.Property<long>("LastSequence")
                         .HasColumnType("bigint");
 
-                    b.Property<byte[]>("Versao")
+                    b.Property<bool>("PartialHistory")
+                        .HasColumnType("bit");
+
+                    b.Property<byte>("ReferenceBalanceCents")
+                        .HasColumnType("tinyint");
+
+                    b.Property<decimal>("ReferenceBalanceWhole")
+                        .HasPrecision(29)
+                        .HasColumnType("decimal(29,0)");
+
+                    b.Property<DateTimeOffset>("TrackingStartedAt")
+                        .HasColumnType("datetimeoffset(7)");
+
+                    b.Property<byte[]>("Version")
                         .IsConcurrencyToken()
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
@@ -62,79 +62,79 @@ namespace Finance.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Contas", "dbo", t =>
+                    b.ToTable("Accounts", "dbo", t =>
                         {
-                            t.HasCheckConstraint("CK_Contas_Centavos", "[SaldoCentavos] <= 99");
+                            t.HasCheckConstraint("CK_Accounts_Cents", "[BalanceCents] <= 99");
 
-                            t.HasCheckConstraint("CK_Contas_Id", "[Id] <> '00000000-0000-0000-0000-000000000000'");
+                            t.HasCheckConstraint("CK_Accounts_Id", "[Id] <> '00000000-0000-0000-0000-000000000000'");
 
-                            t.HasCheckConstraint("CK_Contas_Inteiro", "[SaldoInteiro] >= 0 AND [SaldoInteiro] <= 79228162514264337593543950335");
+                            t.HasCheckConstraint("CK_Accounts_Max", "[BalanceWhole] < 79228162514264337593543950335 OR [BalanceCents] = 0");
 
-                            t.HasCheckConstraint("CK_Contas_Maximo", "[SaldoInteiro] < 79228162514264337593543950335 OR [SaldoCentavos] = 0");
+                            t.HasCheckConstraint("CK_Accounts_Reference", "[ReferenceBalanceWhole] >= 0 AND [ReferenceBalanceWhole] <= 79228162514264337593543950335 AND [ReferenceBalanceCents] <= 99 AND ([ReferenceBalanceWhole] < 79228162514264337593543950335 OR [ReferenceBalanceCents] = 0)");
 
-                            t.HasCheckConstraint("CK_Contas_Referencia", "[SaldoReferenciaInteiro] >= 0 AND [SaldoReferenciaInteiro] <= 79228162514264337593543950335 AND [SaldoReferenciaCentavos] <= 99 AND ([SaldoReferenciaInteiro] < 79228162514264337593543950335 OR [SaldoReferenciaCentavos] = 0)");
+                            t.HasCheckConstraint("CK_Accounts_Sequence", "[LastSequence] >= 0");
 
-                            t.HasCheckConstraint("CK_Contas_Sequencia", "[UltimaSequencia] >= 0");
+                            t.HasCheckConstraint("CK_Accounts_Whole", "[BalanceWhole] >= 0 AND [BalanceWhole] <= 79228162514264337593543950335");
                         });
                 });
 
-            modelBuilder.Entity("Finance.Infrastructure.Persistence.MovimentacaoRegistro", b =>
+            modelBuilder.Entity("Finance.Infrastructure.Persistence.MovementRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ContaId")
+                    b.Property<Guid>("AccountId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTimeOffset>("OcorridaEm")
+                    b.Property<byte>("AmountCents")
+                        .HasColumnType("tinyint");
+
+                    b.Property<decimal>("AmountWhole")
+                        .HasPrecision(29)
+                        .HasColumnType("decimal(29,0)");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("datetimeoffset(7)");
 
-                    b.Property<byte>("SaldoResultanteCentavos")
+                    b.Property<byte>("ResultingBalanceCents")
                         .HasColumnType("tinyint");
 
-                    b.Property<decimal>("SaldoResultanteInteiro")
+                    b.Property<decimal>("ResultingBalanceWhole")
                         .HasPrecision(29)
                         .HasColumnType("decimal(29,0)");
 
-                    b.Property<long>("Sequencia")
+                    b.Property<long>("Sequence")
                         .HasColumnType("bigint");
 
-                    b.Property<byte>("Tipo")
+                    b.Property<byte>("Type")
                         .HasColumnType("tinyint");
-
-                    b.Property<byte>("ValorCentavos")
-                        .HasColumnType("tinyint");
-
-                    b.Property<decimal>("ValorInteiro")
-                        .HasPrecision(29)
-                        .HasColumnType("decimal(29,0)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ContaId", "Sequencia")
+                    b.HasIndex("AccountId", "Sequence")
                         .IsUnique();
 
-                    b.ToTable("Movimentacoes", "dbo", t =>
+                    b.ToTable("Movements", "dbo", t =>
                         {
-                            t.HasCheckConstraint("CK_Movimentacoes_Id", "[Id] <> '00000000-0000-0000-0000-000000000000'");
+                            t.HasCheckConstraint("CK_Movements_Amount", "[AmountWhole] >= 0 AND [AmountWhole] <= 79228162514264337593543950335 AND [AmountCents] <= 99 AND ([AmountWhole] < 79228162514264337593543950335 OR [AmountCents] = 0)");
 
-                            t.HasCheckConstraint("CK_Movimentacoes_SaldoResultante", "[SaldoResultanteInteiro] >= 0 AND [SaldoResultanteInteiro] <= 79228162514264337593543950335 AND [SaldoResultanteCentavos] <= 99 AND ([SaldoResultanteInteiro] < 79228162514264337593543950335 OR [SaldoResultanteCentavos] = 0)");
+                            t.HasCheckConstraint("CK_Movements_Id", "[Id] <> '00000000-0000-0000-0000-000000000000'");
 
-                            t.HasCheckConstraint("CK_Movimentacoes_Sequencia", "[Sequencia] > 0");
+                            t.HasCheckConstraint("CK_Movements_PositiveAmount", "[AmountWhole] > 0 OR [AmountCents] > 0");
 
-                            t.HasCheckConstraint("CK_Movimentacoes_Tipo", "[Tipo] IN (1,2)");
+                            t.HasCheckConstraint("CK_Movements_ResultingBalance", "[ResultingBalanceWhole] >= 0 AND [ResultingBalanceWhole] <= 79228162514264337593543950335 AND [ResultingBalanceCents] <= 99 AND ([ResultingBalanceWhole] < 79228162514264337593543950335 OR [ResultingBalanceCents] = 0)");
 
-                            t.HasCheckConstraint("CK_Movimentacoes_Valor", "[ValorInteiro] >= 0 AND [ValorInteiro] <= 79228162514264337593543950335 AND [ValorCentavos] <= 99 AND ([ValorInteiro] < 79228162514264337593543950335 OR [ValorCentavos] = 0)");
+                            t.HasCheckConstraint("CK_Movements_Sequence", "[Sequence] > 0");
 
-                            t.HasCheckConstraint("CK_Movimentacoes_ValorPositivo", "[ValorInteiro] > 0 OR [ValorCentavos] > 0");
+                            t.HasCheckConstraint("CK_Movements_Type", "[Type] IN (1,2)");
                         });
                 });
 
-            modelBuilder.Entity("Finance.Infrastructure.Persistence.MovimentacaoRegistro", b =>
+            modelBuilder.Entity("Finance.Infrastructure.Persistence.MovementRecord", b =>
                 {
-                    b.HasOne("Finance.Infrastructure.Persistence.ContaRegistro", null)
+                    b.HasOne("Finance.Infrastructure.Persistence.AccountRecord", null)
                         .WithMany()
-                        .HasForeignKey("ContaId")
+                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

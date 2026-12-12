@@ -4,12 +4,12 @@ namespace Finance.Api.Tests.Lab;
 public class StatementInvalidStateTests
 {
     [Theory]
-    [InlineData("UPDATE dbo.Movimentacoes SET Tipo=8")]
-    [InlineData("UPDATE dbo.Movimentacoes SET OcorridaEm='0001-01-01T00:00:00+00:00'")]
-    [InlineData("UPDATE dbo.Movimentacoes SET ValorInteiro=792281625142643375935439503,ValorCentavos=36")]
-    [InlineData("UPDATE dbo.Movimentacoes SET SaldoResultanteInteiro=792281625142643375935439503,SaldoResultanteCentavos=36")]
-    [InlineData("DELETE dbo.Movimentacoes")]
-    [InlineData("UPDATE dbo.Contas SET SaldoReferenciaCentavos=100")]
+    [InlineData("UPDATE dbo.Movements SET Type=8")]
+    [InlineData("UPDATE dbo.Movements SET OccurredAt='0001-01-01T00:00:00+00:00'")]
+    [InlineData("UPDATE dbo.Movements SET AmountWhole=792281625142643375935439503,AmountCents=36")]
+    [InlineData("UPDATE dbo.Movements SET ResultingBalanceWhole=792281625142643375935439503,ResultingBalanceCents=36")]
+    [InlineData("DELETE dbo.Movements")]
+    [InlineData("UPDATE dbo.Accounts SET ReferenceBalanceCents=100")]
     public async Task CorruptionDoesNotBecomeInvalidInput(string sql)
     {
         using var fixture=new SqlServerFixture();
@@ -17,7 +17,7 @@ public class StatementInvalidStateTests
         var id=await api.Create();
         await api.Move(id,"depositos","1");
         using var db=fixture.Context();
-        await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.Movimentacoes NOCHECK CONSTRAINT ALL; ALTER TABLE dbo.Contas NOCHECK CONSTRAINT ALL;");
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.Movements NOCHECK CONSTRAINT ALL; ALTER TABLE dbo.Accounts NOCHECK CONSTRAINT ALL;");
         await db.Database.ExecuteSqlRawAsync(sql);
         await LabApiScenario.Error(await api.Client.GetAsync($"/api/contas/{id}/extrato"),HttpStatusCode.InternalServerError,"erro_interno");
     }

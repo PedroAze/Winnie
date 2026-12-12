@@ -16,7 +16,7 @@ public class MigrationsTests
         {
             var before = await db.Accounts.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
             var history = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            Assert.Equal(2, history.Length);
+            Assert.Equal(db.Database.GetMigrations(), history);
             await db.Database.MigrateAsync();
             var after = await db.Accounts.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
             Assert.Equal(before.Select(x => (x.Id,x.Holder,x.BalanceWhole,x.BalanceCents,Convert.ToHexString(x.Version))),

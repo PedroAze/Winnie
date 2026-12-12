@@ -29,11 +29,11 @@ public class StatementMigrationTests
         {
             await connection.OpenAsync();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "SELECT COUNT(*) FROM dbo.Contas WHERE SaldoReferenciaInteiro=SaldoInteiro AND SaldoReferenciaCentavos=SaldoCentavos AND HistoricoParcial=1 AND UltimaSequencia=0";
+            cmd.CommandText = "SELECT COUNT(*) FROM dbo.Accounts WHERE ReferenceBalanceWhole=BalanceWhole AND ReferenceBalanceCents=BalanceCents AND PartialHistory=1 AND LastSequence=0";
             Assert.Equal(3, (int)(await cmd.ExecuteScalarAsync())!);
-            cmd.CommandText = "SELECT COUNT(*) FROM dbo.Movimentacoes";
+            cmd.CommandText = "SELECT COUNT(*) FROM dbo.Movements";
             Assert.Equal(0, (int)(await cmd.ExecuteScalarAsync())!);
-            cmd.CommandText = "SELECT COUNT(DISTINCT InicioAcompanhamento) FROM dbo.Contas";
+            cmd.CommandText = "SELECT COUNT(DISTINCT TrackingStartedAt) FROM dbo.Accounts";
             Assert.Equal(1, (int)(await cmd.ExecuteScalarAsync())!);
         }
         using var api = new LabApiScenario(fixture);

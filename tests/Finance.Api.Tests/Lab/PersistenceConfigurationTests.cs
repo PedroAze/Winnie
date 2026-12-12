@@ -52,7 +52,7 @@ public class PersistenceConfigurationTests
     public async Task MissingSchemaReturns500()
     {
         using var fixture = new SqlServerFixture();
-        using (var db = fixture.Context()) await db.Database.ExecuteSqlRawAsync("DROP TABLE dbo.Movimentacoes; DROP TABLE dbo.Contas");
+        using (var db = fixture.Context()) await db.Database.ExecuteSqlRawAsync("DROP TABLE dbo.Movements; DROP TABLE dbo.Accounts");
         using var api = new LabApiScenario(fixture);
         await LabApiScenario.Error(await api.Client.GetAsync("/api/contas/" + Guid.NewGuid()),
             HttpStatusCode.InternalServerError, "erro_interno");
