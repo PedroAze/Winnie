@@ -63,4 +63,24 @@ public class PrimaryButtonTests : BunitContext
 
         Assert.True(button.Find("button").HasAttribute("disabled"));
     }
+
+    [Fact]
+    public void BusyFromThePageDisablesAndShowsTheBusyText()
+    {
+        var button = Render<PrimaryButton>(p => p
+            .Add(x => x.Text, "Entrar")
+            .Add(x => x.BusyText, "Entrando...")
+            .Add(x => x.Busy, true));
+
+        Assert.True(button.Find("button").HasAttribute("disabled"));
+        Assert.Equal("Entrando...", button.Find("button").TextContent.Trim());
+    }
+
+    [Fact]
+    public void SubmitTypeIsRenderedForForms()
+    {
+        var button = Render<PrimaryButton>(p => p.Add(x => x.Text, "Entrar").Add(x => x.Type, "submit"));
+
+        Assert.Equal("submit", button.Find("button").GetAttribute("type"));
+    }
 }

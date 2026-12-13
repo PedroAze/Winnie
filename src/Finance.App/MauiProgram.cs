@@ -1,6 +1,7 @@
 using Finance.App.Api;
 using Finance.App.Storage;
 using Finance.Mobile.Core.Api;
+using Finance.Mobile.Core.Presentation;
 
 namespace Finance.App;
 
@@ -17,6 +18,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<Session>();
         builder.Services.AddSingleton(services =>
             new AssistantClient(ApiHttpClient.Create(), services.GetRequiredService<Session>()));
+        builder.Services.AddSingleton<SignInService>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
