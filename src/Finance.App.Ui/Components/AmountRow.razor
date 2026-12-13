@@ -1,0 +1,15 @@
+@* A label on the left and an amount on the right, colored by its sign. *@
+<div class="amount-row">
+    <span class="label">@Label</span>
+    <span class="@ToneClass"><Money Amount="Amount" Currency="@Currency" Hidden="Hidden" /></span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public decimal Amount { get; set; }
+    [Parameter] public string Currency { get; set; } = "BRL";
+    [Parameter] public bool Hidden { get; set; }
+
+    // A hidden amount keeps a neutral color: the color alone would reveal whether money went in or out.
+    private string ToneClass => Hidden || Amount == 0 ? "neutral" : Amount > 0 ? "positive" : "negative";
+}

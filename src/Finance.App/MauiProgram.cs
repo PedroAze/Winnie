@@ -1,0 +1,27 @@
+using Finance.App.Api;
+using Finance.App.Storage;
+using Finance.Mobile.Core.Api;
+
+namespace Finance.App;
+
+public static class MauiProgram
+{
+    public static MauiApp CreateMauiApp()
+    {
+        var builder = MauiApp.CreateBuilder();
+        builder.UseMauiApp<App>();
+        builder.Services.AddMauiBlazorWebView();
+
+        // One session and one API client for the whole app, as in the old AppServices.
+        builder.Services.AddSingleton<ITokenStore>(_ => new SecureTokenStore(SecureStorage.Default));
+        builder.Services.AddSingleton<Session>();
+        builder.Services.AddSingleton(services =>
+            new AssistantClient(ApiHttpClient.Create(), services.GetRequiredService<Session>()));
+
+#if DEBUG
+        builder.Services.AddBlazorWebViewDeveloperTools();
+#endif
+
+        return builder.Build();
+    }
+}

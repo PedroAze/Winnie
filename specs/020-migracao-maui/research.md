@@ -58,7 +58,7 @@ A `ConnectOpenFinanceActivity` abre o Pluggy Connect numa `WebView` com ponte Ja
 
 - Continua igual: `dotnet test Finance.Backend.slnf` (Domain, Api, Mobile.Core).
 - Novo passo: `dotnet test tests/Finance.App.Ui.Tests`, que roda com o SDK comum, sem workload.
-- Novo job opcional: compilar `Finance.App` com `dotnet workload install maui-android` só quando `src/Finance.App*/**` mudar. Ele fecha a lacuna atual (o CI não compila o app). O tempo do workload no runner é medido na T003 antes de virar obrigatório.
+- Novo job: compilar `Finance.App` com `dotnet workload install maui-android`. Ele fecha a lacuna atual (o CI não compila o app). Medido na T003 (PR #24): cerca de 4,5 min, em paralelo com o backend, sem aumentar o tempo total; por isso roda em todo push, sem filtro por caminho.
 
 ## D6 — Biblioteca de componentes (MudBlazor etc.) ou CSS próprio
 

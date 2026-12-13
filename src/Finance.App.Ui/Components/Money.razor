@@ -1,0 +1,8 @@
+@* Every amount on screen goes through here, so hiding values never misses a spot. *@
+<span class="money">@AmountText.Format(Amount, Currency, Hidden)</span>
+
+@code {
+    [Parameter, EditorRequired] public decimal Amount { get; set; }
+    [Parameter] public string Currency { get; set; } = "BRL";
+    [Parameter] public bool Hidden { get; set; }
+}

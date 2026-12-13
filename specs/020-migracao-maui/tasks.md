@@ -6,14 +6,14 @@ Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.
 
 ## Fase 1 — Fundação
 
-- [ ] T001 Instalar o workload `maui-android` e registrar o comando no `quickstart.md` desta spec.
-- [ ] T002 Criar `src/Finance.App.Ui` (`razorclasslib`, net10.0), `src/Finance.App` (`maui-blazor`, só Android, `ApplicationId` `br.com.finance.winnie`, nome "Winnie") e `tests/Finance.App.Ui.Tests` (xUnit + `bunit` via `Directory.Packages.props`); adicionar ao `Finance.sln`.
-- [ ] T003 CI: passo `dotnet test tests/Finance.App.Ui.Tests`; job de build do `Finance.App` com workload, disparado por caminho; medir o tempo do job e decidir se ele vira obrigatório (D5).
+- [X] T001 Instalar o workload `maui-android` e registrar o comando no `quickstart.md` desta spec.
+- [X] T002 Criar `src/Finance.App.Ui` (`razorclasslib`, net10.0), `src/Finance.App` (`maui-blazor`, só Android, `ApplicationId` `br.com.finance.winnie`, nome "Winnie") e `tests/Finance.App.Ui.Tests` (xUnit + `bunit` via `Directory.Packages.props`); adicionar ao `Finance.sln`.
+- [X] T003 CI: passo `dotnet test tests/Finance.App.Ui.Tests`; job de build do `Finance.App` com workload; medir o tempo do job e decidir se ele vira obrigatório (D5). *Medido no PR #24: `app-android` 4m28s–4m47s, `app-ui` cerca de 30 s, em paralelo com o backend (3m33s–5m02s). Como não aumenta o tempo total, roda em todo push, sem filtro por caminho.*
 - [X] T004 Verificar o efeito de duas sessões: entrar em um app não afeta o outro; sair encerra os dois (`IdentityEndpoints`, `/logout` chama `UpdateSecurityStampAsync`). Registrado no `plan.md` e na US1; aceito pelo Pedro com a D3.
-- [ ] T005 `SecureTokenStore : ITokenStore` em `src/Finance.App` com o armazenamento seguro do MAUI; teste no aparelho: entrar, fechar o app e reabrir ainda logado.
-- [ ] T006 `HttpClient` do app novo apontando para `https://localhost:5081/api/assistant/`, com o certificado local e o `network_security_config` (os mesmos arquivos de `.local/` que o `Finance.Android.csproj` usa).
-- [ ] T007 Tema em `src/Finance.App.Ui/wwwroot/css/theme.css` com variáveis de cor, fonte e espaçamento (SC-004).
-- [ ] T008 Componentes base com testes bUnit: `Card`, `Money` (formata `decimal` e respeita ocultar valores), `PrimaryButton` (desabilita enquanto a ação roda), `StatusMessage` (usa `FailureMessage`), `AmountRow`.
+- [ ] T005 `SecureTokenStore : ITokenStore` em `src/Finance.App` com o armazenamento seguro do MAUI; teste no aparelho: entrar, fechar o app e reabrir ainda logado. *Implementado; o teste no aparelho depende do login e fica na T011.*
+- [ ] T006 `HttpClient` do app novo apontando para `https://localhost:5081/api/assistant/`, com o certificado local e o `network_security_config` (os mesmos arquivos de `.local/` que o `Finance.Android.csproj` usa). *Implementado; a primeira chamada real à API acontece no login (T011).*
+- [X] T007 Tema em `src/Finance.App.Ui/wwwroot/css/theme.css` com variáveis de cor, fonte e espaçamento (SC-004).
+- [X] T008 Componentes base com testes bUnit: `Card`, `Money` (formata `decimal` e respeita ocultar valores), `PrimaryButton` (desabilita enquanto a ação roda), `StatusMessage` (usa `FailureMessage`), `AmountRow`. A formatação de valores foi para `Finance.Mobile.Core/Presentation/AmountText` (FR-002), com testes.
 
 ## Fase 2 — Login (US1)
 
