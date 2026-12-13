@@ -1,0 +1,12 @@
+@*
+  Goes back like the phone's Back key: both use the WebView history, so they never disagree.
+  (Navigating to the previous address instead would add a new entry, and Back would then
+  return to the screen just left.)
+*@
+@inject IJSRuntime JS
+
+<button type="button" class="back" @onclick="GoBackAsync">Voltar</button>
+
+@code {
+    private async Task GoBackAsync() => await JS.InvokeVoidAsync("history.back");
+}

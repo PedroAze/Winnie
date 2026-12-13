@@ -34,7 +34,7 @@ Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.
 
 Cada item aplica a regra (a)–(e) do topo.
 
-- [ ] T018 Histórico (`HistoryActivity`) e Detalhe da transação (`TransactionDetailActivity`).
+- [X] T018 Histórico (`HistoryActivity`) e Detalhe da transação (`TransactionDetailActivity`). *`HistoryService`/`TransactionReviewService` no Mobile.Core (16 testes); telas antigas validadas byte a byte no S24; páginas Blazor com 15 testes bUnit, validadas no S24 (abrir, filtrar, detalhe, voltar). O filtro sobrevive à ida ao detalhe; "Voltar" usa o histórico da WebView, igual à tecla do Android. Revisão não foi salva no aparelho para não mexer em dado real.*
 - [ ] T019 Análise por categoria (`CategoryAnalysisActivity`).
 - [ ] T020 Regras de categoria (`CategoryRulesActivity`).
 - [ ] T021 Contas (`OpenFinanceActivity`).

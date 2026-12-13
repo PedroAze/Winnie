@@ -1,0 +1,125 @@
+@*
+  Review of one transaction, as in the old TransactionDetailActivity (TransactionReviewService).
+  The transaction comes from HistoryState; opened without one (app restarted on this address),
+  it says so instead of guessing.
+*@
+@inject TransactionReviewService Reviews
+@inject HistoryState State
+@inject IDisplaySettings Display
+
+<header class="page-header">
+    <BackButton />
+    <h1>Detalhe da movimentação</h1>
+</header>
+<p class="muted">Revise sem alterar o lançamento original importado.</p>
+
+@if (item is null)
+{
+    <StatusMessage Text="Movimentação inválida." IsError="true" />
+}
+else
+{
+    <Card>
+        <AmountRow Label="@item.Date.ToLocalTime().ToString("dd/MM/yyyy")" Amount="item.SignedAmount" Currency="@item.Currency" Hidden="Display.HideValues" />
+        <p class="description">@item.OriginalDescription</p>
+        <p class="muted">@item.Account · @item.Institution</p>
+    </Card>
+
+    @if (internalMovement is { } movement)
+    {
+        <Card>
+            <p>@movement.Explanation</p>
+            <button type="button" class="secondary-button undo" disabled="@busy" @onclick="UndoAsync">@movement.UndoLabel</button>
+        </Card>
+    }
+
+    <form @onsubmit="SaveAsync" novalidate>
+        <label for="category">Categoria</label>
+        <select id="category" @bind="category" disabled="@busy">
+            <option value="">@AssistantLabels.Uncategorized</option>
+            @foreach (var option in AssistantLabels.OpenFinanceCategories)
+            {
+                <option value="@option.Code">@option.Label</option>
+            }
+        </select>
+
+        <label for="personal-description">Descrição pessoal (opcional)</label>
+        <input id="personal-description" @bind="personalDescription" @bind:event="oninput" disabled="@busy" />
+
+        <label for="review">Estado da revisão</label>
+        <select id="review" @bind="review" disabled="@busy">
+            @foreach (var option in AssistantLabels.Reviews)
+            {
+                <option value="@option.Code">@option.Label</option>
+            }
+        </select>
+
+        <label for="reconciliation">Conciliação</label>
+        <select id="reconciliation" @bind="reconciliation" disabled="@busy">
+            <option value="@NotRequired">Não requer conciliação</option>
+            <option value="@Required">Requer conciliação</option>
+        </select>
+
+        <StatusMessage Text="@status" IsError="statusIsError" />
+        <PrimaryButton Text="Salvar revisão" BusyText="Salvando..." Type="submit" Busy="busy" />
+    </form>
+}
+
+@code {
+    private HistoryItem? item;
+    private (string Explanation, string UndoLabel)? internalMovement;
+    private string category = "";
+    private string? personalDescription;
+    private string review = "";
+    // A <select> holds text; the yes/no is converted here instead of trusting a bool binding.
+    private const string NotRequired = "no";
+    private const string Required = "yes";
+    private string reconciliation = NotRequired;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+
+    protected override void OnInitialized()
+    {
+        item = State.Selected;
+        if (item is null) return;
+        internalMovement = TransactionReviewService.InternalMovement(item.InternalMovementType);
+        // A category the app does not know (an old personal one) shows as "Sem categoria", as before.
+        category = AssistantLabels.OpenFinanceCategories.Any(x => x.Code == item.Category) ? item.Category! : "";
+        personalDescription = item.PersonalDescription;
+        review = AssistantLabels.Reviews[AssistantLabels.IndexOf(AssistantLabels.Reviews, item.Review)].Code;
+        reconciliation = item.NeedsReconciliation ? Required : NotRequired;
+    }
+
+    private Task SaveAsync() => RunAsync(() => Reviews.SaveAsync(item!.Id,
+        new TransactionReview(review, string.IsNullOrEmpty(category) ? null : category, personalDescription, reconciliation == Required)));
+
+    // Undoing is for good, so the button goes away once it worked.
+    private Task UndoAsync() => RunAsync(async () =>
+    {
+        var message = await Reviews.UndoInternalMovementAsync(item!.Id);
+        internalMovement = null;
+        return message;
+    });
+
+    private async Task RunAsync(Func<Task<string>> action)
+    {
+        if (busy) return;
+        busy = true;
+        status = "Aguarde...";
+        statusIsError = false;
+        try
+        {
+            status = await action();
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            status = FailureMessage.Of(exception);
+            statusIsError = true;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
