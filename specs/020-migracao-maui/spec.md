@@ -1,6 +1,6 @@
 # Especificação: telas do Winnie em .NET MAUI
 
-**Branch**: `020-migracao-maui` · **Criada em**: 13/12/2026 · **Status**: rascunho para revisão do Pedro
+**Branch**: `020-migracao-maui` · **Criada em**: 13/12/2026 · **Status**: decisões D1, D3 e D6 confirmadas em 13/12/2026; pronta para a Fase 1
 
 ## Objetivo
 
@@ -30,7 +30,7 @@ Como pessoa cadastrada, quero entrar no app novo com meu email e senha, para usa
 1. Dado o app novo instalado e a API local no ar, quando informo email e senha válidos, então vejo o painel.
 2. Dado que fecho e reabro o app, então continuo logado até a sessão expirar, sem digitar a senha de novo.
 3. Dado credenciais erradas ou API fora do ar, então vejo a mesma orientação que o app atual dá (`FailureMessage`), sem travar a tela.
-4. Dado que saio do app novo, então a sessão do app antigo continua funcionando (são instalações independentes durante a migração).
+4. Dado que saio do app novo, então a sessão do app antigo também é encerrada quando o token de acesso dele vencer, porque o logout da API vale para todos os aparelhos (comportamento atual, mantido).
 
 ### US2 — Ver o painel no app novo (P1)
 
@@ -78,7 +78,7 @@ Como mantenedor, quero remover o app antigo quando todas as telas estiverem no n
 ## Premissas
 
 - O Pedro aceita entrar uma vez no app novo (a sessão do app antigo não é transferida).
-- A API aceita duas sessões da mesma pessoa ao mesmo tempo (uma por app). A tarefa T004 confirma isso antes de qualquer tela.
+- A API aceita duas sessões da mesma pessoa ao mesmo tempo (uma por app), mas o logout de qualquer uma encerra as duas (`UpdateSecurityStampAsync`), verificado em 13/12/2026. Durante a convivência, sair de um app derruba o outro em até cerca de 1 h; aceito.
 - O S24 Ultra (`RQCY706HBTT`) é o aparelho de validação.
 
 ## Critérios de sucesso

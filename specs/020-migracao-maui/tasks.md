@@ -2,14 +2,14 @@
 
 Regra de cada tela (US3): **(a)** listar os comportamentos da Activity atual; **(b)** extrair para o `Finance.Mobile.Core` o que não é desenho, com testes; **(c)** a Activity antiga usa a extração e é validada no celular; **(d)** escrever a página Blazor e os testes bUnit; **(e)** validar no celular com os comportamentos da lista (a). Cada tela vai num PR próprio.
 
-Antes da T001: decisões D1 (XAML ou Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.md](research.md) confirmadas pelo Pedro.
+Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.md](research.md) confirmadas pelo Pedro em 13/12/2026.
 
 ## Fase 1 — Fundação
 
 - [ ] T001 Instalar o workload `maui-android` e registrar o comando no `quickstart.md` desta spec.
 - [ ] T002 Criar `src/Finance.App.Ui` (`razorclasslib`, net10.0), `src/Finance.App` (`maui-blazor`, só Android, `ApplicationId` `br.com.finance.winnie`, nome "Winnie") e `tests/Finance.App.Ui.Tests` (xUnit + `bunit` via `Directory.Packages.props`); adicionar ao `Finance.sln`.
 - [ ] T003 CI: passo `dotnet test tests/Finance.App.Ui.Tests`; job de build do `Finance.App` com workload, disparado por caminho; medir o tempo do job e decidir se ele vira obrigatório (D5).
-- [ ] T004 Confirmar no código da API e com duas sessões reais que entrar ou sair num app não derruba a sessão do outro; registrar o resultado no `plan.md` (risco "duas sessões").
+- [X] T004 Verificar o efeito de duas sessões: entrar em um app não afeta o outro; sair encerra os dois (`IdentityEndpoints`, `/logout` chama `UpdateSecurityStampAsync`). Registrado no `plan.md` e na US1; aceito pelo Pedro com a D3.
 - [ ] T005 `SecureTokenStore : ITokenStore` em `src/Finance.App` com o armazenamento seguro do MAUI; teste no aparelho: entrar, fechar o app e reabrir ainda logado.
 - [ ] T006 `HttpClient` do app novo apontando para `https://localhost:5081/api/assistant/`, com o certificado local e o `network_security_config` (os mesmos arquivos de `.local/` que o `Finance.Android.csproj` usa).
 - [ ] T007 Tema em `src/Finance.App.Ui/wwwroot/css/theme.css` com variáveis de cor, fonte e espaçamento (SC-004).

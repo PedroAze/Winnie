@@ -55,7 +55,7 @@ Nenhum teste existente é alterado para "caber" na migração; se um quebrar, é
 
 - **Abertura mais lenta pela WebView.** Medido no SC-003 já na Dashboard; se passar do limite, avaliar AOT e pré-carregamento antes de seguir.
 - **Pluggy Connect.** Coberto pelo D4 (página nativa); é a tela de maior risco e por isso não é a primeira.
-- **Duas sessões da mesma pessoa.** Se o logout de um app revogar a sessão do outro, o convívio fica incômodo; a T004 verifica antes de tudo.
+- **Duas sessões da mesma pessoa.** Verificado em 13/12/2026: o logout troca o security stamp e encerra as sessões dos dois apps. Aceito durante a convivência (evitar "Sair" à toa); não muda o backend.
 - **Escopo crescer.** Melhorias de comportamento vistas durante a migração viram anotação para outra spec, não entram na tela migrada.
 
 ## Verificação constitucional

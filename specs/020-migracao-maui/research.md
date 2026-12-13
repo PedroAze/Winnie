@@ -1,10 +1,10 @@
 # Pesquisa e decisões: telas do Winnie em .NET MAUI
 
-Cada decisão traz a alternativa óbvia e por que ela não foi escolhida. As marcadas **(Pedro decide)** precisam da sua confirmação antes do `plan.md` virar implementação.
+Cada decisão traz a alternativa óbvia e por que ela não foi escolhida. D1, D3 e D6 foram confirmadas pelo Pedro em 13/12/2026; D2, D4 e D5 decorrem delas.
 
-## D1 — MAUI com XAML ou MAUI Blazor Hybrid? (Pedro decide)
+## D1 — MAUI com XAML ou MAUI Blazor Hybrid?
 
-**Recomendação: Blazor Hybrid**, com uma página MAUI nativa só onde a plataforma exigir (D4).
+**Decidido (Pedro, 13/12/2026): Blazor Hybrid**, com uma página MAUI nativa só onde a plataforma exigir (D4). Motivo decisivo para o Pedro: há mais vagas pedindo Blazor.
 
 | Critério | MAUI com XAML | MAUI Blazor Hybrid |
 | --- | --- | --- |
@@ -38,13 +38,15 @@ tests/Finance.App.Ui.Tests/  xUnit + bUnit (net10.0): testes de componentes
 
 ## D3 — Conviver com o `Finance.Android` ou substituir de uma vez
 
-**Recomendação: lado a lado, com pacote novo (`br.com.finance.winnie`), até a última tela.**
+**Decidido (Pedro, 13/12/2026): lado a lado, com pacote novo (`br.com.finance.winnie`), até a última tela.**
 
 - Substituir de uma vez (mesmo pacote `br.com.finance.assistente`) obrigaria a migrar todas as telas antes da primeira instalação: é o oposto do incremental que você pediu.
 - O que prendia o app ao pacote antigo era a permissão de ler notificações, ligada ao pacote e ao nome Java `FinanceNotificationListener`. Com a captura descontinuada, isso deixa de importar.
 - Com dois apps instalados, nenhum deles captura notificações (o novo não tem captura), então não há registro em dobro.
 - Custo: entrar uma vez no app novo; a sessão cifrada do antigo (`sessao.cifrada`, chave do AndroidKeyStore do pacote antigo) não é legível por outro pacote, por desenho do Android.
 - No fim (US4), o pacote novo fica sendo o definitivo e o antigo é desinstalado.
+- Dados locais não são compartilhados entre os pacotes: a preferência de ocultar valores é ligada de novo no app novo. Os dados da API são os mesmos nos dois.
+- **Sessões:** o logout da API chama `UpdateSecurityStampAsync`, que invalida todas as sessões da pessoa. Sair num app derruba o outro quando o token de acesso dele vencer (até cerca de 1 h). É o comportamento seguro ("sair de todos os aparelhos") e fica como está; mudar exigiria tocar o backend, fora do escopo.
 
 ## D4 — Conexão bancária (widget do Pluggy)
 
@@ -60,9 +62,9 @@ A `ConnectOpenFinanceActivity` abre o Pluggy Connect numa `WebView` com ponte Ja
 
 ## D6 — Biblioteca de componentes (MudBlazor etc.) ou CSS próprio
 
-**Recomendação: CSS próprio com variáveis (`--color-primary`...) e poucos componentes feitos à mão** (FR-004).
+**Decidido (Pedro, 13/12/2026): CSS próprio com variáveis (`--color-primary`...) e poucos componentes feitos à mão** (FR-004). Alternativa considerada: MudBlazor (mais rápido no começo, visual Material genérico, dependência grande).
 
-- O app tem cerca de 12 telas e poucos tipos de elemento; uma biblioteca inteira é mais dependência do que necessidade (princípio V).
+- O app tem cerca de 12 telas e poucos tipos de elemento; uma biblioteca inteira é mais dependência do que necessidade (princípio V). Datas e listas de opção usam `<input type="date">` e `<select>`, que no Android abrem o seletor nativo; as barras do fluxo mensal são `div` com largura proporcional.
 - Escrever os componentes é o exercício de Blazor que você quer fazer.
 - Se algum componente ficar caro de fazer bem (seletor de datas, gráfico), a decisão é revista para ele, com o pacote conferido antes de instalar.
 
