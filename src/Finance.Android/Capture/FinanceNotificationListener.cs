@@ -19,9 +19,7 @@ public sealed class FinanceNotificationListener : NotificationListenerService
         if (notification is null || (notification.Flags & NotificationFlags.GroupSummary) != 0) return;
         var title = notification.Extras?.GetCharSequence(Notification.ExtraTitle)?.ToString() ?? "";
         var text = notification.Extras?.GetCharSequence(Notification.ExtraBigText)?.ToString() ?? notification.Extras?.GetCharSequence(Notification.ExtraText)?.ToString() ?? "";
-        // Access codes are not financial records. Never store their content.
-        var normal = (title + " " + text).ToLowerInvariant();
-        if (normal.Contains("codigo de acesso") || normal.Contains("c?digo de acesso") || normal.Contains("codigo de verificacao") || normal.Contains("c?digo de verifica??o")) return;
+        if (Finance.Mobile.Core.Capture.AccessCodeFilter.IsAccessCode(title, text)) return;
         if (title.Length > 256 || text.Length > 12000) { CaptureState.Error = "Notificacao excedeu o limite; conteudo nao foi truncado nem coletado."; return; }
         try { using var queue = new SqliteQueue(); queue.Receive(bank, sbn.PackageName!, sbn.Key!, sbn.PostTime, title, text); Sync.UploadJobService.Schedule(); }
         catch { CaptureState.Error = "Falha ao guardar notificacao. Confira armazenamento e chave local."; }
