@@ -1,3 +1,5 @@
+using Finance.Mobile.Core.Presentation;
+
 namespace Finance.Android.Screens;
 
 [Activity(Name = "br.com.finance.assistente.LoginActivity", Label = "Acesso", Exported = false)]
@@ -13,9 +15,13 @@ public class LoginActivity : ScreenBase
         var password = AddField("Senha", true);
         AddButton("Entrar", async () =>
         {
-            if (!Required(email, "Informe seu email.") || !Required(password, "Informe sua senha.")) return;
             Capture.CaptureState.Pause();
-            await AppServices.Api.SignIn(email.Text!.Trim(), password.Text!);
+            var result = await new SignInService(AppServices.Api).SignIn(email.Text, password.Text);
+            if (!result.Succeeded)
+            {
+                ShowFailure(result.Message!, email, password);
+                return;
+            }
             password.Text = "";
             Open<DashboardActivity>();
             Finish();
@@ -28,5 +34,22 @@ public class LoginActivity : ScreenBase
         AddButton("Criar cadastro", () => { Open<SignUpActivity>(); Status.Text = ""; return Task.CompletedTask; });
         AddButton("Esqueci minha senha", () => { Open<PasswordRecoveryActivity>(); Status.Text = ""; return Task.CompletedTask; });
         AddText("Use a senha do assistente. Nunca informe sua senha bancária.");
+    }
+
+    // A missing field gets the focus and the inline error, as Required did before SignInService.
+    private void ShowFailure(string message, EditText email, EditText password)
+    {
+        var field = message switch
+        {
+            SignInService.EmailRequired => email,
+            SignInService.PasswordRequired => password,
+            _ => null
+        };
+        if (field is not null)
+        {
+            field.Error = message;
+            field.RequestFocus();
+        }
+        Status.Text = message;
     }
 }
