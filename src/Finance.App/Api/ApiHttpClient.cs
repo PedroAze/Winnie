@@ -13,7 +13,7 @@ public static class ApiHttpClient
     public static readonly Uri BaseAddress = new("https://localhost:5081/api/assistant/");
 
     public static HttpClient Create() =>
-        new(new Xamarin.Android.Net.AndroidMessageHandler())
+        new(new NetworkFailureHandler(new Xamarin.Android.Net.AndroidMessageHandler()))
         {
             BaseAddress = BaseAddress,
             Timeout = TimeSpan.FromSeconds(30)
