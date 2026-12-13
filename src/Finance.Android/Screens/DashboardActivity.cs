@@ -13,10 +13,10 @@ public sealed class DashboardActivity : ScreenBase
 {
     private DashboardSnapshot? _snapshot;
     private DisplayPreferencesStore? _preferences;
-    private readonly DashboardSyncService _syncService = new(AppServices.Api);
-    private readonly List<FlowSource> _flowSources = [];
-    private Guid? _selectedFlowSource;
-    private string _flowMode = "accounts"; // valores do parâmetro "source" da API
+    private readonly DashboardLoader _loader = new(AppServices.Api);
+    private readonly MonthlyFlowService _flowService = new(AppServices.Api);
+    private IReadOnlyList<FlowSource> _flowSources = [];
+    private FlowSelection _flowSelection = FlowSelection.AllBankAccounts;
     private bool _syncing;
     private int _dataIndex;
     private bool _dashboardBuilt;
@@ -64,85 +64,11 @@ public sealed class DashboardActivity : ScreenBase
 
         try
         {
-            var syncResult = shouldSync
-                ? await _syncService.SynchronizeAsync()
-                : new DashboardSyncResult([]);
-            var connections = await AppServices.Api.Send(HttpMethod.Get,
-                shouldSync ? "open-finance/saved-connections" : "open-finance/local-connections");
-            var accounts = new List<AccountSummary>();
-            _flowSources.Clear();
-            DateTimeOffset? updatedAt = null;
-            var syncFailures = syncResult.Failures;
-            foreach (var connection in connections.Data.EnumerateArray())
-            {
-                var connectionId = connection.GetProperty("id").GetString();
-                if (string.IsNullOrWhiteSpace(connectionId))
-                    continue;
-
-                var institution = InstitutionName(connection.GetProperty("institution").GetString());
-                ApiResponse accountsResponse;
-                try
-                {
-                    accountsResponse = await AppServices.Api.Send(
-                        HttpMethod.Get, $"open-finance/connections/{connectionId}/accounts");
-                }
-                catch (ApiFailure)
-                {
-                    syncFailures++;
-                    continue;
-                }
-                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-                {
-                    syncFailures++;
-                    continue;
-                }
-
-                foreach (var account in accountsResponse.Data.GetProperty("accounts").EnumerateArray())
-                {
-                    var updated = account.GetProperty("updatedAt").GetDateTimeOffset();
-                    updatedAt = !updatedAt.HasValue || updated > updatedAt
-                        ? updated
-                        : updatedAt;
-                    var accountName = account.GetProperty("name").GetString() ?? "Conta";
-                    var accountType = account.GetProperty("type").GetString() ?? "UNKNOWN";
-                    var displayedInstitution = institution == "Instituição bancária"
-                        ? InstitutionName(account.GetProperty("marketingName").GetString()) is var marketing
-                            && marketing != "Instituição bancária"
-                                ? marketing
-                                : accountName
-                        : institution;
-                    accounts.Add(new AccountSummary(
-                        displayedInstitution,
-                        accountType,
-                        accountName,
-                        account.GetProperty("number").GetString() ?? "",
-                        account.GetProperty("balance").GetDecimal(),
-                        account.GetProperty("currency").GetString() ?? "BRL",
-                        updated));
-                    if (Guid.TryParse(account.GetProperty("id").GetString(), out var accountId))
-                        _flowSources.Add(new FlowSource(accountId, displayedInstitution, accountName, accountType));
-                }
-            }
-
-            accounts = accounts
-                .GroupBy(x => $"{x.Institution}|{x.Name}|{x.MaskedNumber}|{x.Currency}", StringComparer.OrdinalIgnoreCase)
-                .Select(x => x.First())
-                .ToList();
-            _snapshot = DashboardAggregator.Create(
-                accounts,
-                0,
-                accounts.Count == 0
-                    ? SyncState.Empty
-                    : syncFailures == 0 ? SyncState.Available : SyncState.Partial,
-                updatedAt,
-                shouldSync && syncFailures == 0 && syncResult.Failures == 0
-                    ? $"Sincronização concluída. {syncResult.NewTransactions} nova(s) transação(ões)."
-                    : shouldSync
-                        ? $"{syncFailures} operação(ões) não puderam ser atualizadas."
-                        : "Dados locais carregados. Toque em Atualizar dados para consultar os bancos.");
-            if (_selectedFlowSource.HasValue && !_flowSources.Any(x => x.Id == _selectedFlowSource))
-                _selectedFlowSource = null;
-            var monthlyFlow = await LoadMonthlyFlow(_selectedFlowSource, _flowMode);
+            var data = await _loader.LoadAsync(shouldSync);
+            _snapshot = data.Snapshot;
+            _flowSources = data.FlowSources;
+            _flowSelection = MonthlyFlowService.KeepIfAvailable(_flowSelection, _flowSources);
+            var monthlyFlow = await _flowService.LoadAsync(_flowSelection);
             Render(_snapshot, monthlyFlow);
         }
         catch (ApiFailure ex)
@@ -205,41 +131,11 @@ public sealed class DashboardActivity : ScreenBase
         RenderMonthlyFlow(monthlyFlow ?? []);
     }
 
-    private async Task<IReadOnlyList<MonthlyFlow>> LoadMonthlyFlow(Guid? accountId, string mode)
-    {
-        try
-        {
-            var route = "open-finance/history/monthly-summary?source=" + mode;
-            if (accountId.HasValue)
-                route += "&accountId=" + accountId.Value;
-            var data = (await AppServices.Api.Send(HttpMethod.Get, route)).Data;
-            var currency = data.GetProperty("currency").GetString() ?? "BRL";
-            return data.GetProperty("summary").EnumerateArray().Select(item => new MonthlyFlow(
-                item.GetProperty("month").GetString() ?? "",
-                item.GetProperty("inflows").GetDecimal(),
-                item.GetProperty("outflows").GetDecimal(),
-                currency)).ToArray();
-        }
-        catch (Exception ex) when (ex is ApiFailure or HttpRequestException or TaskCanceledException)
-        {
-            return [];
-        }
-    }
-
     private void RenderMonthlyFlow(IReadOnlyList<MonthlyFlow> flow)
     {
-        var source = _selectedFlowSource.HasValue
-            ? _flowSources.FirstOrDefault(x => x.Id == _selectedFlowSource.Value)
-            : null;
-        var isCardSummary = source?.IsCard ?? (! _selectedFlowSource.HasValue && _flowMode == "cards");
-        var sourceDescription = source is not null
-            ? $"Fonte: {source.DisplayName}. Transferências internas não entram no total."
-            : isCardSummary
-                ? "Gastos no cartão. Compras e cobranças ficam separadas do fluxo da conta."
-                : "Fluxo de caixa das contas bancárias. Cartões de crédito não entram aqui.";
-        var card = DashboardCard("Fluxo mensal", flow.Count == 0
-            ? "Ainda não há movimentações importadas para o gráfico."
-            : sourceDescription, Color.Rgb(124, 92, 255));
+        var isCardSummary = MonthlyFlowService.IsCardSummary(_flowSelection, _flowSources);
+        var card = DashboardCard("Fluxo mensal",
+            MonthlyFlowService.Describe(_flowSelection, _flowSources, flow.Count), Color.Rgb(124, 92, 255));
         var selectSource = new Button(this) { Text = "Alterar fonte do gráfico", TextSize = 13 };
         selectSource.SetAllCaps(false);
         selectSource.SetTextColor(Color.Rgb(215, 215, 222));
@@ -251,32 +147,24 @@ public sealed class DashboardActivity : ScreenBase
         var largestAmount = flow.Max(x => Math.Max(x.Inflows, x.Outflows));
         foreach (var item in flow)
         {
-            var month = DateTime.ParseExact(item.Month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture)
-                .ToString("MMM", CultureInfo.GetCultureInfo("pt-BR"));
-            AddRow(card, month, FormatAmount(item.Net, item.Currency),
+            AddRow(card, item.MonthLabel, FormatAmount(item.Net, item.Currency),
                 item.Net >= 0m ? Color.Rgb(67, 213, 159) : Color.Rgb(255, 130, 143));
-            AddFlow(card, isCardSummary ? "Créditos e estornos" : "Entradas", item.Inflows, largestAmount, Color.Rgb(67, 213, 159), item.Currency);
-            AddFlow(card, isCardSummary ? "Compras e cobranças" : "Saídas", item.Outflows, largestAmount, Color.Rgb(255, 130, 143), item.Currency);
+            AddFlow(card, MonthlyFlowService.InflowLabel(isCardSummary), item.Inflows, largestAmount, Color.Rgb(67, 213, 159), item.Currency);
+            AddFlow(card, MonthlyFlowService.OutflowLabel(isCardSummary), item.Outflows, largestAmount, Color.Rgb(255, 130, 143), item.Currency);
         }
         card.AddView(DashboardText("Verde: entradas · Rosa: saídas", 12, Color.Rgb(174, 185, 214)));
     }
 
     private void OpenSourcePicker()
     {
-        var sources = _flowSources.OrderByDescending(x => x.IsBankAccount).ThenBy(x => x.DisplayName).ToArray();
-        var options = new[] { "Fluxo de caixa (todas as contas bancárias)", "Gastos no cartão (todos os cartões)" }
-            .Concat(sources.Select(x => x.DisplayName)).ToArray();
-        var selectedSource = _selectedFlowSource;
-        var selected = selectedSource.HasValue
-            ? Array.FindIndex(sources, x => x.Id == selectedSource.Value) + 2
-            : _flowMode == "cards" ? 1 : 0;
+        var options = MonthlyFlowService.Options(_flowSources);
+        var selected = options.Select(x => x.Selection).ToList().IndexOf(_flowSelection);
         var builder = new AlertDialog.Builder(this)!;
         AlertDialog? dialog = null;
         builder.SetTitle("Fonte do fluxo mensal")!
-            .SetSingleChoiceItems(options, Math.Max(0, selected), (_, args) =>
+            .SetSingleChoiceItems(options.Select(x => x.Label).ToArray(), Math.Max(0, selected), (_, args) =>
             {
-                _selectedFlowSource = args.Which < 2 ? null : sources[args.Which - 2].Id;
-                _flowMode = args.Which == 1 ? "cards" : "accounts";
+                _flowSelection = options[args.Which].Selection;
                 dialog?.Dismiss();
                 _ = RefreshMonthlyFlow();
             })!
@@ -289,7 +177,7 @@ public sealed class DashboardActivity : ScreenBase
     {
         if (_snapshot is null) return;
         Status.Text = "Atualizando gráfico...";
-        var flow = await LoadMonthlyFlow(_selectedFlowSource, _flowMode);
+        var flow = await _flowService.LoadAsync(_flowSelection);
         Render(_snapshot, flow);
     }
 
@@ -335,11 +223,6 @@ public sealed class DashboardActivity : ScreenBase
         _preferences?.HideValues == true
             ? "••••"
             : $"{amount.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {currency}";
-
-    private static string InstitutionName(string? name) =>
-        string.IsNullOrWhiteSpace(name) || name.Contains("pluggy", StringComparison.OrdinalIgnoreCase)
-            ? "Instituição bancária"
-            : name.Trim();
 
     private void RenderAmounts(string title, IReadOnlyList<AccountSummary> accounts, Color color)
     {
@@ -411,17 +294,5 @@ public sealed class DashboardActivity : ScreenBase
         var revocation = AppServices.Api.SignOut();
         OpenLogin();
         _ = revocation;
-    }
-
-    private sealed record MonthlyFlow(string Month, decimal Inflows, decimal Outflows, string Currency)
-    {
-        public decimal Net => Inflows - Outflows;
-    }
-
-    private sealed record FlowSource(Guid Id, string Institution, string Name, string Type)
-    {
-        public bool IsBankAccount => string.Equals(Type, "BANK", StringComparison.OrdinalIgnoreCase);
-        public bool IsCard => string.Equals(Type, "CREDIT", StringComparison.OrdinalIgnoreCase);
-        public string DisplayName => $"{Institution} · {Name}";
     }
 }
