@@ -1,7 +1,21 @@
 @page "/"
+@inject AssistantClient Api
+@inject NavigationManager Navigation
 
-<h1>Winnie</h1>
-<Card>
-    <StatusMessage Text="O app novo está em construção. A entrada com email e senha chega na próxima etapa." />
-    <p class="muted">Enquanto isso, continue usando o app antigo para tudo.</p>
-</Card>
+<RequireSession>
+    <h1>Winnie</h1>
+    <Card>
+        <StatusMessage Text="Você entrou. O painel chega na próxima etapa." />
+        <p class="muted">Enquanto isso, continue usando o app antigo para o resto.</p>
+    </Card>
+    <PrimaryButton Text="Sair" BusyText="Saindo..." OnClick="SignOutAsync" />
+</RequireSession>
+
+@code {
+    // The API ends every session of the person on sign-out, the old app's included (spec 020, T004).
+    private async Task SignOutAsync()
+    {
+        await Api.SignOut();
+        Navigation.NavigateTo(Routes.Login, replace: true);
+    }
+}

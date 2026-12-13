@@ -1,0 +1,61 @@
+@page "/login"
+@inject SignInService SignInService
+@inject Session Session
+@inject NavigationManager Navigation
+
+<h1>Entrar</h1>
+<p class="muted">Organize suas entradas e despesas.</p>
+
+@if (Session.RevocationPending)
+{
+    <StatusMessage Text="Acesso local encerrado. Revogação no servidor ainda não confirmada." />
+}
+
+<form @onsubmit="SignInAsync" novalidate>
+    <label for="email">Email</label>
+    <input id="email" type="email" inputmode="email" autocomplete="username"
+           @bind="email" @bind:event="oninput" disabled="@isSigningIn" />
+
+    <label for="password">Senha</label>
+    <input id="password" type="password" autocomplete="current-password"
+           @bind="password" @bind:event="oninput" disabled="@isSigningIn" />
+
+    <StatusMessage Text="@failure" IsError="true" />
+    <PrimaryButton Text="Entrar" BusyText="Entrando..." Type="submit" Busy="isSigningIn" />
+</form>
+
+<p class="muted notice">Use a senha do assistente. Nunca informe sua senha bancária.</p>
+
+@code {
+    private string? email;
+    private string? password;
+    private string? failure;
+    private bool isSigningIn;
+
+    protected override void OnInitialized()
+    {
+        if (Session.Current is not null) Navigation.NavigateTo(Routes.Home, replace: true);
+    }
+
+    private async Task SignInAsync()
+    {
+        if (isSigningIn) return;
+        isSigningIn = true;
+        failure = null;
+        try
+        {
+            var result = await SignInService.SignIn(email, password);
+            if (result.Succeeded)
+            {
+                password = null;
+                Navigation.NavigateTo(Routes.Home, replace: true);
+                return;
+            }
+            failure = result.Message;
+        }
+        finally
+        {
+            isSigningIn = false;
+        }
+    }
+}

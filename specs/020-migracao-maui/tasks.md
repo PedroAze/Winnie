@@ -10,16 +10,16 @@ Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.
 - [X] T002 Criar `src/Finance.App.Ui` (`razorclasslib`, net10.0), `src/Finance.App` (`maui-blazor`, só Android, `ApplicationId` `br.com.finance.winnie`, nome "Winnie") e `tests/Finance.App.Ui.Tests` (xUnit + `bunit` via `Directory.Packages.props`); adicionar ao `Finance.sln`.
 - [X] T003 CI: passo `dotnet test tests/Finance.App.Ui.Tests`; job de build do `Finance.App` com workload; medir o tempo do job e decidir se ele vira obrigatório (D5). *Medido no PR #24: `app-android` 4m28s–4m47s, `app-ui` cerca de 30 s, em paralelo com o backend (3m33s–5m02s). Como não aumenta o tempo total, roda em todo push, sem filtro por caminho.*
 - [X] T004 Verificar o efeito de duas sessões: entrar em um app não afeta o outro; sair encerra os dois (`IdentityEndpoints`, `/logout` chama `UpdateSecurityStampAsync`). Registrado no `plan.md` e na US1; aceito pelo Pedro com a D3.
-- [ ] T005 `SecureTokenStore : ITokenStore` em `src/Finance.App` com o armazenamento seguro do MAUI; teste no aparelho: entrar, fechar o app e reabrir ainda logado. *Implementado; o teste no aparelho depende do login e fica na T011.*
-- [ ] T006 `HttpClient` do app novo apontando para `https://localhost:5081/api/assistant/`, com o certificado local e o `network_security_config` (os mesmos arquivos de `.local/` que o `Finance.Android.csproj` usa). *Implementado; a primeira chamada real à API acontece no login (T011).*
+- [X] T005 `SecureTokenStore : ITokenStore` em `src/Finance.App` com o armazenamento seguro do MAUI; teste no aparelho: entrar, fechar o app e reabrir ainda logado. *Validado no S24 Ultra em 13/12/2026: o Pedro entrou, fechou e reabriu o app, que continuou logado.*
+- [X] T006 `HttpClient` do app novo apontando para `https://localhost:5081/api/assistant/`, com o certificado local e o `network_security_config` (os mesmos arquivos de `.local/` que o `Finance.Android.csproj` usa). *Validado no mesmo teste: o login real passou pela API local com o certificado de `.local/`.*
 - [X] T007 Tema em `src/Finance.App.Ui/wwwroot/css/theme.css` com variáveis de cor, fonte e espaçamento (SC-004).
 - [X] T008 Componentes base com testes bUnit: `Card`, `Money` (formata `decimal` e respeita ocultar valores), `PrimaryButton` (desabilita enquanto a ação roda), `StatusMessage` (usa `FailureMessage`), `AmountRow`. A formatação de valores foi para `Finance.Mobile.Core/Presentation/AmountText` (FR-002), com testes.
 
 ## Fase 2 — Login (US1)
 
-- [ ] T009 Página de login sobre `AssistantClient.SignIn`, com estado de carregando e mensagem de falha; testes bUnit (sucesso, credencial errada, API fora).
-- [ ] T010 Navegação: sem sessão abre o login; com sessão abre o painel; "Sair" volta ao login.
-- [ ] T011 Validar no celular os 4 critérios da US1, com os dois apps instalados.
+- [X] T009 Página de login sobre `AssistantClient.SignIn`, com estado de carregando e mensagem de falha; testes bUnit (sucesso, credencial errada, API fora). *Login usa o `SignInService` do Mobile.Core, o mesmo da `LoginActivity` (FR-002); de quebra corrigiu a mensagem de senha errada, que dizia "sessão expirou".*
+- [X] T010 Navegação: sem sessão abre o login; com sessão abre o painel; "Sair" volta ao login. *`RequireSession` protege as telas; `Routes.Home`/`Routes.Login` em constantes.*
+- [X] T011 Validar no celular os 4 critérios da US1, com os dois apps instalados. *No aparelho: critérios 1 e 2 (entrar e continuar logado). Critério 3 coberto por bUnit (senha errada, API fora) e pelo teste do `SignInService`; critério 4 pela leitura do código (T004). "Sair" não foi tocado no aparelho para não derrubar a sessão do app antigo.*
 
 ## Fase 3 — Dashboard (US2)
 

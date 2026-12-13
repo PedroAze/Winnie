@@ -1,22 +1,28 @@
 @*
   The main action of a screen. While the action runs the button is disabled, so a second
   tap cannot send the same request twice (the old app had to guard against this by hand).
+  Inside a form, use Type="submit" and let the page say when it is Busy: then the keyboard's
+  "Go" key and the button run the same submit.
 *@
-<button type="button" class="primary-button" disabled="@(Disabled || isRunning)" aria-busy="@(isRunning ? "true" : "false")" @onclick="RunAsync">
-    @(isRunning && BusyText is not null ? BusyText : Text)
+<button type="@Type" class="primary-button" disabled="@(Disabled || IsBusy)" aria-busy="@(IsBusy ? "true" : "false")" @onclick="RunAsync">
+    @(IsBusy && BusyText is not null ? BusyText : Text)
 </button>
 
 @code {
     [Parameter, EditorRequired] public string Text { get; set; } = "";
     [Parameter] public string? BusyText { get; set; }
     [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string Type { get; set; } = "button";
     [Parameter] public EventCallback OnClick { get; set; }
 
     private bool isRunning;
 
+    private bool IsBusy => Busy || isRunning;
+
     private async Task RunAsync()
     {
-        if (isRunning) return;
+        if (IsBusy || !OnClick.HasDelegate) return;
         isRunning = true;
         try
         {

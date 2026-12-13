@@ -1,6 +1,7 @@
 @*
   Tells the person what happened. An error goes through FailureMessage, the same wording
-  the old app uses, and is announced by screen readers (role="alert").
+  the old app uses, and is announced by screen readers (role="alert"). A failure that is
+  already a sentence (like a sign-in result) is shown as an error with IsError.
 *@
 @if (Error is not null)
 {
@@ -8,10 +9,11 @@
 }
 else if (!string.IsNullOrWhiteSpace(Text))
 {
-    <p class="status" role="status">@Text</p>
+    <p class="status @(IsError ? "error" : "")" role="@(IsError ? "alert" : "status")">@Text</p>
 }
 
 @code {
     [Parameter] public string? Text { get; set; }
+    [Parameter] public bool IsError { get; set; }
     [Parameter] public Exception? Error { get; set; }
 }

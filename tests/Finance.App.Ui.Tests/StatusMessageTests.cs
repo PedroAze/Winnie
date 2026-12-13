@@ -34,6 +34,15 @@ public class StatusMessageTests : BunitContext
     }
 
     [Fact]
+    public void TextMarkedAsErrorIsAnnounced()
+    {
+        var status = Render<StatusMessage>(p => p.Add(x => x.Text, "Informe seu email.").Add(x => x.IsError, true));
+
+        Assert.Equal("alert", status.Find("p").GetAttribute("role"));
+        Assert.Contains("error", status.Find("p").ClassList);
+    }
+
+    [Fact]
     public void ErrorWinsOverText()
     {
         var status = Render<StatusMessage>(p => p
