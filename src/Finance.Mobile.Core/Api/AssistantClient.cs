@@ -4,14 +4,24 @@ using System.Net.Http.Json;
 using System.Text.Json;
 namespace Finance.Mobile.Core.Api;
 
-public sealed class ApiFailure(HttpStatusCode status, TimeSpan? retryAfter = null) : Exception(status switch
+public sealed class ApiFailure(HttpStatusCode status, TimeSpan? retryAfter = null) : Exception(Describe(status))
 {
-    HttpStatusCode.Unauthorized => "Entre novamente. Confira a senha e a confirmacao do email.",
-    HttpStatusCode.TooManyRequests => "Muitas tentativas. Aguarde um minuto.",
-    HttpStatusCode.PreconditionFailed => "Registro alterado. Recarregue antes de salvar.",
-    HttpStatusCode.ServiceUnavailable => "Servico indisponivel. Verifique a API e o email local.",
-    _ => "Nao foi possivel concluir. Confira os campos informados."
-}) { public HttpStatusCode Status { get; } = status; public TimeSpan? RetryAfter { get; } = retryAfter; }
+    public HttpStatusCode Status { get; } = status;
+    public TimeSpan? RetryAfter { get; } = retryAfter;
+
+    // Only 400 and 422 mean the request itself was invalid. Any other status must not
+    // send the person back to the fields: a 500 is the server's fault, not theirs.
+    private static string Describe(HttpStatusCode status) => status switch
+    {
+        HttpStatusCode.Unauthorized => "Entre novamente. Confira a senha e a confirmação do email.",
+        HttpStatusCode.TooManyRequests => "Muitas tentativas. Aguarde um minuto.",
+        HttpStatusCode.PreconditionFailed => "Registro alterado. Recarregue antes de salvar.",
+        HttpStatusCode.ServiceUnavailable => "Serviço indisponível. Verifique a API e o email local.",
+        HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity => "Não foi possível concluir. Confira os campos informados.",
+        >= HttpStatusCode.InternalServerError => "A API encontrou um erro interno. Tente novamente em instantes; se continuar, confira se a API e o banco de dados estão em execução no PC.",
+        _ => "Não foi possível concluir agora. Recarregue a tela e tente novamente."
+    };
+}
 public sealed record ApiResponse(JsonElement Data, string? ETag);
 public sealed class AssistantClient(HttpClient http, Session session)
 {
