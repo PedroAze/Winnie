@@ -19,6 +19,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Finance.Mobile.Core/Finance.Mobile.Core.csproj" />
+    <!-- Same network fix as the new app; shared by link until this app is retired (spec 020, Phase 5). -->
+    <Compile Include="../Finance.App/Api/NetworkFailureHandler.cs" Link="Api/NetworkFailureHandler.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug' And Exists('../../.local/https_local.cer')">
     <AndroidResource Remove="Resources/xml/network_security_config.xml" />
