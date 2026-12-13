@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Pluggy Connect em página nativa (spec 020, D4): o widget precisa de uma WebView própria, com
+  ponte JavaScript (window.Winnie) e os redirecionamentos OAuth do banco. A página do widget e o
+  registro da conexão vêm do Mobile.Core, iguais aos do app antigo.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Finance.App.ConnectBankPage"
+             BackgroundColor="White">
+    <Grid>
+        <ActivityIndicator x:Name="Loading" IsRunning="True" Color="#172B3A"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+        <Label x:Name="Failure" IsVisible="False" Margin="24" TextColor="#172B3A" />
+        <WebView x:Name="Widget" IsVisible="False" HandlerChanged="OnWidgetHandlerChanged" />
+    </Grid>
+</ContentPage>
