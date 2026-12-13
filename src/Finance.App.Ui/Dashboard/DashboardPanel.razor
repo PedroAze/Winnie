@@ -55,6 +55,7 @@
 
 <PrimaryButton Text="Atualizar dados" BusyText="Atualizando dados..." Busy="loading" OnClick="SynchronizeAsync" />
 <button type="button" class="secondary-button history" @onclick="() => Navigation.NavigateTo(Routes.History)">Movimentações</button>
+<button type="button" class="secondary-button connections" @onclick="() => Navigation.NavigateTo(Routes.Connections)">Contas conectadas</button>
 <button type="button" class="secondary-button rules" @onclick="() => Navigation.NavigateTo(Routes.CategoryRules)">Regras de categoria</button>
 <button type="button" class="sign-out" @onclick="SignOutAsync">Sair</button>
 
