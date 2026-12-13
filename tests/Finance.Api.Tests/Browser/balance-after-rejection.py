@@ -1,4 +1,4 @@
-"""Regressão visual. Requer Python, Playwright e Edge; não acessa banco."""
+"""Visual regression. Needs Python, Playwright and Edge; never touches a database."""
 import json
 import sys
 from pathlib import Path
@@ -83,5 +83,5 @@ with sync_playwright() as p:
         if expected_get and refresh != "ok":
             expect(page.locator("#message")).to_contain_text("Não foi possível atualizar")
         context.close()
-    print(str(len(cases)) + " cenários visuais aprovados: erro preservado, consulta única, sem repetir saque.")
+    print(str(len(cases)) + " visual scenarios passed: error kept, single query, no repeated withdrawal.")
     browser.close()

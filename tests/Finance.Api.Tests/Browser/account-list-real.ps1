@@ -9,13 +9,13 @@ $previousEnvironment = $env:ASPNETCORE_ENVIRONMENT
 $previousMode = $env:ModoAplicacao
 try {
     & sqlcmd -S '.\SQLEXPRESS' -E -C -b -Q "CREATE DATABASE [$ownedDatabase]"
-    if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar base de teste' }
+    if ($LASTEXITCODE -ne 0) { throw 'Could not create the test database' }
     $databaseCreated = $true
     $env:ConnectionStrings__Finance = "Server=.\SQLEXPRESS;Database=$ownedDatabase;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $env:ModoAplicacao = 'Laboratorio'
     & dotnet ef database update --project src/Finance.Infrastructure --startup-project src/Finance.Api --context FinanceDbContext --configuration Release --no-build
-    if ($LASTEXITCODE -ne 0) { throw 'Falha na migration de teste' }
+    if ($LASTEXITCODE -ne 0) { throw 'The test migration failed' }
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
     $listener.Start()
     $testPort = $listener.LocalEndpoint.Port
@@ -27,9 +27,9 @@ try {
         try { $r=Invoke-WebRequest $testUrl -UseBasicParsing; if ($r.StatusCode -eq 200) {$ready=$true;break} } catch {}
         Start-Sleep -Milliseconds 500
     }
-    if (!$ready) { throw 'API de teste não iniciou' }
+    if (!$ready) { throw 'The test API did not start' }
     & python tests/Finance.Api.Tests/Browser/account-list.py --url $testUrl
-    if ($LASTEXITCODE -ne 0) { throw 'Jornada visual falhou' }
+    if ($LASTEXITCODE -ne 0) { throw 'The visual journey failed' }
 } finally {
     if ($apiProcess -and !$apiProcess.HasExited) {
         $children = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($apiProcess.Id)"
