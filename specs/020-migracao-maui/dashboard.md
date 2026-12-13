@@ -20,7 +20,7 @@ A coluna "App novo" diz onde o comportamento está agora ou por que saiu.
 | 13 | Se a fonte escolhida some, o gráfico volta para "todas as contas bancárias" | Igual |
 | 14 | Falha no fluxo mensal não derruba o painel: gráfico vazio | Igual |
 | 15 | Ocultar valores (preferência salva em outra tela) | Botão no próprio painel, salvo no aparelho (`IDisplaySettings`), enquanto a tela de preferências não migra |
-| 16 | Menu com Contas, Movimentações, Organização, Perfil, Sair | Só telas migradas (T016): "Movimentações" (T018), "Regras de categoria" (T020) e "Sair" |
+| 16 | Menu com Contas, Movimentações, Organização, Perfil, Sair | Só telas migradas (T016): "Movimentações" (T018), "Contas conectadas" (T021), "Regras de categoria" (T020) e "Sair" |
 | 17 | Sessão expirada mostra "Sua sessão expirou" e fica na tela | Igual (não muda o fluxo de sessão nesta fase) |
 
 Diferença de requisição: escolher um cartão específico envia `source=cards&accountId=...`
