@@ -1,0 +1,125 @@
+@*
+  The accounts of one connected bank, as in the old OpenFinanceActivity.ShowAccounts.
+  Differences on purpose (spec 020, T021):
+  - removing asks inline instead of a system dialog, with the same warning;
+  - after removing, it goes back to the list (Back would otherwise return to a bank that is gone);
+  - a failure to load, sync or remove shows on screen (the old one stayed silent);
+  - balances follow "Ocultar valores".
+  The bank comes from ConnectionsState; opened without one, it says so instead of guessing.
+*@
+@inject ConnectionsService Connections
+@inject ConnectionsState State
+@inject IDisplaySettings Display
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<header class="page-header">
+    <BackButton />
+    <h1>@(connection?.Institution ?? "Conta conectada")</h1>
+</header>
+<p class="muted">Contas e cartões desta instituição.</p>
+
+@if (connection is null)
+{
+    <StatusMessage Text="Conexão inválida." IsError="true" />
+}
+else
+{
+    <StatusMessage Text="@status" IsError="statusIsError" />
+    <PrimaryButton Text="Sincronizar contas" BusyText="Aguarde..." Busy="busy" OnClick="SyncAsync" />
+
+    @if (confirming)
+    {
+        <div class="confirmation" role="alertdialog" aria-label="Remover conexão?">
+            <p class="question">Remover conexão?</p>
+            <p class="muted">@ConnectionsService.RemovalWarning(connection.Institution)</p>
+            <div class="actions">
+                <button type="button" class="confirm" disabled="@busy" @onclick="RemoveAsync">Remover</button>
+                <button type="button" class="secondary-button cancel" disabled="@busy" @onclick="() => confirming = false">Cancelar</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <button type="button" class="secondary-button remove" disabled="@busy" @onclick="() => confirming = true">Remover esta conexão</button>
+    }
+
+    @if (accounts is not null)
+    {
+        @if (accounts.Count == 0)
+        {
+            <p class="muted empty">@ConnectionsService.NoAccounts</p>
+        }
+        <ul class="choices">
+            @foreach (var account in accounts)
+            {
+                <li>
+                    <button type="button" class="choice account" @onclick="() => Open(account)">
+                        <span class="name">@account.Name</span>
+                        <span class="detail"><Money Amount="account.Balance" Currency="@account.Currency" Hidden="Display.HideValues" /></span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    private ConnectionSummary? connection;
+    private IReadOnlyList<ConnectedAccount>? accounts;
+    private bool confirming;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+
+    protected override Task OnInitializedAsync()
+    {
+        connection = State.Connection;
+        return connection is null ? Task.CompletedTask : RunAsync("Consultando contas...", LoadAsync);
+    }
+
+    private Task SyncAsync() => RunAsync("Sincronizando contas...", async () =>
+    {
+        await Connections.SyncAccountsAsync(connection!.Id);
+        await LoadAsync();
+    });
+
+    private Task RemoveAsync() => RunAsync("Removendo...", async () =>
+    {
+        await Connections.RemoveConnectionAsync(connection!.Id);
+        State.Connection = null;
+        State.Notice = ConnectionsService.Removed;
+        await JS.InvokeVoidAsync("history.back");
+    });
+
+    private async Task LoadAsync()
+    {
+        accounts = await Connections.LoadAccountsAsync(connection!.Id);
+        status = accounts.Count == 0 ? null : $"{accounts.Count} conta(s) encontrada(s).";
+    }
+
+    private void Open(ConnectedAccount account)
+    {
+        State.Account = account;
+        Navigation.NavigateTo(Routes.ImportedTransactions);
+    }
+
+    private async Task RunAsync(string working, Func<Task> action)
+    {
+        if (busy) return;
+        busy = true;
+        (status, statusIsError) = (working, false);
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            (status, statusIsError) = (FailureMessage.Of(exception), true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

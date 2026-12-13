@@ -1,0 +1,101 @@
+@*
+  The transactions imported for one account, read-only, as in the old
+  OpenFinanceActivity.ShowTransactions. Same paging and sync message; amounts follow
+  "Ocultar valores" and failures show on screen (the old screen stayed silent).
+*@
+@inject ConnectionsService Connections
+@inject ConnectionsState State
+@inject IDisplaySettings Display
+
+<header class="page-header">
+    <BackButton />
+    <h1>@(account?.Name ?? "Conta")</h1>
+</header>
+<p class="muted">Transações importadas em modo somente leitura.</p>
+
+@if (account is null)
+{
+    <StatusMessage Text="Conta inválida." IsError="true" />
+}
+else
+{
+    <StatusMessage Text="@status" IsError="statusIsError" />
+    <PrimaryButton Text="Atualizar transações" BusyText="Aguarde..." Busy="busy" OnClick="SyncAsync" />
+
+    @if (result is not null)
+    {
+        @if (result.Items.Count == 0)
+        {
+            <p class="muted empty">@ConnectionsService.NoTransactions</p>
+        }
+        <ul class="imported">
+            @foreach (var transaction in result.Items)
+            {
+                <li>
+                    <span class="name">@transaction.Date.ToLocalTime().ToString("dd/MM/yyyy") · @transaction.Description</span>
+                    <span class="detail">
+                        <Money Amount="transaction.Amount" Currency="@transaction.Currency" Hidden="Display.HideValues" />
+                        · Revisão: @transaction.ReviewText
+                    </span>
+                </li>
+            }
+        </ul>
+        <div class="pages">
+            @if (result.HasPreviousPage)
+            {
+                <button type="button" class="secondary-button previous" disabled="@busy" @onclick="() => GoToPageAsync(result.Page - 1)">Página anterior</button>
+            }
+            @if (result.HasNextPage)
+            {
+                <button type="button" class="secondary-button next" disabled="@busy" @onclick="() => GoToPageAsync(result.Page + 1)">Próxima página</button>
+            }
+        </div>
+    }
+}
+
+@code {
+    private ConnectedAccount? account;
+    private ImportedTransactionPage? result;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+
+    protected override Task OnInitializedAsync()
+    {
+        account = State.Account;
+        return account is null ? Task.CompletedTask : GoToPageAsync(1);
+    }
+
+    private Task GoToPageAsync(int number) => RunAsync(() => LoadAsync(number, notice: null));
+
+    // Like the old screen: sync, then show page 1 with the sync result above the summary.
+    private Task SyncAsync() => RunAsync(async () =>
+        await LoadAsync(1, await Connections.SyncTransactionsAsync(account!.Id)));
+
+    private async Task LoadAsync(int number, string? notice)
+    {
+        result = await Connections.LoadTransactionsAsync(account!.Id, number);
+        status = result.Items.Count == 0 ? notice
+            : notice is null ? result.Summary
+            : $"{notice}\n{result.Summary}";
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (busy) return;
+        busy = true;
+        (status, statusIsError) = ("Consultando...", false);
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            (status, statusIsError) = (FailureMessage.Of(exception), true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

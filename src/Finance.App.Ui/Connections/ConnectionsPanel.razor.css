@@ -1,0 +1,5 @@
+.choices {
+    list-style: none;
+    margin: var(--space-md) 0 0;
+    padding: 0;
+}

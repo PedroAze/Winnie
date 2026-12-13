@@ -1,0 +1,78 @@
+@*
+  The banks connected through Open Finance, as in the old OpenFinanceActivity (ConnectionsService).
+  "Voltar ao overview" became the usual Voltar; a failure keeps the message the old screen showed
+  for the API's own errors and the app's usual one when the API cannot be reached.
+*@
+@inject ConnectionsService Connections
+@inject ConnectionsState State
+@inject NavigationManager Navigation
+
+<header class="page-header">
+    <BackButton />
+    <h1>Contas conectadas</h1>
+</header>
+<p class="muted">Instituições conectadas por Open Finance.</p>
+
+<StatusMessage Text="@status" IsError="statusIsError" />
+<PrimaryButton Text="Atualizar conexões" BusyText="Consultando..." Busy="busy" OnClick="LoadAsync" />
+
+@if (list is not null)
+{
+    @if (list.Connections.Count == 0)
+    {
+        <p class="muted empty">@ConnectionsService.NoConnections</p>
+    }
+    <ul class="choices">
+        @foreach (var connection in list.Connections)
+        {
+            <li>
+                <button type="button" class="choice connection" @onclick="() => Open(connection)">
+                    <span class="name">@connection.Institution</span>
+                    <span class="detail">@connection.StatusText</span>
+                </button>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private ConnectionList? list;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var notice = State.TakeNotice();
+        await LoadAsync();
+        // After a removal the old screen also reloaded the list and then said what happened.
+        if (notice is not null && !statusIsError)
+            status = notice;
+    }
+
+    private async Task LoadAsync()
+    {
+        if (busy) return;
+        busy = true;
+        (status, statusIsError) = ("Consultando conexões...", false);
+        try
+        {
+            list = await Connections.LoadConnectionsAsync();
+            status = list.Summary;
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            (status, statusIsError) = (FailureMessage.Of(exception), true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void Open(ConnectionSummary connection)
+    {
+        State.Connection = connection;
+        Navigation.NavigateTo(Routes.ConnectionAccounts);
+    }
+}

@@ -1,0 +1,26 @@
+.imported {
+    list-style: none;
+    margin: var(--space-md) 0 0;
+    padding: 0;
+}
+
+.imported li {
+    border-top: 1px solid var(--color-border);
+    padding: var(--space-sm) 0;
+}
+
+.name {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.detail {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--font-size-small);
+}
+
+.pages {
+    display: flex;
+    gap: var(--space-sm);
+}
