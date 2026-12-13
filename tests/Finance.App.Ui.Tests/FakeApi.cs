@@ -47,6 +47,7 @@ public sealed class FakeApi : HttpMessageHandler
         context.Services.AddSingleton(new CategoryRulesService(client));
         context.Services.AddSingleton(new Finance.App.Ui.History.HistoryState());
         context.Services.AddSingleton(new ConnectionsService(client));
+        context.Services.AddSingleton(new ProfileService(client));
         context.Services.AddSingleton(new Finance.App.Ui.Connections.ConnectionsState());
         context.Services.AddSingleton<IDisplaySettings>(api.Display);
         context.Services.AddSingleton<IBankConnector>(api.Connector);

@@ -30,6 +30,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ConnectionsService>();
         builder.Services.AddSingleton<Finance.App.Ui.Connections.ConnectionsState>();
         builder.Services.AddSingleton<BankConnectionService>();
+        builder.Services.AddSingleton<ProfileService>();
         builder.Services.AddSingleton<IBankConnector, BankConnector>();
         builder.Services.AddSingleton<IDisplaySettings>(_ => new PreferencesDisplaySettings(Preferences.Default));
 

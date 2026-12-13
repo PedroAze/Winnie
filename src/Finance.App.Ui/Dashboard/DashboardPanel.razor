@@ -4,7 +4,7 @@
   - no "Pendências" indicator or card: it was always 0, a leftover of notification capture;
   - no "Totais por moeda" card: the summary card already lists every currency;
   - the menu only has what is migrated: "Conectar banco", "Movimentações", "Contas conectadas",
-    "Regras de categoria" and "Sair";
+    "Regras de categoria", "Perfil e preferências" and "Sair";
   - a failure keeps its message on screen (the old app replaced it with the raw API text).
 *@
 @inject DashboardLoader Loader
@@ -56,6 +56,7 @@
 <button type="button" class="secondary-button history" @onclick="() => Navigation.NavigateTo(Routes.History)">Movimentações</button>
 <button type="button" class="secondary-button connections" @onclick="() => Navigation.NavigateTo(Routes.Connections)">Contas conectadas</button>
 <button type="button" class="secondary-button rules" @onclick="() => Navigation.NavigateTo(Routes.CategoryRules)">Regras de categoria</button>
+<button type="button" class="secondary-button profile" @onclick="() => Navigation.NavigateTo(Routes.Profile)">Perfil e preferências</button>
 <button type="button" class="sign-out" @onclick="SignOutAsync">Sair</button>
 
 @code {
