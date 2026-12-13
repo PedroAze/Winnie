@@ -1,17 +1,15 @@
-using Finance.Mobile.Core.Presentation;
-﻿using System.Globalization;
 using Android.App;
 using Android.Widget;
-using Finance.Mobile.Core.Api;
+using Finance.Mobile.Core.Presentation;
 
 namespace Finance.Android.Screens;
 
 [Activity(Name = "br.com.finance.assistente.CategoryAnalysisActivity", Label = "Análise por categoria", Exported = false)]
 public sealed class CategoryAnalysisActivity : ScreenBase
 {
-    private readonly List<(string Id, string Name, string Type)> _allAccounts = [];
-    private string _source = "accounts"; // valores do parâmetro "source" da API
-    private DateOnly? _startDate, _endDate;
+    private readonly CategoryAnalysisService _analysis = new(AppServices.Api);
+    private IReadOnlyList<AnalysisAccount> _allAccounts = [];
+    private CategoryAnalysisFilter _filter = new();
     private Spinner? _account;
     private TextView? _period;
     private int _resultsStart;
@@ -28,13 +26,7 @@ public sealed class CategoryAnalysisActivity : ScreenBase
         try
         {
             Status.Text = "Carregando opções da análise...";
-            var data = (await AppServices.Api.Send(HttpMethod.Get, "open-finance/history/filter-options")).Data;
-            _allAccounts.Clear();
-            foreach (var item in data.GetProperty("accounts").EnumerateArray())
-                _allAccounts.Add((
-                    item.GetProperty("id").GetString()!,
-                    item.GetProperty("name").GetString() ?? "Conta",
-                    item.GetProperty("type").GetString() ?? "BANK"));
+            _allAccounts = await _analysis.LoadAccountsAsync();
             BuildScreen();
             await Reload();
         }
@@ -44,48 +36,49 @@ public sealed class CategoryAnalysisActivity : ScreenBase
     private void BuildScreen()
     {
         SetUpScreen("Análise por categoria", "Despesas importadas por categoria. Não representa saldo oficial.", Finish);
-        AddButton("Despesas das contas", async () => { _source = "accounts"; BuildScreen(); await Reload(); },
-            _source == "accounts" ? ButtonStyle.Primary : ButtonStyle.Secondary);
-        AddButton("Gastos dos cartões", async () => { _source = "cards"; BuildScreen(); await Reload(); },
-            _source == "cards" ? ButtonStyle.Primary : ButtonStyle.Secondary);
+        AddButton("Despesas das contas", () => ChangeSource(SpendingSource.Accounts),
+            _filter.Source == SpendingSource.Accounts ? ButtonStyle.Primary : ButtonStyle.Secondary);
+        AddButton("Gastos dos cartões", () => ChangeSource(SpendingSource.Cards),
+            _filter.Source == SpendingSource.Cards ? ButtonStyle.Primary : ButtonStyle.Secondary);
 
         AddSection("Período", "Escolha um intervalo antes de aplicar a análise.");
-        AddButton("Últimos 30 dias", async () =>
-        {
-            _endDate = DateOnly.FromDateTime(DateTime.Today);
-            _startDate = _endDate.Value.AddDays(-29);
-            UpdatePeriod();
-            await Reload();
-        }, ButtonStyle.Primary);
-        AddButton("Este mês", async () =>
-        {
-            _endDate = DateOnly.FromDateTime(DateTime.Today);
-            _startDate = new DateOnly(_endDate.Value.Year, _endDate.Value.Month, 1);
-            UpdatePeriod();
-            await Reload();
-        });
-        _period = AddText("Período: " + DescribePeriod());
+        AddButton("Últimos 30 dias", () => ChangePeriod(CategoryAnalysisFilter.Last30Days(_filter.Source, Today)), ButtonStyle.Primary);
+        AddButton("Este mês", () => ChangePeriod(CategoryAnalysisFilter.ThisMonth(_filter.Source, Today)));
+        _period = AddText("Período: " + _filter.PeriodText);
         AddButton("Escolher data inicial", () => PickDate(true));
         AddButton("Escolher data final", () => PickDate(false));
 
-        var sourceAccounts = SourceAccounts().ToArray();
-        _account = AddSelect(_source == "cards" ? "Cartão" : "Conta", ["Todos", .. sourceAccounts.Select(x => x.Name)], 0);
+        _account = AddSelect(CategoryAnalysisService.AccountLabel(_filter.Source), ["Todos", .. SourceAccounts().Select(x => x.Name)], 0);
         AddButton("Aplicar análise", Reload, ButtonStyle.Primary);
         _resultsStart = ContentLayout.ChildCount;
     }
 
-    private IEnumerable<(string Id, string Name, string Type)> SourceAccounts() => _allAccounts.Where(x =>
-        _source == "cards" ? string.Equals(x.Type, "CREDIT", StringComparison.OrdinalIgnoreCase)
-            : string.Equals(x.Type, "BANK", StringComparison.OrdinalIgnoreCase));
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    // Switching source keeps the period; the account list is rebuilt, so the account goes back to "Todos".
+    private async Task ChangeSource(SpendingSource source)
+    {
+        _filter = _filter with { Source = source, AccountId = null };
+        BuildScreen();
+        await Reload();
+    }
+
+    private async Task ChangePeriod(CategoryAnalysisFilter period)
+    {
+        _filter = _filter with { StartDate = period.StartDate, EndDate = period.EndDate };
+        UpdatePeriod();
+        await Reload();
+    }
+
+    private AnalysisAccount[] SourceAccounts() => _allAccounts.Where(x => x.BelongsTo(_filter.Source)).ToArray();
 
     private Task PickDate(bool isStart)
     {
-        var current = isStart ? _startDate : _endDate;
-        var reference = current ?? DateOnly.FromDateTime(DateTime.Today);
+        var reference = (isStart ? _filter.StartDate : _filter.EndDate) ?? Today;
         new DatePickerDialog(this, async (_, args) =>
         {
             var chosen = new DateOnly(args.Year, args.Month + 1, args.DayOfMonth);
-            if (isStart) _startDate = chosen; else _endDate = chosen;
+            _filter = isStart ? _filter with { StartDate = chosen } : _filter with { EndDate = chosen };
             UpdatePeriod();
             await Reload();
         }, reference.Year, reference.Month - 1, reference.Day).Show();
@@ -94,48 +87,30 @@ public sealed class CategoryAnalysisActivity : ScreenBase
 
     private void UpdatePeriod()
     {
-        if (_period is not null) _period.Text = "Período: " + DescribePeriod();
+        if (_period is not null) _period.Text = "Período: " + _filter.PeriodText;
     }
-
-    private string DescribePeriod() => _startDate.HasValue || _endDate.HasValue
-        ? $"{_startDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "início"} a {_endDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "hoje"}"
-        : "últimos 30 dias";
 
     private async Task Reload()
     {
         while (ContentLayout.ChildCount > _resultsStart)
             ContentLayout.RemoveViewAt(_resultsStart);
-        if (_startDate.HasValue && _endDate.HasValue && _startDate > _endDate)
+        var accounts = SourceAccounts();
+        _filter = _filter with { AccountId = _account?.SelectedItemPosition > 0 ? accounts[_account.SelectedItemPosition - 1].Id : null };
+        if (!_filter.HasValidPeriod)
         {
-            Status.Text = "A data inicial deve ser anterior ou igual à data final.";
+            Status.Text = CategoryAnalysisFilter.InvalidPeriod;
             return;
         }
 
         Status.Text = "Calculando análise...";
         try
         {
-            var parameters = new List<string> { "source=" + _source };
-            if (_startDate.HasValue) parameters.Add("startDate=" + _startDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            if (_endDate.HasValue) parameters.Add("endDate=" + _endDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            var sourceAccounts = SourceAccounts().ToArray();
-            if (_account?.SelectedItemPosition > 0)
-                parameters.Add("accountId=" + sourceAccounts[_account.SelectedItemPosition - 1].Id);
-
-            var data = (await AppServices.Api.Send(HttpMethod.Get,
-                "open-finance/history/category-summary?" + string.Join("&", parameters))).Data;
-            Status.Text = _source == "cards"
-                ? "Gastos dos cartões no período selecionado."
-                : "Despesas das contas no período selecionado.";
-            var currency = data.GetProperty("currency").GetString() ?? "BRL";
-            foreach (var category in data.GetProperty("categories").EnumerateArray())
-            {
-                var name = AssistantLabels.Category(category.GetProperty("category").GetString());
-                var amount = category.GetProperty("amount").GetDecimal();
-                var percentage = category.GetProperty("percentage").GetDecimal();
-                AddButton($"{name}\n{amount.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {currency} · {percentage:N2}%", () => Task.CompletedTask);
-            }
-            if (data.GetProperty("categories").GetArrayLength() == 0)
-                AddText("Nenhuma despesa encontrada neste recorte.");
+            var spending = await _analysis.LoadAsync(_filter);
+            Status.Text = CategoryAnalysisService.Heading(_filter.Source);
+            foreach (var category in spending)
+                AddButton($"{category.Label}\n{AmountText.Format(category.Amount, category.Currency)} · {category.PercentageText}", () => Task.CompletedTask);
+            if (spending.Count == 0)
+                AddText(CategoryAnalysisService.NoSpending);
         }
         catch (Exception ex) { Status.Text = Finance.Mobile.Core.Presentation.FailureMessage.Of(ex); }
     }
