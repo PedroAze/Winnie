@@ -54,6 +54,8 @@ A `ConnectOpenFinanceActivity` abre o Pluggy Connect numa `WebView` com ponte Ja
 
 **Decisão: essa tela é uma página MAUI nativa em XAML com o controle `WebView`**, portando a lógica atual. É também a sua dose de XAML (D1). A decisão é revista quando a tela for migrada, com o widget aberto no aparelho.
 
+**Revisão (13/12/2026, T022): mantida.** A página XAML abriu o widget no S24 sem ajustes. A ponte `window.Winnie` e a detecção do retorno OAuth foram portadas estendendo `MauiWebViewClient`/`MauiWebChromeClient` (não substituindo), e a página do widget é a mesma do app antigo, vinda do Mobile.Core.
+
 ## D5 — CI
 
 - Continua igual: `dotnet test Finance.Backend.slnf` (Domain, Api, Mobile.Core).
