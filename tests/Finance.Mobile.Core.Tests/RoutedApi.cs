@@ -22,6 +22,11 @@ internal sealed class RoutedApi : HttpMessageHandler
     /// <summary>Path and query of every request, in order.</summary>
     public List<string> Calls { get; } = [];
 
+    public List<HttpMethod> Methods { get; } = [];
+
+    /// <summary>Body of every request ("" when there is none), in order.</summary>
+    public List<string> Bodies { get; } = [];
+
     public AssistantClient Client { get; }
 
     public RoutedApi() =>
@@ -41,12 +46,15 @@ internal sealed class RoutedApi : HttpMessageHandler
         return this;
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri!.AbsolutePath;
         Calls.Add(request.RequestUri.PathAndQuery);
+        Methods.Add(request.Method);
+        // The client disposes each request after sending it, so the body is read while it arrives.
+        Bodies.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken));
         // The last matching route wins, so a test can override a shared answer.
         var route = routes.LastOrDefault(x => path.EndsWith(x.PathEnd, StringComparison.Ordinal));
-        return Task.FromResult(route.Respond?.Invoke() ?? new HttpResponseMessage(HttpStatusCode.NotFound));
+        return route.Respond?.Invoke() ?? new HttpResponseMessage(HttpStatusCode.NotFound);
     }
 }
