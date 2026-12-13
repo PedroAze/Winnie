@@ -54,6 +54,15 @@ Nenhum teste existente é alterado para "caber" na migração; se um quebrar, é
 ## Riscos
 
 - **Abertura mais lenta pela WebView.** Medido no SC-003 já na Dashboard; se passar do limite, avaliar AOT e pré-carregamento antes de seguir.
+  *Medido em 13/12/2026 no S24 Ultra (T017), app fechado e aberto pelo `am start`, dados locais:*
+  | | 1º quadro (`am start -W`) | Dados na tela |
+  |---|---|---|
+  | App antigo | 0,38–0,53 s | 0,9–1,1 s |
+  | App novo (build Debug) | 0,64 s | 1,4–1,9 s |
+
+  *"Dados na tela" = primeira captura de tela (`screencap` a cada ~0,2 s) igual à tela final.
+  O `uiautomator` não serve para isso: a WebView monta a árvore de acessibilidade com atraso.
+  Dentro do SC-003 (≤ 3 s) mesmo em Debug; medir de novo em Release antes da Fase 5.*
 - **Pluggy Connect.** Coberto pelo D4 (página nativa); é a tela de maior risco e por isso não é a primeira.
 - **Duas sessões da mesma pessoa.** Verificado em 13/12/2026: o logout troca o security stamp e encerra as sessões dos dois apps. Aceito durante a convivência (evitar "Sair" à toa); não muda o backend.
 - **Escopo crescer.** Melhorias de comportamento vistas durante a migração viram anotação para outra spec, não entram na tela migrada.

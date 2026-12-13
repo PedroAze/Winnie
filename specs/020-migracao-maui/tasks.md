@@ -23,12 +23,12 @@ Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.
 
 ## Fase 3 — Dashboard (US2)
 
-- [ ] T012 Listar os comportamentos da `DashboardActivity` (carregar, sincronizar, falha parcial por conta, dados desatualizados, fluxo mensal por fonte e modo, ocultar valores, menu).
-- [ ] T013 Extrair de `DashboardActivity.Load` e `LoadMonthlyFlow` para o `Finance.Mobile.Core` a leitura de contas e conexões, a sincronização e o fluxo mensal (`MonthlyFlow` e `FlowSource` deixam de ser privados da tela); testes xUnit com respostas simuladas da API, incluindo falha parcial e API fora.
-- [ ] T014 A `DashboardActivity` passa a usar a extração; validar no celular que nada mudou.
-- [ ] T015 Página do painel em Blazor sobre a mesma lógica; testes bUnit dos estados (carregando, com dados, desatualizado, valores ocultos).
-- [ ] T016 Menu do app novo mostra só telas migradas (US2 critério 5).
-- [ ] T017 Medir a abertura do painel nos dois apps (SC-003) e registrar no `plan.md`.
+- [X] T012 Listar os comportamentos da `DashboardActivity` (carregar, sincronizar, falha parcial por conta, dados desatualizados, fluxo mensal por fonte e modo, ocultar valores, menu). *Lista em [dashboard.md](dashboard.md), com o destino de cada item no app novo.*
+- [X] T013 Extrair de `DashboardActivity.Load` e `LoadMonthlyFlow` para o `Finance.Mobile.Core` a leitura de contas e conexões, a sincronização e o fluxo mensal (`MonthlyFlow` e `FlowSource` deixam de ser privados da tela); testes xUnit com respostas simuladas da API, incluindo falha parcial e API fora. *`DashboardLoader` e `MonthlyFlowService`, 23 testes novos.*
+- [X] T014 A `DashboardActivity` passa a usar a extração; validar no celular que nada mudou. *Textos da tela capturados por `uiautomator` antes e depois: idênticos byte a byte. 427 → 298 linhas.*
+- [X] T015 Página do painel em Blazor sobre a mesma lógica; testes bUnit dos estados (carregando, com dados, desatualizado, valores ocultos). *`DashboardPanel`, `AccountList`, `MonthlyFlowCard`; 8 testes bUnit. Validado no S24 com dados reais.*
+- [X] T016 Menu do app novo mostra só telas migradas (US2 critério 5). *Só "Sair"; "Pendências" saiu (sempre 0, resto da captura).*
+- [X] T017 Medir a abertura do painel nos dois apps (SC-003) e registrar no `plan.md`.
 
 ## Fase 4 — Demais telas (US3), na ordem de uso
 
