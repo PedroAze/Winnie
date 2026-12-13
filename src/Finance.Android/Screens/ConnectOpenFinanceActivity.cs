@@ -30,7 +30,7 @@ public sealed class ConnectOpenFinanceActivity : Activity
                 new { });
             var connectToken = response.Data.GetProperty("accessToken").GetString();
             if (string.IsNullOrWhiteSpace(connectToken))
-                throw new InvalidOperationException("A API não devolveu um Connect Token.");
+                throw new InvalidOperationException("The API did not return a Connect Token.");
 
             _webView = new WebView(this);
             _webView.Settings.JavaScriptEnabled = true;
@@ -149,14 +149,14 @@ public sealed class ConnectOpenFinanceActivity : Activity
             return;
         }
 
-        Log.Debug("Winnie.Pluggy", "Item recebido; enviando para o backend.");
+        Log.Debug("Winnie.Pluggy", "Item received; sending it to the backend.");
         try
         {
             await Finance.Android.AppServices.Api.Send(
                 HttpMethod.Post,
                 "open-finance/connections",
                 new { itemId });
-            Log.Debug("Winnie.Pluggy", "Conexão salva no backend com sucesso.");
+            Log.Debug("Winnie.Pluggy", "Connection saved in the backend.");
             RunOnUiThread(() =>
             {
                 Toast.MakeText(this, "Banco conectado e salvo no Winnie.", ToastLength.Long)?.Show();
@@ -167,7 +167,7 @@ public sealed class ConnectOpenFinanceActivity : Activity
             or HttpRequestException
             or TaskCanceledException)
         {
-            Log.Error("Winnie.Pluggy", $"Falha ao salvar conexão no backend: {exception.GetType().Name}");
+            Log.Error("Winnie.Pluggy", $"Failed to save the connection in the backend: {exception.GetType().Name}");
             RunOnUiThread(() =>
                 Toast.MakeText(this, "O banco foi autorizado, mas não foi possível salvar a conexão no Winnie.", ToastLength.Long)?.Show());
         }
@@ -252,7 +252,7 @@ public sealed class ConnectOpenFinanceActivity : Activity
         public override void OnPageFinished(WebView? view, string? url)
         {
             base.OnPageFinished(view, url);
-            Log.Debug("Winnie.Pluggy", $"Página do Pluggy carregada: {url}");
+            Log.Debug("Winnie.Pluggy", $"Pluggy page loaded: {url}");
             view?.EvaluateJavascript(
                 "typeof window.PluggyConnect",
                 new JavascriptValueCallback());
@@ -273,6 +273,6 @@ public sealed class ConnectOpenFinanceActivity : Activity
     private sealed class JavascriptValueCallback : Java.Lang.Object, IValueCallback
     {
         public void OnReceiveValue(Java.Lang.Object? value) =>
-            Log.Debug("Winnie.Pluggy", $"PluggyConnect disponível: {value}");
+            Log.Debug("Winnie.Pluggy", $"PluggyConnect available: {value}");
     }
 }

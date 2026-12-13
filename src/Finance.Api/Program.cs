@@ -56,7 +56,7 @@ app.UseExceptionHandler(error => error.Run(async context =>
         Finance.Infrastructure.Exceptions.PersistentConcurrencyException => LabProblems.PersistentConcurrency(),
         _ => LabProblems.Internal()
     };
-    app.Logger.LogError("Falha de operação. Categoria: {Categoria}; Correlacao: {Correlacao}",
+    app.Logger.LogError("Unhandled failure. Category: {Category}; CorrelationId: {CorrelationId}",
         exception?.GetType().Name ?? "Desconhecida", context.TraceIdentifier);
     await result.ExecuteAsync(context);
 }));

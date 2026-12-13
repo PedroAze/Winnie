@@ -50,7 +50,7 @@ public sealed class TransactionDetailActivity : ScreenBase
         AddButton("Salvar revisão", Save, ButtonStyle.Primary);
     }
 
-    // Desfaz de vez: o par (as duas pontas) ou o investimento volta aos totais e não é marcado de novo.
+    // Undoes for good: the pair (both ends) or the investment goes back into the totals and is not matched again.
     private async Task UndoInternalMovement()
     {
         await AppServices.Api.Send(HttpMethod.Delete, $"open-finance/transactions/{_id}/internal-movement");

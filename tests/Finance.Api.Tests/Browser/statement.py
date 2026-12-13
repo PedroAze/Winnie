@@ -1,4 +1,4 @@
-"""Extrato no navegador: mocks sem SQL; --url usa API real em banco descartável preparado pelo executor."""
+"""Statement in the browser: mocks without SQL; --url uses a real API on a throwaway database prepared by the runner."""
 import argparse
 import json
 import sys
@@ -124,5 +124,5 @@ with sync_playwright() as p:
         page.locator("#create").click()
         expect(page.locator("#deposit")).to_be_enabled()
         expect(page.locator("#statement-items tr")).to_have_count(2)
-        print("Extrato visual: formato, parcial, paginação, vazio, erro, resposta atrasada e invalidação: OK")
+        print("Visual statement: format, partial, paging, empty, error, late response and invalidation: OK")
     browser.close()

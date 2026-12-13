@@ -1,17 +1,17 @@
 namespace Finance.Mobile.Core.Presentation;
 
-/// <summary>Um código que a API grava e devolve, com o texto que a pessoa vê na tela.</summary>
+/// <summary>A code the API stores and returns, with the text the person sees on screen.</summary>
 public sealed record LabeledOption(string Code, string Label);
 
 /// <summary>
-/// A API fala em códigos estáveis em inglês ("health", "outflow"); a tela mostra português.
-/// Os códigos ficam só aqui, para que uma tela nunca envie um rótulo no lugar do código.
+/// The API speaks in stable English codes ("health", "outflow"); the screen shows Portuguese.
+/// The codes live only here, so a screen never sends a label in place of a code.
 /// </summary>
 public static class AssistantLabels
 {
     public const string Uncategorized = "Sem categoria";
 
-    /// <summary>Categorias das transações do Open Finance, na ordem em que aparecem na tela.</summary>
+    /// <summary>Open Finance transaction categories, in the order they appear on screen.</summary>
     public static IReadOnlyList<LabeledOption> OpenFinanceCategories { get; } =
     [
         new("food", "Alimentação"), new("housing", "Moradia"), new("transport", "Transporte"),
@@ -39,7 +39,7 @@ public static class AssistantLabels
 
     private static readonly Dictionary<string, string> Others = new(StringComparer.Ordinal)
     {
-        // Motivos e formas de confirmação das notificações capturadas.
+        // Reasons and confirmation sources of captured notifications.
         ["unsupported_format"] = "Formato ainda não reconhecido; confira os dados.",
         ["possibly_related_update"] = "Pode ser atualização de uma notificação anterior.",
         ["review_window_expired"] = "Prazo de revisão expirado.",
@@ -50,7 +50,7 @@ public static class AssistantLabels
         ["unknown"] = "desconhecido",
     };
 
-    /// <summary>Rótulo de qualquer categoria; um código desconhecido aparece como veio.</summary>
+    /// <summary>Label of any category; an unknown code is shown as it came.</summary>
     public static string Category(string? code)
         => string.IsNullOrWhiteSpace(code)
             ? Uncategorized
@@ -58,11 +58,11 @@ public static class AssistantLabels
 
     public static string Review(string? code) => Label(Reviews, code) ?? code ?? "";
 
-    /// <summary>Motivo, confirmação, procedência da data ou estado desconhecido.</summary>
+    /// <summary>Reason, confirmation, date source or unknown state.</summary>
     public static string Describe(string? code)
         => code is not null && Others.TryGetValue(code, out var label) ? label : code ?? "";
 
-    /// <summary>Posição do código na lista, para pré-selecionar um campo; 0 quando não está nela.</summary>
+    /// <summary>Position of the code in the list, to preselect a field; 0 when it is not there.</summary>
     public static int IndexOf(IReadOnlyList<LabeledOption> options, string? code)
     {
         for (var i = 0; i < options.Count; i++)

@@ -10,7 +10,7 @@ public sealed class Session(ITokenStore tokenStore)
     public void SignIn(Tokens tokens)
     {
         if (string.IsNullOrWhiteSpace(tokens.AccessToken) || string.IsNullOrWhiteSpace(tokens.RefreshToken))
-            throw new ArgumentException("Credenciais incompletas.", nameof(tokens));
+            throw new ArgumentException("Both the access and the refresh token are required.", nameof(tokens));
         tokenStore.Save(tokens); Generation++; RevocationPending = false;
     }
     public async Task SignOut(Func<Tokens, Task> revoke)

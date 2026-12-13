@@ -19,7 +19,7 @@ public sealed class FinanceNotificationListener : NotificationListenerService
         if (notification is null || (notification.Flags & NotificationFlags.GroupSummary) != 0) return;
         var title = notification.Extras?.GetCharSequence(Notification.ExtraTitle)?.ToString() ?? "";
         var text = notification.Extras?.GetCharSequence(Notification.ExtraBigText)?.ToString() ?? notification.Extras?.GetCharSequence(Notification.ExtraText)?.ToString() ?? "";
-        // Codigos de acesso nao sao registros financeiros. Nao armazenar seu conteudo.
+        // Access codes are not financial records. Never store their content.
         var normal = (title + " " + text).ToLowerInvariant();
         if (normal.Contains("codigo de acesso") || normal.Contains("c?digo de acesso") || normal.Contains("codigo de verificacao") || normal.Contains("c?digo de verifica??o")) return;
         if (title.Length > 256 || text.Length > 12000) { CaptureState.Error = "Notificacao excedeu o limite; conteudo nao foi truncado nem coletado."; return; }
