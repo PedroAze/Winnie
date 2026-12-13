@@ -35,7 +35,7 @@ Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.
 Cada item aplica a regra (a)–(e) do topo.
 
 - [X] T018 Histórico (`HistoryActivity`) e Detalhe da transação (`TransactionDetailActivity`). *`HistoryService`/`TransactionReviewService` no Mobile.Core (16 testes); telas antigas validadas byte a byte no S24; páginas Blazor com 15 testes bUnit, validadas no S24 (abrir, filtrar, detalhe, voltar). O filtro sobrevive à ida ao detalhe; "Voltar" usa o histórico da WebView, igual à tecla do Android. Revisão não foi salva no aparelho para não mexer em dado real.*
-- [ ] T019 Análise por categoria (`CategoryAnalysisActivity`).
+- [X] T019 Análise por categoria (`CategoryAnalysisActivity`). *`CategoryAnalysisService` (12 testes); tela antiga idêntica byte a byte no S24; tela nova com 9 testes bUnit, porcentagens e valores iguais aos do app antigo no S24. Achou e corrigiu a queda de conexão com o app aberto (`NetworkFailureHandler`, vale para os dois apps).*
 - [ ] T020 Regras de categoria (`CategoryRulesActivity`).
 - [ ] T021 Contas (`OpenFinanceActivity`).
 - [ ] T022 Conectar banco (`ConnectOpenFinanceActivity`): página MAUI em XAML com `WebView` (D4); validar a conexão de um banco real de ponta a ponta.
