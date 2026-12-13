@@ -1,0 +1,43 @@
+.rules {
+    list-style: none;
+    margin: var(--space-md) 0 0;
+    padding: 0;
+}
+
+.rules li {
+    border-top: 1px solid var(--color-border);
+    padding: var(--space-sm) 0 var(--space-md);
+}
+
+.description {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.question {
+    display: block;
+    margin-top: var(--space-sm);
+    color: var(--color-muted);
+}
+
+.actions {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+/* Removing is final, so the confirming button uses the negative color. */
+.confirm {
+    flex: 1;
+    min-height: var(--touch-target);
+    margin-top: var(--space-sm);
+    border: 1px solid var(--color-negative);
+    border-radius: var(--radius);
+    background: var(--color-negative);
+    color: var(--color-page);
+    font: inherit;
+    font-weight: 600;
+}
+
+.actions .cancel {
+    flex: 1;
+}
