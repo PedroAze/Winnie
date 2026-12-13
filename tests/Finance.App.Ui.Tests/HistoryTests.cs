@@ -136,6 +136,16 @@ public class HistoryTests : BunitContext
     }
 
     [Fact]
+    public void TheCategoryAnalysisOpensFromTheHistory()
+    {
+        var screen = RenderLoaded();
+
+        screen.Find("button.analysis").Click();
+
+        Assert.Equal(Routes.CategoryAnalysis, CurrentPath);
+    }
+
+    [Fact]
     public void TheSuggestionCountStaysAfterTheListReloads()
     {
         answers["categories/suggest"] = _ => FakeApi.Json(new { classified = 3, withoutSuggestion = 0 });

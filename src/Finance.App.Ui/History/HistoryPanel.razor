@@ -5,7 +5,6 @@
     review shows up);
   - the result of "Sugerir categorias" stays on screen after the list reloads;
   - amounts follow "Ocultar valores", like the dashboard;
-  - no button to the category analysis until that screen migrates (T019).
 *@
 @inject HistoryService History
 @inject HistoryState State
@@ -17,6 +16,7 @@
     <h1>Movimentações</h1>
 </header>
 <p class="muted">Histórico importado. Não representa saldo oficial.</p>
+<button type="button" class="secondary-button analysis" @onclick="() => Navigation.NavigateTo(Routes.CategoryAnalysis)">Análise de despesas por categoria</button>
 
 <StatusMessage Text="@status" IsError="statusIsError" />
 

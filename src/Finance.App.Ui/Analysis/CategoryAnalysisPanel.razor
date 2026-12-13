@@ -1,0 +1,164 @@
+@*
+  Spending by category, as in the old CategoryAnalysisActivity (CategoryAnalysisService).
+  Same behavior: changing the source or the period reloads at once; the account waits for
+  "Aplicar análise". Differences on purpose (spec 020, T019): each category has a bar with its
+  share, and amounts follow "Ocultar valores".
+*@
+@inject CategoryAnalysisService Analysis
+@inject IDisplaySettings Display
+
+<header class="page-header">
+    <BackButton />
+    <h1>Análise por categoria</h1>
+</header>
+<p class="muted">Despesas importadas por categoria. Não representa saldo oficial.</p>
+
+<div class="sources" role="group" aria-label="Fonte">
+    <button type="button" class="source accounts" aria-pressed="@Pressed(SpendingSource.Accounts)" disabled="@busy"
+            @onclick="() => ChangeSourceAsync(SpendingSource.Accounts)">Despesas das contas</button>
+    <button type="button" class="source cards" aria-pressed="@Pressed(SpendingSource.Cards)" disabled="@busy"
+            @onclick="() => ChangeSourceAsync(SpendingSource.Cards)">Gastos dos cartões</button>
+</div>
+
+<Card Title="Período">
+    <div class="shortcuts">
+        <button type="button" class="secondary-button last-30" disabled="@busy"
+                @onclick="() => ChangePeriodAsync(CategoryAnalysisFilter.Last30Days(filter.Source, Today))">Últimos 30 dias</button>
+        <button type="button" class="secondary-button this-month" disabled="@busy"
+                @onclick="() => ChangePeriodAsync(CategoryAnalysisFilter.ThisMonth(filter.Source, Today))">Este mês</button>
+    </div>
+    <p class="period">Período: @filter.PeriodText</p>
+
+    <label for="start">Data inicial</label>
+    <input id="start" type="date" value="@Iso(filter.StartDate)" disabled="@busy" @onchange="e => ChangeDateAsync(e, start: true)" />
+
+    <label for="end">Data final</label>
+    <input id="end" type="date" value="@Iso(filter.EndDate)" disabled="@busy" @onchange="e => ChangeDateAsync(e, start: false)" />
+
+    <label for="account">@CategoryAnalysisService.AccountLabel(filter.Source)</label>
+    <select id="account" @bind="accountId" disabled="@busy">
+        <option value="">Todos</option>
+        @foreach (var account in SourceAccounts)
+        {
+            <option value="@account.Id">@account.Name</option>
+        }
+    </select>
+
+    <PrimaryButton Text="Aplicar análise" BusyText="Calculando análise..." Busy="busy" OnClick="ReloadAsync" />
+</Card>
+
+<StatusMessage Text="@status" IsError="statusIsError" />
+
+@if (spending is not null)
+{
+    @if (spending.Count == 0)
+    {
+        <p class="muted">@CategoryAnalysisService.NoSpending</p>
+    }
+    <ul class="categories">
+        @foreach (var category in spending)
+        {
+            <li>
+                @* Neutral color: these are all expenses, and green would read as money coming in. *@
+                <div class="category-row">
+                    <span>@category.Label</span>
+                    <Money Amount="category.Amount" Currency="@category.Currency" Hidden="hidden" />
+                </div>
+                <div class="share"><div class="fill" style="width: @Width(category.Percentage)"></div></div>
+                <span class="percentage">@category.PercentageText</span>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<AnalysisAccount> accounts = [];
+    private CategoryAnalysisFilter filter = new();
+    private string accountId = "";
+    private IReadOnlyList<CategorySpending>? spending;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+    private bool hidden;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    private IEnumerable<AnalysisAccount> SourceAccounts => accounts.Where(x => x.BelongsTo(filter.Source));
+
+    protected override async Task OnInitializedAsync()
+    {
+        hidden = Display.HideValues;
+        status = "Carregando opções da análise...";
+        try
+        {
+            accounts = await Analysis.LoadAccountsAsync();
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            Show(FailureMessage.Of(exception), isError: true);
+            return;
+        }
+        await ReloadAsync();
+    }
+
+    // The account list changes with the source, so the account goes back to "Todos".
+    private Task ChangeSourceAsync(SpendingSource source)
+    {
+        filter = filter with { Source = source };
+        accountId = "";
+        return ReloadAsync();
+    }
+
+    private Task ChangePeriodAsync(CategoryAnalysisFilter period)
+    {
+        filter = filter with { StartDate = period.StartDate, EndDate = period.EndDate };
+        return ReloadAsync();
+    }
+
+    private Task ChangeDateAsync(ChangeEventArgs args, bool start)
+    {
+        DateOnly? date = DateOnly.TryParse(args.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+        filter = start ? filter with { StartDate = date } : filter with { EndDate = date };
+        return ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (busy) return;
+        filter = filter with { AccountId = string.IsNullOrEmpty(accountId) ? null : accountId };
+        if (!filter.HasValidPeriod)
+        {
+            spending = null;
+            Show(CategoryAnalysisFilter.InvalidPeriod, isError: true);
+            return;
+        }
+        busy = true;
+        Show("Calculando análise...");
+        try
+        {
+            spending = await Analysis.LoadAsync(filter);
+            Show(CategoryAnalysisService.Heading(filter.Source));
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            Show(FailureMessage.Of(exception), isError: true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void Show(string? text, bool isError = false)
+    {
+        status = text;
+        statusIsError = isError;
+    }
+
+    private string Pressed(SpendingSource source) => filter.Source == source ? "true" : "false";
+
+    private static string? Iso(DateOnly? date) => date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Width(decimal percentage) =>
+        Math.Clamp(Math.Round(percentage), 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+}
