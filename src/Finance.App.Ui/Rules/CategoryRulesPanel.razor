@@ -1,0 +1,96 @@
+@*
+  The person's merchant category rules, as in the old CategoryRulesActivity (CategoryRulesService).
+  Differences on purpose (spec 020, T020):
+  - removing asks for confirmation (the old screen removed on a single tap);
+  - a failure to load or remove shows on screen (the old one stayed silent);
+  - an empty list explains where rules come from.
+*@
+@inject CategoryRulesService Rules
+
+<header class="page-header">
+    <BackButton />
+    <h1>Regras de categoria</h1>
+</header>
+<p class="muted">Suas escolhas manuais são aplicadas a novos lançamentos semelhantes.</p>
+
+<StatusMessage Text="@status" IsError="statusIsError" />
+<PrimaryButton Text="Aplicar às movimentações antigas" BusyText="Aplicando..." Busy="busy" Disabled="rules is null" OnClick="ReapplyAsync" />
+
+@if (rules is not null)
+{
+    @if (rules.Count == 0)
+    {
+        <p class="muted empty">@CategoryRulesService.NoRules</p>
+    }
+    <ul class="rules">
+        @foreach (var rule in rules)
+        {
+            <li>
+                <span class="description">@rule.Description</span>
+                @if (confirming == rule.Id)
+                {
+                    <span class="question">Remover esta regra?</span>
+                    <div class="actions">
+                        <button type="button" class="confirm" disabled="@busy" @onclick="() => RemoveAsync(rule)">Remover</button>
+                        <button type="button" class="secondary-button cancel" disabled="@busy" @onclick="() => confirming = null">Cancelar</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="secondary-button remove" disabled="@busy"
+                            aria-label="@($"Remover regra {rule.Description}")" @onclick="() => confirming = rule.Id">Remover regra</button>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<CategoryRule>? rules;
+    private string? confirming;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+
+    protected override Task OnInitializedAsync() => RunAsync("Carregando regras...", async () =>
+    {
+        rules = await Rules.LoadAsync();
+        return null;
+    });
+
+    private Task ReapplyAsync() => RunAsync("Aplicando...", async () => await Rules.ReapplyAsync());
+
+    private Task RemoveAsync(CategoryRule rule) => RunAsync("Removendo...", async () =>
+    {
+        await Rules.RemoveAsync(rule.Id);
+        confirming = null;
+        rules = await Rules.LoadAsync();
+        return CategoryRulesService.Removed;
+    });
+
+    // One action at a time; the action returns what to say, or null for nothing.
+    private async Task RunAsync(string working, Func<Task<string?>> action)
+    {
+        if (busy) return;
+        busy = true;
+        Show(working);
+        try
+        {
+            Show(await action());
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            Show(FailureMessage.Of(exception), isError: true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void Show(string? text, bool isError = false)
+    {
+        status = text;
+        statusIsError = isError;
+    }
+}

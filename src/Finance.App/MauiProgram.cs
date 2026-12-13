@@ -25,6 +25,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<HistoryService>();
         builder.Services.AddSingleton<TransactionReviewService>();
         builder.Services.AddSingleton<CategoryAnalysisService>();
+        builder.Services.AddSingleton<CategoryRulesService>();
         builder.Services.AddSingleton<Finance.App.Ui.History.HistoryState>();
         builder.Services.AddSingleton<IDisplaySettings>(_ => new PreferencesDisplaySettings(Preferences.Default));
 
