@@ -1,0 +1,59 @@
+@*
+  Money in and out per month, as bars. The source picker is a <select> (the phone shows its own
+  list) instead of the old app's dialog; the options and texts come from MonthlyFlowService.
+*@
+<Card Title="Fluxo mensal">
+    <p class="muted">@MonthlyFlowService.Describe(Selection, Sources, Flow.Count)</p>
+
+    <label for="flow-source">Fonte do gráfico</label>
+    <select id="flow-source" value="@SelectedIndex" disabled="@Busy" @onchange="ChangeAsync">
+        @for (var index = 0; index < options.Count; index++)
+        {
+            <option value="@index">@options[index].Label</option>
+        }
+    </select>
+
+    @foreach (var month in Flow)
+    {
+        <div class="month">
+            <AmountRow Label="@month.MonthLabel" Amount="month.Net" Currency="@month.Currency" Hidden="Hidden" />
+            <div class="bar-label"><span>@MonthlyFlowService.InflowLabel(cardSummary)</span><Money Amount="month.Inflows" Currency="@month.Currency" Hidden="Hidden" /></div>
+            <div class="bar"><div class="fill positive" style="width: @Percent(month.Inflows)"></div></div>
+            <div class="bar-label"><span>@MonthlyFlowService.OutflowLabel(cardSummary)</span><Money Amount="month.Outflows" Currency="@month.Currency" Hidden="Hidden" /></div>
+            <div class="bar"><div class="fill negative" style="width: @Percent(month.Outflows)"></div></div>
+        </div>
+    }
+</Card>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MonthlyFlow> Flow { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<FlowSource> Sources { get; set; } = [];
+    [Parameter, EditorRequired] public FlowSelection Selection { get; set; } = FlowSelection.AllBankAccounts;
+    [Parameter] public bool Hidden { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<FlowSelection> SelectionChanged { get; set; }
+
+    private IReadOnlyList<FlowOption> options = [];
+    private bool cardSummary;
+    private decimal largest;
+
+    private int SelectedIndex => Math.Max(0, options.Select(x => x.Selection).ToList().IndexOf(Selection));
+
+    protected override void OnParametersSet()
+    {
+        options = MonthlyFlowService.Options(Sources);
+        cardSummary = MonthlyFlowService.IsCardSummary(Selection, Sources);
+        largest = Flow.Count == 0 ? 0 : Flow.Max(x => Math.Max(x.Inflows, x.Outflows));
+    }
+
+    // Bar widths do not reveal amounts by themselves, but with values hidden they still show
+    // proportions; the old app also kept them, so they stay.
+    private string Percent(decimal amount) =>
+        largest == 0 ? "0%" : $"{Math.Max(3, Math.Round(amount / largest * 100)).ToString(System.Globalization.CultureInfo.InvariantCulture)}%";
+
+    private async Task ChangeAsync(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var index) && index >= 0 && index < options.Count)
+            await SelectionChanged.InvokeAsync(options[index].Selection);
+    }
+}

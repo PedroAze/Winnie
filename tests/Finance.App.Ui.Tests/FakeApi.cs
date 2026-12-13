@@ -23,9 +23,12 @@ public sealed class FakeApi : HttpMessageHandler
     public Func<HttpRequestMessage, Task<HttpResponseMessage>> Respond { get; set; } =
         _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 
+    /// <summary>Path and query of every request, in order.</summary>
     public List<string> Paths { get; } = [];
 
     public Session Session { get; } = new(new MemoryStore());
+
+    public MemoryDisplaySettings Display { get; } = new();
 
     public static FakeApi AddTo(BunitContext context)
     {
@@ -34,6 +37,9 @@ public sealed class FakeApi : HttpMessageHandler
         context.Services.AddSingleton(api.Session);
         context.Services.AddSingleton(client);
         context.Services.AddSingleton(new SignInService(client));
+        context.Services.AddSingleton(new DashboardLoader(client));
+        context.Services.AddSingleton(new MonthlyFlowService(client));
+        context.Services.AddSingleton<IDisplaySettings>(api.Display);
         return api;
     }
 
@@ -45,12 +51,15 @@ public sealed class FakeApi : HttpMessageHandler
             Content = JsonContent.Create(new { accessToken = "access", refreshToken = "refresh" })
         });
 
+    public static Task<HttpResponseMessage> Json(object body) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(body) });
+
     public static Task<HttpResponseMessage> Status(HttpStatusCode status) =>
         Task.FromResult(new HttpResponseMessage(status));
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Paths.Add(request.RequestUri!.AbsolutePath);
+        Paths.Add(request.RequestUri!.PathAndQuery);
         return Respond(request);
     }
 }
