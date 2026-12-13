@@ -1,0 +1,31 @@
+@* Bank accounts or cards of the dashboard: the first ten, with the number masked. *@
+<Card Title="@Title">
+    @if (Accounts.Count == 0)
+    {
+        <p class="muted">Nenhum item sincronizado.</p>
+    }
+    else
+    {
+        <p class="muted">@Accounts.Count item(ns)</p>
+        @foreach (var account in Accounts.Take(MaxShown))
+        {
+            <div class="account">
+                <AmountRow Label="@($"{account.Institution} · {account.Name}")" Amount="account.Balance"
+                           Currency="@account.Currency" Hidden="Hidden" />
+                <span class="number">@DashboardAggregator.Mask(account.MaskedNumber)</span>
+            </div>
+        }
+        @if (Accounts.Count > MaxShown)
+        {
+            <p class="muted">Exibindo os 10 itens mais relevantes.</p>
+        }
+    }
+</Card>
+
+@code {
+    private const int MaxShown = 10;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<AccountSummary> Accounts { get; set; } = [];
+    [Parameter] public bool Hidden { get; set; }
+}

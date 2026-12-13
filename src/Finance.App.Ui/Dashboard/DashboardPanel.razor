@@ -1,0 +1,153 @@
+@*
+  The dashboard: same data and rules as the old DashboardActivity (DashboardLoader and
+  MonthlyFlowService in Mobile.Core). Differences on purpose, spec 020 T015/T016:
+  - no "Pendências" indicator or card: it was always 0, a leftover of notification capture;
+  - no "Totais por moeda" card: the summary card already lists every currency;
+  - the menu only has what is migrated, so for now just "Sair";
+  - a failure keeps its message on screen (the old app replaced it with the raw API text).
+*@
+@inject DashboardLoader Loader
+@inject MonthlyFlowService FlowService
+@inject IDisplaySettings Display
+@inject AssistantClient Api
+@inject NavigationManager Navigation
+
+<header class="dashboard-header">
+    <h1>Visão geral</h1>
+    <button type="button" class="toggle" aria-pressed="@(hidden ? "true" : "false")" @onclick="ToggleValues">
+        @(hidden ? "Mostrar valores" : "Ocultar valores")
+    </button>
+</header>
+
+<StatusMessage Text="@status" IsError="statusIsError" />
+
+@if (snapshot is not null)
+{
+    <Card Title="Patrimônio disponível">
+        <p class="muted">Dados importados · não representam saldo oficial.</p>
+        @foreach (var total in snapshot.Totals)
+        {
+            <p class="total"><Money Amount="total.Total" Currency="@total.Currency" Hidden="hidden" /></p>
+        }
+        <p class="state">@StateText(snapshot.State)</p>
+        @if (snapshot.State == SyncState.Empty)
+        {
+            <p class="muted">Por enquanto, a conexão com o banco é feita no app antigo.</p>
+        }
+        @if (snapshot.UpdatedAt is { } updatedAt)
+        {
+            <p class="muted">Atualizado em @updatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+        }
+    </Card>
+
+    <Card Title="Visão rápida">
+        <div class="indicators">
+            <div><span class="indicator-label">CONTAS</span><strong>@snapshot.Accounts.Count</strong></div>
+            <div><span class="indicator-label">CARTÕES</span><strong>@snapshot.Cards.Count</strong></div>
+        </div>
+    </Card>
+
+    <AccountList Title="Contas bancárias" Accounts="snapshot.Accounts" Hidden="hidden" />
+    <AccountList Title="Cartões de crédito" Accounts="snapshot.Cards" Hidden="hidden" />
+    <MonthlyFlowCard Flow="flow" Sources="sources" Selection="selection" Hidden="hidden" Busy="loading"
+                     SelectionChanged="ChangeFlowAsync" />
+}
+
+<PrimaryButton Text="Atualizar dados" BusyText="Atualizando dados..." Busy="loading" OnClick="SynchronizeAsync" />
+<button type="button" class="sign-out" @onclick="SignOutAsync">Sair</button>
+
+@code {
+    private DashboardSnapshot? snapshot;
+    private IReadOnlyList<FlowSource> sources = [];
+    private FlowSelection selection = FlowSelection.AllBankAccounts;
+    private IReadOnlyList<MonthlyFlow> flow = [];
+    private string? status;
+    private bool statusIsError;
+    private bool loading;
+    private bool hidden;
+
+    protected override async Task OnInitializedAsync()
+    {
+        hidden = Display.HideValues;
+        await LoadAsync(synchronize: false);
+    }
+
+    private Task SynchronizeAsync() => LoadAsync(synchronize: true);
+
+    private async Task LoadAsync(bool synchronize)
+    {
+        if (loading) return;
+        loading = true;
+        Show(synchronize ? "Atualizando dados..." : "Carregando dados...");
+        try
+        {
+            var data = await Loader.LoadAsync(synchronize);
+            sources = data.FlowSources;
+            selection = MonthlyFlowService.KeepIfAvailable(selection, sources);
+            flow = await FlowService.LoadAsync(selection);
+            snapshot = data.Snapshot;
+            Show(snapshot.Warning);
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            ShowFailure(exception);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    // The data on screen stays, marked as stale, so a bad connection does not empty the dashboard.
+    private void ShowFailure(Exception exception)
+    {
+        var keepsData = snapshot is not null;
+        if (keepsData) snapshot = snapshot! with { State = SyncState.Stale };
+        var offline = exception is not ApiFailure;
+        Show(FailureMessage.Of(exception) + (offline && keepsData ? " Os dados anteriores continuam disponíveis." : ""), isError: true);
+    }
+
+    private async Task ChangeFlowAsync(FlowSelection chosen)
+    {
+        if (loading) return;
+        loading = true;
+        selection = chosen;
+        Show("Atualizando gráfico...");
+        try
+        {
+            flow = await FlowService.LoadAsync(selection);
+            Show(snapshot?.Warning);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void ToggleValues()
+    {
+        hidden = !hidden;
+        Display.HideValues = hidden;
+    }
+
+    // The API ends every session of the person on sign-out, the old app's included (spec 020, T004).
+    private async Task SignOutAsync()
+    {
+        await Api.SignOut();
+        Navigation.NavigateTo(Routes.Login, replace: true);
+    }
+
+    private void Show(string? text, bool isError = false)
+    {
+        status = text;
+        statusIsError = isError;
+    }
+
+    private static string StateText(SyncState state) => state switch
+    {
+        SyncState.Empty => "Conecte um banco para começar",
+        SyncState.Stale => "Dados desatualizados",
+        SyncState.Partial => "Atualização parcial",
+        _ => "Tudo atualizado",
+    };
+}

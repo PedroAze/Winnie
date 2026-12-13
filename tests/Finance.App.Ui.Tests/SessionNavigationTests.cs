@@ -36,10 +36,14 @@ public class SessionNavigationTests : BunitContext
     public void SignOutEndsTheSessionAndReturnsToLogin()
     {
         api.SignIn();
-        api.Respond = _ => FakeApi.Status(System.Net.HttpStatusCode.OK);
+        api.Respond = request => request.RequestUri!.AbsolutePath.EndsWith("local-connections")
+            ? FakeApi.Json(Array.Empty<object>())
+            : FakeApi.Status(request.RequestUri.AbsolutePath.EndsWith("/auth/logout")
+                ? System.Net.HttpStatusCode.OK
+                : System.Net.HttpStatusCode.NotFound);
         var home = Render<Home>();
 
-        home.Find("button").Click();
+        home.Find("button.sign-out").Click();
 
         home.WaitForAssertion(() => Assert.Equal(Routes.Login, CurrentPath));
         Assert.Null(api.Session.Current);
@@ -53,7 +57,7 @@ public class SessionNavigationTests : BunitContext
         api.Respond = _ => throw new HttpRequestException();
         var home = Render<Home>();
 
-        home.Find("button").Click();
+        home.Find("button.sign-out").Click();
 
         home.WaitForAssertion(() => Assert.Equal(Routes.Login, CurrentPath));
         Assert.Null(api.Session.Current);
