@@ -1,14 +1,15 @@
-using System.Text.Json;
 using Android.Util;
 using Android.Views;
 using Android.Webkit;
 using Android.Widget;
+using Finance.Mobile.Core.Presentation;
 
 namespace Finance.Android.Screens;
 
 [Activity(Name = "br.com.finance.assistente.ConnectOpenFinanceActivity", Label = "Conectar banco", Exported = false)]
 public sealed class ConnectOpenFinanceActivity : Activity
 {
+    private readonly BankConnectionService _connection = new(Finance.Android.AppServices.Api);
     private WebView? _webView;
     private string? _itemIdInProgress;
 
@@ -24,13 +25,7 @@ public sealed class ConnectOpenFinanceActivity : Activity
 
         try
         {
-            var response = await Finance.Android.AppServices.Api.Send(
-                HttpMethod.Post,
-                "open-finance/connect-token",
-                new { });
-            var connectToken = response.Data.GetProperty("accessToken").GetString();
-            if (string.IsNullOrWhiteSpace(connectToken))
-                throw new InvalidOperationException("The API did not return a Connect Token.");
+            var connectToken = await _connection.CreateConnectTokenAsync();
 
             _webView = new WebView(this);
             _webView.Settings.JavaScriptEnabled = true;
@@ -43,8 +38,8 @@ public sealed class ConnectOpenFinanceActivity : Activity
             _webView.AddJavascriptInterface(new WidgetBridge(this), "Winnie");
             SetContentView(_webView);
             _webView.LoadDataWithBaseURL(
-                "https://cdn.pluggy.ai/",
-                CreatePage(connectToken),
+                PluggyConnectPage.BaseUrl,
+                PluggyConnectPage.Create(connectToken),
                 "text/html",
                 "UTF-8",
                 null);
@@ -56,7 +51,7 @@ public sealed class ConnectOpenFinanceActivity : Activity
         {
             SetContentView(new TextView(this)
             {
-                Text = "Não foi possível iniciar a conexão bancária. Volte e tente novamente.\n\n"
+                Text = BankConnectionService.StartFailed + "\n\n"
                     + "Confira o logcat com a tag Winnie.Pluggy."
             });
         }
@@ -67,61 +62,6 @@ public sealed class ConnectOpenFinanceActivity : Activity
         _webView?.Destroy();
         _webView = null;
         base.OnDestroy();
-    }
-
-    private string CreatePage(string connectToken)
-    {
-        var token = JsonSerializer.Serialize(connectToken);
-        return $$"""
-            <!doctype html>
-            <html lang="pt-BR">
-            <head>
-              <meta name="viewport" content="width=device-width, initial-scale=1">
-              <style>
-                body { margin: 0; font-family: sans-serif; color: #172b3a; }
-                #erro { padding: 24px; color: #9d242f; }
-              </style>
-            </head>
-            <body>
-              <div id="erro"></div>
-              <script>
-                const script = document.createElement("script");
-                script.src = "https://cdn.pluggy.ai/pluggy-connect/v2.8.2/pluggy-connect.js";
-                script.onload = () => {
-                  try {
-                    if (typeof window.PluggyConnect !== "function") {
-                      window.Winnie.failed("A biblioteca do Pluggy não ficou disponível.");
-                      return;
-                    }
-                    const pluggyConnect = new window.PluggyConnect({
-                      connectToken: {{token}},
-                      includeSandbox: false,
-                      onSuccess: (itemData) => {
-                        const itemId = itemData?.item?.id;
-                        if (itemId) {
-                          window.Winnie.connectionCreated(itemId);
-                        } else {
-                          window.Winnie.failed("A Pluggy não devolveu o identificador da conexão.");
-                        }
-                      },
-                      onError: (error) => {
-                        window.Winnie.failed("A conexão bancária foi cancelada ou falhou.");
-                      },
-                      onClose: () => {
-                        window.Winnie.closed();
-                      }
-                    });
-                    pluggyConnect.init();
-                  } catch (error) {
-                    window.Winnie.failed("Não foi possível inicializar o Pluggy Connect.");
-                  }
-                };
-                script.onerror = () => window.Winnie.failed("Não foi possível carregar a biblioteca do Pluggy.");
-                document.head.appendChild(script);
-              </script>
-            </body>
-            </html>
-            """;
     }
 
     private sealed class WidgetBridge(ConnectOpenFinanceActivity activity) : Java.Lang.Object
@@ -152,14 +92,11 @@ public sealed class ConnectOpenFinanceActivity : Activity
         Log.Debug("Winnie.Pluggy", "Item received; sending it to the backend.");
         try
         {
-            await Finance.Android.AppServices.Api.Send(
-                HttpMethod.Post,
-                "open-finance/connections",
-                new { itemId });
+            await _connection.SaveAsync(itemId);
             Log.Debug("Winnie.Pluggy", "Connection saved in the backend.");
             RunOnUiThread(() =>
             {
-                Toast.MakeText(this, "Banco conectado e salvo no Winnie.", ToastLength.Long)?.Show();
+                Toast.MakeText(this, BankConnectionService.Saved, ToastLength.Long)?.Show();
                 Finish();
             });
         }
@@ -169,7 +106,7 @@ public sealed class ConnectOpenFinanceActivity : Activity
         {
             Log.Error("Winnie.Pluggy", $"Failed to save the connection in the backend: {exception.GetType().Name}");
             RunOnUiThread(() =>
-                Toast.MakeText(this, "O banco foi autorizado, mas não foi possível salvar a conexão no Winnie.", ToastLength.Long)?.Show());
+                Toast.MakeText(this, BankConnectionService.SaveFailed, ToastLength.Long)?.Show());
         }
     }
 
@@ -188,28 +125,13 @@ public sealed class ConnectOpenFinanceActivity : Activity
         return true;
     }
 
-    private static string? ReadParameter(Uri uri, string name)
-    {
-        foreach (var excerpt in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var parts = excerpt.Split('=', 2);
-            if (parts.Length == 2 && string.Equals(parts[0], name, StringComparison.Ordinal))
-                return Uri.UnescapeDataString(parts[1].Replace('+', ' '));
-        }
-        return null;
-    }
-
     private sealed class WidgetWebViewClient(ConnectOpenFinanceActivity activity) : WebViewClient
     {
         public override void OnPageStarted(WebView? view, string? url, global::Android.Graphics.Bitmap? favicon)
         {
             base.OnPageStarted(view, url, favicon);
-            if (url is null || !Uri.TryCreate(url, UriKind.Absolute, out var callbackUri)
-                || !callbackUri.AbsolutePath.Equals("/oauthCallback.html", StringComparison.OrdinalIgnoreCase))
-                return;
-
-            var itemId = ReadParameter(callbackUri, "itemId");
-            if (!string.IsNullOrWhiteSpace(itemId))
+            var itemId = PluggyConnectPage.CallbackItemId(url);
+            if (itemId is not null)
             {
                 Log.Debug("Winnie.Pluggy", "ItemId detectado no callback OAuth.");
                 activity.TrySaveItem(itemId);
@@ -226,11 +148,8 @@ public sealed class ConnectOpenFinanceActivity : Activity
 
         private void DetectCallback(string url)
         {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var callbackUri)
-                || !callbackUri.AbsolutePath.Equals("/oauthCallback.html", StringComparison.OrdinalIgnoreCase))
-                return;
-            var itemId = ReadParameter(callbackUri, "itemId");
-            if (!string.IsNullOrWhiteSpace(itemId))
+            var itemId = PluggyConnectPage.CallbackItemId(url);
+            if (itemId is not null)
                 activity.TrySaveItem(itemId);
         }
 
@@ -245,7 +164,7 @@ public sealed class ConnectOpenFinanceActivity : Activity
                 Log.Error("Winnie.Pluggy",
                     $"Falha ao carregar página: {error?.ErrorCode} {error?.Description}");
                 activity.RunOnUiThread(() =>
-                    Toast.MakeText(activity, "Falha de rede ao carregar o Pluggy Connect.", ToastLength.Long)?.Show());
+                    Toast.MakeText(activity, BankConnectionService.PageFailed, ToastLength.Long)?.Show());
             }
         }
 

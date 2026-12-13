@@ -162,4 +162,48 @@ public class DashboardTests : BunitContext
         page.WaitForAssertion(() => Assert.Contains("Conecte um banco para começar", page.Markup));
         Assert.Equal(2, page.FindAll("p.muted").Count(x => x.TextContent == "Nenhum item sincronizado."));
     }
+
+    [Fact]
+    public void ASavedBankConnectionReloadsAndSaysSo()
+    {
+        api.Connector.Connected = true;
+        var page = Render<Home>();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("section.card")));
+        var before = api.Paths.Count(x => x.EndsWith("local-connections"));
+
+        page.Find("button.connect").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(BankConnectionService.Saved, Status(page)));
+        Assert.Equal(1, api.Connector.Opened);
+        Assert.Equal(before + 1, api.Paths.Count(x => x.EndsWith("local-connections")));
+        Assert.DoesNotContain(api.Paths, x => x.Contains("sync"));
+    }
+
+    [Fact]
+    public void ClosingTheWidgetWithoutConnectingChangesNothing()
+    {
+        var page = Render<Home>();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("section.card")));
+        var calls = api.Paths.Count;
+
+        page.Find("button.connect").Click();
+
+        Assert.Equal(1, api.Connector.Opened);
+        Assert.Equal(calls, api.Paths.Count);
+        Assert.NotEqual(BankConnectionService.Saved, page.FindAll("p.status").SingleOrDefault()?.TextContent);
+    }
+
+    [Fact]
+    public void AFailedReloadAfterConnectingShowsTheFailureNotSuccess()
+    {
+        api.Connector.Connected = true;
+        var page = Render<Home>();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("section.card")));
+        answers["local-connections"] = () => throw new HttpRequestException("offline");
+
+        page.Find("button.connect").Click();
+
+        page.WaitForAssertion(() => Assert.Equal("alert", page.Find("p.status").GetAttribute("role")));
+        Assert.NotEqual(BankConnectionService.Saved, Status(page));
+    }
 }

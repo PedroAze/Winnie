@@ -3,7 +3,8 @@
   MonthlyFlowService in Mobile.Core). Differences on purpose, spec 020 T015/T016:
   - no "Pendências" indicator or card: it was always 0, a leftover of notification capture;
   - no "Totais por moeda" card: the summary card already lists every currency;
-  - the menu only has what is migrated: "Movimentações", "Regras de categoria" and "Sair";
+  - the menu only has what is migrated: "Conectar banco", "Movimentações", "Contas conectadas",
+    "Regras de categoria" and "Sair";
   - a failure keeps its message on screen (the old app replaced it with the raw API text).
 *@
 @inject DashboardLoader Loader
@@ -11,6 +12,7 @@
 @inject IDisplaySettings Display
 @inject AssistantClient Api
 @inject NavigationManager Navigation
+@inject IBankConnector Connector
 
 <header class="dashboard-header">
     <h1>Visão geral</h1>
@@ -30,10 +32,6 @@
             <p class="total"><Money Amount="total.Total" Currency="@total.Currency" Hidden="hidden" /></p>
         }
         <p class="state">@StateText(snapshot.State)</p>
-        @if (snapshot.State == SyncState.Empty)
-        {
-            <p class="muted">Por enquanto, a conexão com o banco é feita no app antigo.</p>
-        }
         @if (snapshot.UpdatedAt is { } updatedAt)
         {
             <p class="muted">Atualizado em @updatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
@@ -54,6 +52,7 @@
 }
 
 <PrimaryButton Text="Atualizar dados" BusyText="Atualizando dados..." Busy="loading" OnClick="SynchronizeAsync" />
+<button type="button" class="secondary-button connect" disabled="@loading" @onclick="ConnectBankAsync">Conectar banco</button>
 <button type="button" class="secondary-button history" @onclick="() => Navigation.NavigateTo(Routes.History)">Movimentações</button>
 <button type="button" class="secondary-button connections" @onclick="() => Navigation.NavigateTo(Routes.Connections)">Contas conectadas</button>
 <button type="button" class="secondary-button rules" @onclick="() => Navigation.NavigateTo(Routes.CategoryRules)">Regras de categoria</button>
@@ -108,6 +107,15 @@
         if (keepsData) snapshot = snapshot! with { State = SyncState.Stale };
         var offline = exception is not ApiFailure;
         Show(FailureMessage.Of(exception) + (offline && keepsData ? " Os dados anteriores continuam disponíveis." : ""), isError: true);
+    }
+
+    // Like the old app: after a saved connection, the dashboard says so; here it also reloads,
+    // so the new bank shows up without a trip to "Atualizar dados".
+    private async Task ConnectBankAsync()
+    {
+        if (!await Connector.ConnectAsync()) return;
+        await LoadAsync(synchronize: false);
+        if (!statusIsError) Show(BankConnectionService.Saved);
     }
 
     private async Task ChangeFlowAsync(FlowSelection chosen)

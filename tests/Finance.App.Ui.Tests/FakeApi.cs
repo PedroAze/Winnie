@@ -30,6 +30,8 @@ public sealed class FakeApi : HttpMessageHandler
 
     public MemoryDisplaySettings Display { get; } = new();
 
+    public FakeBankConnector Connector { get; } = new();
+
     public static FakeApi AddTo(BunitContext context)
     {
         var api = new FakeApi();
@@ -47,6 +49,7 @@ public sealed class FakeApi : HttpMessageHandler
         context.Services.AddSingleton(new ConnectionsService(client));
         context.Services.AddSingleton(new Finance.App.Ui.Connections.ConnectionsState());
         context.Services.AddSingleton<IDisplaySettings>(api.Display);
+        context.Services.AddSingleton<IBankConnector>(api.Connector);
         return api;
     }
 
