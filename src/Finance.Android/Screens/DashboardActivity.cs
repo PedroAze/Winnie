@@ -153,7 +153,7 @@ public sealed class DashboardActivity : ScreenBase
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            Status.Text = FailureMessage.Of(ex) + " Os dados anteriores continuam dispon�veis.";
+            Status.Text = FailureMessage.Of(ex) + " Os dados anteriores continuam disponíveis.";
             if (_snapshot is not null)
                 Render(_snapshot with { State = SyncState.Stale, Warning = "Dados desatualizados." });
         }
