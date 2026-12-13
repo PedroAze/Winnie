@@ -1,6 +1,7 @@
-# Integração contínua do backend: a cada push e pull request, compila a solução
-# do backend (sem o app Android) e roda os testes em uma máquina Linux limpa,
-# com PostgreSQL e SQL Server descartáveis.
+# Integração contínua: a cada push e pull request, em máquinas Linux limpas,
+# - compila o backend e roda os testes com PostgreSQL e SQL Server descartáveis;
+# - roda os testes das telas do app novo (bUnit), que não precisam de banco nem de aparelho;
+# - compila o app MAUI para Android (spec 020, D5). O app antigo (Finance.Android) segue fora do CI.
 name: CI
 
 on:
@@ -102,3 +103,45 @@ jobs:
           name: resultados-dos-testes
           path: TestResults/*.trx
           retention-days: 7
+
+  app-ui:
+    name: Testes das telas do app (bUnit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      # Finance.App.Ui é net10.0 e usa Finance.Mobile.Core (net8.0) só como biblioteca.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Testar componentes
+        run: >-
+          dotnet test tests/Finance.App.Ui.Tests --configuration Release
+          --logger "console;verbosity=minimal"
+
+  app-android:
+    name: Build do app MAUI (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # O runner já traz Android SDK e JDK; falta só o workload do MAUI.
+      # O tempo deste job decide se ele vira obrigatório (spec 020, T003).
+      - name: Instalar workload maui-android
+        run: dotnet workload install maui-android
+
+      - name: Compilar o app
+        run: dotnet build src/Finance.App/Finance.App.csproj --configuration Release
