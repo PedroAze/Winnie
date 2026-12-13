@@ -10,6 +10,7 @@ public sealed class TransactionDetailActivity : ScreenBase
 {
     private static readonly IReadOnlyList<LabeledOption> Categories = AssistantLabels.OpenFinanceCategories;
     private static readonly IReadOnlyList<LabeledOption> Reviews = AssistantLabels.Reviews;
+    private readonly TransactionReviewService _reviews = new(AppServices.Api);
     private string _id = "";
     private Spinner? _category;
     private EditText? _personalDescription;
@@ -26,16 +27,10 @@ public sealed class TransactionDetailActivity : ScreenBase
         var amount = Intent?.GetStringExtra("amount") ?? "";
         var currency = Intent?.GetStringExtra("currency") ?? "BRL";
         AddText($"{Intent?.GetStringExtra("date")} · {amount} {currency}\n{description}\n{Intent?.GetStringExtra("account")} · {Intent?.GetStringExtra("institution")}");
-        switch (Intent?.GetStringExtra("internalMovementType"))
+        if (TransactionReviewService.InternalMovement(Intent?.GetStringExtra("internalMovementType")) is var (explanation, undoLabel))
         {
-            case "between_accounts":
-                AddText("↔ Movimentação entre suas contas (transferência ou pagamento de fatura). Ela não entra nos totais para não contar o mesmo dinheiro duas vezes.");
-                AddButton("Não é entre minhas contas", UndoInternalMovement);
-                break;
-            case "investment":
-                AddText("↔ Aplicação ou resgate de investimento. É o seu dinheiro trocando de lugar, então não entra nos totais como gasto nem como renda.");
-                AddButton("Não é investimento", UndoInternalMovement);
-                break;
+            AddText(explanation);
+            AddButton(undoLabel, UndoInternalMovement);
         }
 
         var currentCategory = Intent?.GetStringExtra("category");
@@ -50,22 +45,13 @@ public sealed class TransactionDetailActivity : ScreenBase
         AddButton("Salvar revisão", Save, ButtonStyle.Primary);
     }
 
-    // Undoes for good: the pair (both ends) or the investment goes back into the totals and is not matched again.
-    private async Task UndoInternalMovement()
-    {
-        await AppServices.Api.Send(HttpMethod.Delete, $"open-finance/transactions/{_id}/internal-movement");
-        Status.Text = "Pronto: a movimentação voltou aos totais.";
-    }
+    private async Task UndoInternalMovement() => Status.Text = await _reviews.UndoInternalMovementAsync(_id);
 
     private async Task Save()
     {
         var category = _category!.SelectedItemPosition == 0 ? null : Categories[_category.SelectedItemPosition - 1].Code;
-        var description = string.IsNullOrWhiteSpace(_personalDescription!.Text) ? null : _personalDescription.Text.Trim();
-        await AppServices.Api.Send(HttpMethod.Patch, $"open-finance/transactions/{_id}/review", new
-        {
-            review = Reviews[_review!.SelectedItemPosition].Code, category = category, personalDescription = description,
-            needsReconciliation = _reconciliation!.SelectedItemPosition == 1
-        });
-        Status.Text = "Revisão salva. Os dados importados foram preservados.";
+        Status.Text = await _reviews.SaveAsync(_id, new TransactionReview(
+            Reviews[_review!.SelectedItemPosition].Code, category, _personalDescription!.Text,
+            _reconciliation!.SelectedItemPosition == 1));
     }
 }

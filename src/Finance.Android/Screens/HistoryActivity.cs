@@ -8,9 +8,8 @@ namespace Finance.Android.Screens;
 [Activity(Name = "br.com.finance.assistente.HistoryActivity", Label = "Movimentações", Exported = false)]
 public sealed class HistoryActivity : ScreenBase
 {
-    private readonly List<(string Id, string Name)> _institutions = [];
-    private readonly List<(string Id, string Name)> _accounts = [];
-    private readonly List<string> _categories = [];
+    private readonly HistoryService _history = new(AppServices.Api);
+    private HistoryFilterOptions _options = new([], [], []);
     private EditText? _search;
     private DateOnly? _selectedStartDate, _selectedEndDate;
     private TextView? _startDateLabel, _endDateLabel;
@@ -41,17 +40,10 @@ public sealed class HistoryActivity : ScreenBase
         Status.Text = "Carregando filtros e histórico...";
         try { await LoadOptions(); BuildFilters(); await LoadPage(); }
         catch (ApiFailure ex) { Status.Text = Finance.Mobile.Core.Presentation.FailureMessage.Of(ex); }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = "Não foi possível carregar o histórico agora."; }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = HistoryService.OptionsOffline; }
     }
 
-    private async Task LoadOptions()
-    {
-        _institutions.Clear(); _accounts.Clear(); _categories.Clear();
-        var data = (await AppServices.Api.Send(HttpMethod.Get, "open-finance/history/filter-options")).Data;
-        foreach (var item in data.GetProperty("institutions").EnumerateArray()) _institutions.Add((item.GetProperty("id").GetString()!, item.GetProperty("name").GetString() ?? "Instituição"));
-        foreach (var item in data.GetProperty("accounts").EnumerateArray()) _accounts.Add((item.GetProperty("id").GetString()!, item.GetProperty("name").GetString() ?? "Conta"));
-        foreach (var item in data.GetProperty("categories").EnumerateArray()) _categories.Add(item.GetString()!);
-    }
+    private async Task LoadOptions() => _options = await _history.LoadOptionsAsync();
 
     private void BuildFilters()
     {
@@ -61,14 +53,14 @@ public sealed class HistoryActivity : ScreenBase
         AddButton("Escolher data inicial", () => PickDate(true));
         _endDateLabel = AddText("Data final: hoje");
         AddButton("Escolher data final", () => PickDate(false));
-        _institution = AddSelect("Instituição", ["Todas", .. _institutions.Select(x => x.Name)], 0);
-        _account = AddSelect("Conta ou cartão", ["Todos", .. _accounts.Select(x => x.Name)], 0);
+        _institution = AddSelect("Instituição", ["Todas", .. _options.Institutions.Select(x => x.Name)], 0);
+        _account = AddSelect("Conta ou cartão", ["Todos", .. _options.Accounts.Select(x => x.Name)], 0);
         _direction = AddSelect("Sentido", ["Entradas e saídas", "Somente entradas", "Somente saídas"], 0);
         _review = AddSelect("Revisão", ["Todas", .. AssistantLabels.Reviews.Select(x => x.Label)], 0);
-        if (_categories.Count > 0)
-            _category = AddSelect("Categoria", ["Todas", .. _categories.Select(AssistantLabels.Category)], 0);
+        if (_options.Categories.Count > 0)
+            _category = AddSelect("Categoria", ["Todas", .. _options.Categories.Select(AssistantLabels.Category)], 0);
         else
-            AddText("Você ainda não possui movimentações classificadas.");
+            AddText(HistoryService.NoCategories);
         AddButton("Sugerir categorias automaticamente", SuggestCategories);
         AddButton("Identificar estabelecimentos por CNPJ", EnrichMerchants);
         AddButton("Aplicar filtros", async () => { _page = 1; await LoadPage(); }, ButtonStyle.Primary);
@@ -89,12 +81,11 @@ public sealed class HistoryActivity : ScreenBase
         try
         {
             Status.Text = "Classificando movimentações importadas...";
-            var data = (await AppServices.Api.Send(HttpMethod.Post, "open-finance/history/categories/suggest")).Data;
-            Status.Text = $"{data.GetProperty("classified").GetInt32()} sugestão(ões) criada(s). Você pode revisar cada uma no detalhe.";
+            Status.Text = await _history.SuggestCategoriesAsync();
             await Start();
         }
         catch (ApiFailure ex) { Status.Text = Finance.Mobile.Core.Presentation.FailureMessage.Of(ex); }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = "Não foi possível sugerir categorias agora."; }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = HistoryService.SuggestOffline; }
     }
 
     private async Task EnrichMerchants()
@@ -102,11 +93,10 @@ public sealed class HistoryActivity : ScreenBase
         try
         {
             Status.Text = "Consultando estabelecimentos com CNPJ válido...";
-            var data = (await AppServices.Api.Send(HttpMethod.Post, "open-finance/history/merchants/enrich")).Data;
-            Status.Text = $"{data.GetProperty("enriched").GetInt32()} estabelecimento(s) identificado(s) em {data.GetProperty("analyzed").GetInt32()} descrição(ões).";
+            Status.Text = await _history.EnrichMerchantsAsync();
         }
         catch (ApiFailure ex) { Status.Text = Finance.Mobile.Core.Presentation.FailureMessage.Of(ex); }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = "Não foi possível identificar estabelecimentos agora."; }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = HistoryService.EnrichOffline; }
     }
 
     private async Task LoadPage()
@@ -114,54 +104,41 @@ public sealed class HistoryActivity : ScreenBase
         try
         {
             RemoveResults();
-            var data = (await AppServices.Api.Send(HttpMethod.Get, BuildUrl())).Data;
-            var filters = data.GetProperty("appliedFilters");
-            Status.Text = $"{data.GetProperty("total").GetInt32()} resultado(s) · página {data.GetProperty("page").GetInt32()}\nPeríodo: {filters.GetProperty("startDate").GetString()} a {filters.GetProperty("endDate").GetString()}";
-            var transactions = data.GetProperty("transactions").EnumerateArray().ToArray();
-            if (transactions.Length == 0) AddText("Nenhuma movimentação neste recorte. Ajuste ou limpe os filtros.");
-            foreach (var t in transactions)
+            var page = await _history.LoadPageAsync(CurrentFilter());
+            Status.Text = page.Summary;
+            if (page.Items.Count == 0) AddText(HistoryService.EmptyPage);
+            foreach (var item in page.Items)
             {
-                var date = t.GetProperty("date").GetDateTimeOffset().ToLocalTime();
-                var description = t.GetProperty("personalDescription").GetString() ?? t.GetProperty("description").GetString() ?? "Sem descrição";
-                // signedAmount: a card purchase shows as negative, an outflow (the bank sends it positive).
-                var amount = t.GetProperty("signedAmount").GetDecimal(); var currency = t.GetProperty("currency").GetString() ?? "BRL";
-                var internalType = t.GetProperty("internalMovementType").GetString();
-                var account = t.GetProperty("account").GetProperty("name").GetString() ?? "Conta";
-                var institution = t.GetProperty("institution").GetProperty("name").GetString() ?? "Instituição";
-                var internalMark = internalType switch
+                var date = item.Date.ToLocalTime();
+                var mark = item.InternalMark is null ? "" : "\n" + item.InternalMark;
+                var button = AddButton($"{date:dd/MM/yyyy} · {item.Title}\n{item.SignedAmount.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {item.Currency} · {item.Account} · {item.Institution}{mark}", () =>
                 {
-                    "investment" => "\n↔ Investimento (fora dos totais)",
-                    "between_accounts" => "\n↔ Entre suas contas (fora dos totais)",
-                    _ => ""
-                };
-                var button = AddButton($"{date:dd/MM/yyyy} · {description}\n{amount.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))} {currency} · {account} · {institution}{internalMark}", () =>
-                {
-                    OpenDetail(t, date, description, amount, currency, account, institution);
+                    OpenDetail(item, date);
                     return Task.CompletedTask;
                 });
-                button.ContentDescription = "Abrir detalhe de " + description;
+                button.ContentDescription = "Abrir detalhe de " + item.Title;
             }
-            if (data.GetProperty("hasPreviousPage").GetBoolean()) AddButton("Página anterior", async () => { _page--; await LoadPage(); });
-            if (data.GetProperty("hasNextPage").GetBoolean()) AddButton("Próxima página", async () => { _page++; await LoadPage(); });
+            if (page.HasPreviousPage) AddButton("Página anterior", async () => { _page--; await LoadPage(); });
+            if (page.HasNextPage) AddButton("Próxima página", async () => { _page++; await LoadPage(); });
         }
         catch (ApiFailure ex) { Status.Text = Finance.Mobile.Core.Presentation.FailureMessage.Of(ex); }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = "Não foi possível consultar o histórico agora."; }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { Status.Text = HistoryService.PageOffline; }
     }
 
     private void RemoveResults() { while (ContentLayout.ChildCount > _resultsStart) ContentLayout.RemoveViewAt(_resultsStart); }
 
-    private void OpenDetail(System.Text.Json.JsonElement transaction, DateTimeOffset date, string description, decimal amount, string currency, string account, string institution)
+    private void OpenDetail(HistoryItem item, DateTimeOffset date)
     {
         var intent = new global::Android.Content.Intent().SetClassName("br.com.finance.assistente", "br.com.finance.assistente.TransactionDetailActivity");
-        intent.PutExtra("id", transaction.GetProperty("id").GetString());
-        intent.PutExtra("date", date.ToString("dd/MM/yyyy")); intent.PutExtra("description", transaction.GetProperty("description").GetString() ?? description);
-        intent.PutExtra("personalDescription", transaction.GetProperty("personalDescription").GetString());
-        intent.PutExtra("amount", amount.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))); intent.PutExtra("currency", currency);
-        intent.PutExtra("account", account); intent.PutExtra("institution", institution);
-        intent.PutExtra("category", transaction.GetProperty("category").GetString());
-        intent.PutExtra("review", transaction.GetProperty("review").GetString());
-        intent.PutExtra("needsReconciliation", transaction.GetProperty("needsReconciliation").GetBoolean());
-        intent.PutExtra("internalMovementType", transaction.GetProperty("internalMovementType").GetString());
+        intent.PutExtra("id", item.Id);
+        intent.PutExtra("date", date.ToString("dd/MM/yyyy")); intent.PutExtra("description", item.OriginalDescription);
+        intent.PutExtra("personalDescription", item.PersonalDescription);
+        intent.PutExtra("amount", item.SignedAmount.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))); intent.PutExtra("currency", item.Currency);
+        intent.PutExtra("account", item.Account); intent.PutExtra("institution", item.Institution);
+        intent.PutExtra("category", item.Category);
+        intent.PutExtra("review", item.Review);
+        intent.PutExtra("needsReconciliation", item.NeedsReconciliation);
+        intent.PutExtra("internalMovementType", item.InternalMovementType);
         _refreshOnReturn = true;
         StartActivity(intent);
     }
@@ -187,20 +164,14 @@ public sealed class HistoryActivity : ScreenBase
         return Task.CompletedTask;
     }
 
-    private string BuildUrl()
-    {
-        var p = new List<string> { $"page={_page}" }; Add("search", _search?.Text);
-        if (_selectedStartDate.HasValue) Add("startDate", _selectedStartDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        if (_selectedEndDate.HasValue) Add("endDate", _selectedEndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        if (_institution!.SelectedItemPosition > 0) Add("institutionId", _institutions[_institution.SelectedItemPosition - 1].Id);
-        if (_account!.SelectedItemPosition > 0) Add("accountId", _accounts[_account.SelectedItemPosition - 1].Id);
-        if (_direction!.SelectedItemPosition == 1) Add("direction", "inflow"); if (_direction.SelectedItemPosition == 2) Add("direction", "outflow");
-        if (_review!.SelectedItemPosition > 0) Add("review", AssistantLabels.Reviews[_review.SelectedItemPosition - 1].Code);
-        if (_category?.SelectedItemPosition > 0) Add("category", _categories[_category.SelectedItemPosition - 1]);
-        return "open-finance/history/transactions?" + string.Join("&", p);
-        void Add(string name, string? amount) { if (!string.IsNullOrWhiteSpace(amount)) p.Add(name + "=" + Uri.EscapeDataString(amount.Trim())); }
-    }
+    private HistoryFilter CurrentFilter() => new(
+        _search?.Text,
+        _selectedStartDate,
+        _selectedEndDate,
+        _institution!.SelectedItemPosition > 0 ? _options.Institutions[_institution.SelectedItemPosition - 1].Id : null,
+        _account!.SelectedItemPosition > 0 ? _options.Accounts[_account.SelectedItemPosition - 1].Id : null,
+        (HistoryDirection)_direction!.SelectedItemPosition,
+        _review!.SelectedItemPosition > 0 ? AssistantLabels.Reviews[_review.SelectedItemPosition - 1].Code : null,
+        _category?.SelectedItemPosition > 0 ? _options.Categories[_category.SelectedItemPosition - 1] : null,
+        _page);
 }
-
-
-
