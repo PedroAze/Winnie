@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!--
+    Telas e componentes do app novo (spec 020, D2). Fica fora do projeto MAUI para
+    compilar e ser testado com bUnit no CI sem o workload maui-android.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <ProjectReference Include="../Finance.Mobile.Core/Finance.Mobile.Core.csproj" />
+  </ItemGroup>
+</Project>

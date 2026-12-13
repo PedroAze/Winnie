@@ -1,0 +1,14 @@
+.primary-button {
+    width: 100%;
+    min-height: var(--touch-target);
+    border: none;
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font: inherit;
+    font-weight: 600;
+}
+
+.primary-button:disabled {
+    opacity: 0.55;
+}

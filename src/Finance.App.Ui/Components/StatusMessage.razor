@@ -1,0 +1,17 @@
+@*
+  Tells the person what happened. An error goes through FailureMessage, the same wording
+  the old app uses, and is announced by screen readers (role="alert").
+*@
+@if (Error is not null)
+{
+    <p class="status error" role="alert">@FailureMessage.Of(Error)</p>
+}
+else if (!string.IsNullOrWhiteSpace(Text))
+{
+    <p class="status" role="status">@Text</p>
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public Exception? Error { get; set; }
+}

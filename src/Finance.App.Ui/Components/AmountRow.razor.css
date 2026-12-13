@@ -1,0 +1,17 @@
+.amount-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-sm);
+    padding: var(--space-sm) 0;
+    min-height: var(--touch-target);
+}
+
+.label {
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+}
+
+.neutral { color: var(--color-ink); }
+.positive { color: var(--color-positive); }
+.negative { color: var(--color-negative); }

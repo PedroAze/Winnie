@@ -1,0 +1,12 @@
+.card {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-md);
+    margin-bottom: var(--space-md);
+}
+
+/* The last element inside the card does not add space below the border. */
+.card ::deep > :last-child {
+    margin-bottom: 0;
+}

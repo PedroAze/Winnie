@@ -1,0 +1,69 @@
+/*
+  Tema do Winnie (spec 020, FR-003 e SC-004): toda cor, fonte e espaçamento sai daqui.
+  A paleta é a mesma do app antigo (ScreenBase.cs), para o visual continuar reconhecível.
+*/
+:root {
+    --color-page: #0b1020;
+    --color-card: #161d30;
+    --color-elevated: #1f2943;
+    --color-border: #384568;
+    --color-ink: #edf0ff;
+    --color-muted: #aeb9d6;
+    --color-accent: #7c5cff;
+    --color-positive: #43d59f;
+    --color-negative: #ff6b81;
+    --color-on-accent: #ffffff;
+
+    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-size-small: 0.875rem;
+    --font-size-body: 1rem;
+    --font-size-title: 1.25rem;
+    --font-size-heading: 1.75rem;
+
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+
+    --radius: 12px;
+    --touch-target: 48px;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-family);
+    font-size: var(--font-size-body);
+    -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3 {
+    margin: 0 0 var(--space-md);
+    line-height: 1.2;
+}
+
+h1 { font-size: var(--font-size-heading); }
+h2 { font-size: var(--font-size-title); }
+
+.page {
+    padding: var(--space-lg) var(--space-md);
+    padding-top: max(var(--space-lg), env(safe-area-inset-top));
+}
+
+.muted {
+    color: var(--color-muted);
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    inset: auto 0 0 0;
+    padding: var(--space-md);
+    background: var(--color-negative);
+    color: var(--color-page);
+}
