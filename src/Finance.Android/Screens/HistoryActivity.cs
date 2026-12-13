@@ -123,7 +123,7 @@ public sealed class HistoryActivity : ScreenBase
             {
                 var date = t.GetProperty("date").GetDateTimeOffset().ToLocalTime();
                 var description = t.GetProperty("personalDescription").GetString() ?? t.GetProperty("description").GetString() ?? "Sem descrição";
-                // valorEfetivo: compra no cartão aparece negativa, como saída (o banco manda positiva).
+                // signedAmount: a card purchase shows as negative, an outflow (the bank sends it positive).
                 var amount = t.GetProperty("signedAmount").GetDecimal(); var currency = t.GetProperty("currency").GetString() ?? "BRL";
                 var internalType = t.GetProperty("internalMovementType").GetString();
                 var account = t.GetProperty("account").GetProperty("name").GetString() ?? "Conta";

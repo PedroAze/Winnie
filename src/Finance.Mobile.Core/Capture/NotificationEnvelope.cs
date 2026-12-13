@@ -4,12 +4,13 @@ using System.Text.Json.Nodes;
 namespace Finance.Mobile.Core.Capture;
 
 /// <summary>
-/// O envelope de notificação guardado na fila do aparelho até ser enviado à API.
+/// The notification envelope kept in the device queue until it is sent to the API.
 /// </summary>
 /// <remarks>
-/// Até o refactor 4b os campos eram gravados em português. Um envelope antigo ainda pode estar
-/// na fila quando o app é atualizado; a API o recusaria (400) e a captura seria pausada. Por isso
-/// a fila renomeia os campos antigos ao ler, sem mexer nos valores (o HMAC da API é sobre eles).
+/// Until refactor 4b the fields were saved in Portuguese. An old envelope may still be in the
+/// queue when the app is updated; the API would reject it (400) and capture would pause. That is
+/// why the queue renames the old fields when reading, without touching the values (the API's HMAC
+/// covers them).
 /// </remarks>
 public static class NotificationEnvelope
 {

@@ -16,7 +16,7 @@ public static class TypedAmount
         var normalized = whole + "." + (parts.Length == 1 ? "00" : parts[1].PadRight(2, '0'));
         if (!decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
             || number <= 0) return false;
-        // TryParse pode arredondar valores grandes. Comparar o texto canônico protege os centavos.
+        // TryParse may round large values. Comparing the canonical text protects the cents.
         if (number.ToString("F2", CultureInfo.InvariantCulture) != normalized) return false;
         amount = normalized;
         return true;

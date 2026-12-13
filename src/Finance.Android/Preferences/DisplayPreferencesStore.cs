@@ -14,7 +14,7 @@ public sealed class DisplayPreferencesStore
     public DisplayPreferencesStore(Context context)
     {
         _preferences = context.GetSharedPreferences(FileName, FileCreationMode.Private)
-            ?? throw new InvalidOperationException("Não foi possível abrir as preferências visuais.");
+            ?? throw new InvalidOperationException("Could not open the display preferences.");
     }
 
     public bool HideValues => _preferences.GetBoolean(HideValuesKey, false);
@@ -34,7 +34,7 @@ public sealed class DisplayPreferencesStore
     public void SaveLastSection(string section)
     {
         if (string.IsNullOrWhiteSpace(section))
-            throw new ArgumentException("A seção deve ser informada.", nameof(section));
+            throw new ArgumentException("The section is required.", nameof(section));
         _preferences.Edit()?.PutString(LastSectionKey, section)?.Apply();
     }
 

@@ -38,14 +38,14 @@ public sealed class AssistantClient(HttpClient http, Session session)
             await renewal.WaitAsync();
             try
             {
-                // Nunca renovar uma sessao encerrada/trocada enquanto a resposta estava em voo.
+                // Never renew a session that was ended or replaced while the response was in flight.
                 var current = session.Current;
                 if (current is null || session.Generation != generation) throw new ApiFailure(HttpStatusCode.Unauthorized);
                 if (current == original)
                 {
                     using var refresh = await SendRequest(HttpMethod.Post, "auth/refresh", new { refreshToken = current.RefreshToken }, null, null);
                     if (!refresh.IsSuccessStatusCode) throw new ApiFailure(refresh.StatusCode);
-                    var tokens = await refresh.Content.ReadFromJsonAsync<Tokens>() ?? throw new InvalidOperationException("Resposta incompleta.");
+                    var tokens = await refresh.Content.ReadFromJsonAsync<Tokens>() ?? throw new InvalidOperationException("The token refresh response was empty.");
                     if (session.Current != current) throw new ApiFailure(HttpStatusCode.Unauthorized);
                     if (!session.Renew(current, tokens)) throw new ApiFailure(HttpStatusCode.Unauthorized);
                 }
@@ -70,7 +70,7 @@ public sealed class AssistantClient(HttpClient http, Session session)
     public Task SignOut() => session.SignOut(async tokens =>
     {
         using var response = await SendRequest(HttpMethod.Post, "auth/logout", null, tokens, null);
-        if (!response.IsSuccessStatusCode) throw new HttpRequestException("Revogacao nao confirmada.");
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException("The API did not confirm the token revocation.");
     });
     private Task<HttpResponseMessage> SendRequest(HttpMethod method, string route, object? body, Tokens? tokens, string? etag)
     {

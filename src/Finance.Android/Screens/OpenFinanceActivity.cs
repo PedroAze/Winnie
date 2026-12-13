@@ -112,7 +112,7 @@ public sealed class OpenFinanceActivity : ScreenBase
         Status.Text = "Conexão removida do Winnie.";
     }
 
-    // Cada troca de página (ou atualização) remonta a tela inteira, para a lista não acumular.
+    // Every page change (or refresh) rebuilds the whole screen, so the list does not pile up.
     private async Task ShowTransactions(string accountId, string accountName, int page = 1, string? notice = null)
     {
         SetUpScreen(accountName, "Transações importadas em modo somente leitura.", Finish);

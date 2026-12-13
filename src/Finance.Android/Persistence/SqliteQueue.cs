@@ -11,7 +11,7 @@ public sealed class SqliteQueue : SQLiteOpenHelper
 {
     public SqliteQueue() : base(Application.Context, "fila.db", null, 1) { }
     public override void OnCreate(SQLiteDatabase? db) => db!.ExecSQL("CREATE TABLE fila(evento TEXT PRIMARY KEY,pessoa TEXT NOT NULL,chave TEXT NOT NULL,post INTEGER NOT NULL,hash TEXT NOT NULL,primeiro TEXT NOT NULL,removida INTEGER NOT NULL DEFAULT 0,relacionado TEXT,payload TEXT,status TEXT NOT NULL DEFAULT 'pendente',erro TEXT NOT NULL DEFAULT '')");
-    public override void OnUpgrade(SQLiteDatabase? db, int oldVersion, int newVersion) => throw new InvalidOperationException("Migracao local nao definida.");
+    public override void OnUpgrade(SQLiteDatabase? db, int oldVersion, int newVersion) => throw new InvalidOperationException("No local schema migration is defined.");
     public void Receive(string bank, string package, string key, long post, string title, string text)
     {
         if (!CaptureState.CanCapture()) return;
@@ -46,7 +46,7 @@ public sealed class SqliteQueue : SQLiteOpenHelper
         using var c = ReadableDatabase!.RawQuery("SELECT evento,payload FROM fila WHERE pessoa=? AND status='pendente' AND payload IS NOT NULL ORDER BY rowid LIMIT 1", new[] { person });
         if (!c.MoveToFirst()) return null;
         var text = Encoding.UTF8.GetString(Vault.Open(Convert.FromBase64String(c.GetString(1)!), "finance.fila." + person));
-        // Itens gravados antes do refactor 4b têm os campos em português.
+        // Items saved before refactor 4b have their fields in Portuguese.
         return (c.GetString(0)!, NotificationEnvelope.WithCurrentNames(JsonSerializer.Deserialize<JsonElement>(text)));
     }
     public void Acknowledge(string person, string id)
