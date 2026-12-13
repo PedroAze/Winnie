@@ -97,6 +97,22 @@ public class SignInServiceTests
         Assert.Null(session.Current);
     }
 
+    // Regression: the old login showed FailureMessage.SessionExpired ("Sua sessão expirou") for a
+    // wrong password. On the login, 401 means wrong credentials, unconfirmed email or a locked
+    // account; the API answers the same 401 for all three on purpose, so the message covers all.
+    [Fact]
+    public async Task WrongCredentialsNeverTalkAboutAnExpiredSession()
+    {
+        var (service, session, _) = Create(_ => Status(HttpStatusCode.Unauthorized));
+
+        var result = await service.SignIn("pessoa@exemplo.com", "senha errada");
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(SignInService.WrongCredentials, result.Message);
+        Assert.DoesNotContain("expirou", result.Message);
+        Assert.Null(session.Current);
+    }
+
     [Fact]
     public async Task TooManyAttemptsAsksToWait()
     {
