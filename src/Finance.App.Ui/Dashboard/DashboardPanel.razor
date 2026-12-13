@@ -3,7 +3,7 @@
   MonthlyFlowService in Mobile.Core). Differences on purpose, spec 020 T015/T016:
   - no "Pendências" indicator or card: it was always 0, a leftover of notification capture;
   - no "Totais por moeda" card: the summary card already lists every currency;
-  - the menu only has what is migrated, so for now just "Sair";
+  - the menu only has what is migrated: "Movimentações" and "Sair";
   - a failure keeps its message on screen (the old app replaced it with the raw API text).
 *@
 @inject DashboardLoader Loader
@@ -54,6 +54,7 @@
 }
 
 <PrimaryButton Text="Atualizar dados" BusyText="Atualizando dados..." Busy="loading" OnClick="SynchronizeAsync" />
+<button type="button" class="secondary-button history" @onclick="() => Navigation.NavigateTo(Routes.History)">Movimentações</button>
 <button type="button" class="sign-out" @onclick="SignOutAsync">Sair</button>
 
 @code {

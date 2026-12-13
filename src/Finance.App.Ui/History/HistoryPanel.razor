@@ -1,0 +1,252 @@
+@*
+  The imported history with its filters, as in the old HistoryActivity (HistoryService in
+  Mobile.Core). Differences on purpose (spec 020, T018):
+  - the filter is kept when coming back from a transaction (the list is read again, so a saved
+    review shows up);
+  - the result of "Sugerir categorias" stays on screen after the list reloads;
+  - amounts follow "Ocultar valores", like the dashboard;
+  - no button to the category analysis until that screen migrates (T019).
+*@
+@inject HistoryService History
+@inject HistoryState State
+@inject IDisplaySettings Display
+@inject NavigationManager Navigation
+
+<header class="page-header">
+    <BackButton />
+    <h1>Movimentações</h1>
+</header>
+<p class="muted">Histórico importado. Não representa saldo oficial.</p>
+
+<StatusMessage Text="@status" IsError="statusIsError" />
+
+@if (options is not null)
+{
+    <Card Title="Filtros">
+        <form @onsubmit="ApplyAsync" novalidate>
+            <label for="search">Buscar descrição</label>
+            <input id="search" type="search" @bind="search" disabled="@busy" />
+
+            <label for="start">Data inicial (vazio: últimos 30 dias)</label>
+            <input id="start" type="date" @bind="startDate" disabled="@busy" />
+
+            <label for="end">Data final (vazio: hoje)</label>
+            <input id="end" type="date" @bind="endDate" disabled="@busy" />
+
+            <label for="institution">Instituição</label>
+            <select id="institution" @bind="institutionId" disabled="@busy">
+                <option value="">Todas</option>
+                @foreach (var option in options.Institutions)
+                {
+                    <option value="@option.Id">@option.Name</option>
+                }
+            </select>
+
+            <label for="account">Conta ou cartão</label>
+            <select id="account" @bind="accountId" disabled="@busy">
+                <option value="">Todos</option>
+                @foreach (var option in options.Accounts)
+                {
+                    <option value="@option.Id">@option.Name</option>
+                }
+            </select>
+
+            <label for="direction">Sentido</label>
+            <select id="direction" @bind="direction" disabled="@busy">
+                <option value="@HistoryDirection.All">Entradas e saídas</option>
+                <option value="@HistoryDirection.Inflows">Somente entradas</option>
+                <option value="@HistoryDirection.Outflows">Somente saídas</option>
+            </select>
+
+            <label for="review">Revisão</label>
+            <select id="review" @bind="review" disabled="@busy">
+                <option value="">Todas</option>
+                @foreach (var option in AssistantLabels.Reviews)
+                {
+                    <option value="@option.Code">@option.Label</option>
+                }
+            </select>
+
+            @if (options.Categories.Count > 0)
+            {
+                <label for="category">Categoria</label>
+                <select id="category" @bind="category" disabled="@busy">
+                    <option value="">Todas</option>
+                    @foreach (var categoryCode in options.Categories)
+                    {
+                        <option value="@categoryCode">@AssistantLabels.Category(categoryCode)</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <p class="muted">@HistoryService.NoCategories</p>
+            }
+
+            <PrimaryButton Text="Aplicar filtros" Type="submit" Busy="busy" />
+            <button type="button" class="secondary-button clear" disabled="@busy" @onclick="ClearAsync">Limpar filtros</button>
+        </form>
+    </Card>
+
+    <button type="button" class="secondary-button suggest" disabled="@busy" @onclick="SuggestCategoriesAsync">Sugerir categorias automaticamente</button>
+    <button type="button" class="secondary-button enrich" disabled="@busy" @onclick="EnrichMerchantsAsync">Identificar estabelecimentos por CNPJ</button>
+}
+
+@if (results is not null)
+{
+    <p class="summary muted">@results.Summary</p>
+    @if (results.Items.Count == 0)
+    {
+        <p class="muted">@HistoryService.EmptyPage</p>
+    }
+    <ul class="transactions">
+        @foreach (var item in results.Items)
+        {
+            <li>
+                <button type="button" class="transaction" aria-label="@($"Abrir detalhe de {item.Title}")" @onclick="() => Open(item)">
+                    <span class="title">@item.Date.ToLocalTime().ToString("dd/MM/yyyy") · @item.Title</span>
+                    <AmountRow Label="@($"{item.Account} · {item.Institution}")" Amount="item.SignedAmount" Currency="@item.Currency" Hidden="hidden" />
+                    @if (item.InternalMark is not null)
+                    {
+                        <span class="mark">@item.InternalMark</span>
+                    }
+                </button>
+            </li>
+        }
+    </ul>
+    <div class="pages">
+        @if (results.HasPreviousPage)
+        {
+            <button type="button" class="secondary-button previous" disabled="@busy" @onclick="() => GoToPageAsync(results.Page - 1)">Página anterior</button>
+        }
+        @if (results.HasNextPage)
+        {
+            <button type="button" class="secondary-button next" disabled="@busy" @onclick="() => GoToPageAsync(results.Page + 1)">Próxima página</button>
+        }
+    </div>
+}
+
+@code {
+    private HistoryFilterOptions? options;
+    private HistoryPage? results;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+    private bool hidden;
+
+    private string? search;
+    private DateOnly? startDate;
+    private DateOnly? endDate;
+    private string institutionId = "";
+    private string accountId = "";
+    private HistoryDirection direction;
+    private string review = "";
+    private string category = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        hidden = Display.HideValues;
+        ShowFilter(State.Filter);
+        await RunAsync("Carregando filtros e histórico...", async () =>
+        {
+            options = await History.LoadOptionsAsync();
+            await LoadPageAsync(State.Filter);
+        }, HistoryService.OptionsOffline);
+    }
+
+    private Task ApplyAsync() =>
+        RunAsync("Consultando...", () => LoadPageAsync(ReadFilter() with { Page = 1 }), HistoryService.PageOffline);
+
+    private Task ClearAsync()
+    {
+        ShowFilter(HistoryFilter.None);
+        return RunAsync("Consultando...", () => LoadPageAsync(HistoryFilter.None), HistoryService.PageOffline);
+    }
+
+    private Task GoToPageAsync(int number) =>
+        RunAsync("Consultando...", () => LoadPageAsync(State.Filter with { Page = number }), HistoryService.PageOffline);
+
+    // New suggestions can add categories to the filter, so options and page are read again; the
+    // count stays on screen instead of being replaced by the page summary.
+    private Task SuggestCategoriesAsync() =>
+        RunAsync("Classificando movimentações importadas...", async () =>
+        {
+            var message = await History.SuggestCategoriesAsync();
+            options = await History.LoadOptionsAsync();
+            await LoadPageAsync(State.Filter);
+            Show(message);
+        }, HistoryService.SuggestOffline);
+
+    private Task EnrichMerchantsAsync() =>
+        RunAsync("Consultando estabelecimentos com CNPJ válido...",
+            async () => Show(await History.EnrichMerchantsAsync()), HistoryService.EnrichOffline);
+
+    private void Open(HistoryItem item)
+    {
+        State.Selected = item;
+        Navigation.NavigateTo(Routes.TransactionDetail);
+    }
+
+    private async Task LoadPageAsync(HistoryFilter filter)
+    {
+        results = await History.LoadPageAsync(filter);
+        State.Filter = filter;
+        Show(null);
+    }
+
+    // One action at a time; a network failure gets the screen's own sentence, an API failure the
+    // API's message (as in the old screen).
+    private async Task RunAsync(string working, Func<Task> action, string offline)
+    {
+        if (busy) return;
+        busy = true;
+        Show(working);
+        try
+        {
+            await action();
+        }
+        catch (ApiFailure failure)
+        {
+            Show(FailureMessage.Of(failure), isError: true);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            Show(offline, isError: true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private HistoryFilter ReadFilter() => new(
+        search,
+        startDate,
+        endDate,
+        Blank(institutionId),
+        Blank(accountId),
+        direction,
+        Blank(review),
+        Blank(category),
+        State.Filter.Page);
+
+    private void ShowFilter(HistoryFilter filter)
+    {
+        search = filter.Search;
+        startDate = filter.StartDate;
+        endDate = filter.EndDate;
+        institutionId = filter.InstitutionId ?? "";
+        accountId = filter.AccountId ?? "";
+        direction = filter.Direction;
+        review = filter.Review ?? "";
+        category = filter.Category ?? "";
+    }
+
+    private void Show(string? text, bool isError = false)
+    {
+        status = text;
+        statusIsError = isError;
+    }
+
+    private static string? Blank(string value) => string.IsNullOrEmpty(value) ? null : value;
+}

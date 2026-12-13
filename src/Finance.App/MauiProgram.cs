@@ -22,6 +22,9 @@ public static class MauiProgram
         builder.Services.AddSingleton<SignInService>();
         builder.Services.AddSingleton<DashboardLoader>();
         builder.Services.AddSingleton<MonthlyFlowService>();
+        builder.Services.AddSingleton<HistoryService>();
+        builder.Services.AddSingleton<TransactionReviewService>();
+        builder.Services.AddSingleton<Finance.App.Ui.History.HistoryState>();
         builder.Services.AddSingleton<IDisplaySettings>(_ => new PreferencesDisplaySettings(Preferences.Default));
 
 #if DEBUG
