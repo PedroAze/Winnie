@@ -32,6 +32,7 @@ public sealed class ReconciliationService(AssistantDbContext db, ICurrentPerson 
         var paired = await db.OpenFinanceTransactions
             .Where(x => x.PersonId == person.Id && x.CounterpartId != null)
             .ToDictionaryAsync(x => x.Id, ct);
+        ForgetBrokenPairs(paired);
         var currentPairs = paired.Values
             .Where(x => x.SignedAmount < 0m)
             .Select(x => new TransferPair(x.Id, x.CounterpartId!.Value))
@@ -79,6 +80,22 @@ public sealed class ReconciliationService(AssistantDbContext db, ICurrentPerson 
 
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    /// <summary>
+    /// A pair whose other side no longer exists, or no longer points back, cannot be undone or
+    /// kept: it is cleared (saved with the rest of the round) and the transaction competes again.
+    /// </summary>
+    private static void ForgetBrokenPairs(Dictionary<Guid, OpenFinanceTransaction> paired)
+    {
+        var broken = paired.Values
+            .Where(x => !paired.TryGetValue(x.CounterpartId!.Value, out var other) || other.CounterpartId != x.Id)
+            .ToList();
+        foreach (var transaction in broken)
+        {
+            transaction.ForgetBrokenPair();
+            paired.Remove(transaction.Id);
+        }
     }
 
     private Task<List<TransferCandidate>> LoadCandidatesAsync(CancellationToken ct) => (

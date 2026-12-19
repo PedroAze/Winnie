@@ -231,6 +231,44 @@ public sealed class ReconciliationTests
     }
 
     [Fact]
+    public async Task RemovingAConnectionUnpairsTheOtherSideAndLaterSyncsStillWork()
+    {
+        using var fixture = new AssistantFixture();
+        var (api, ana, accounts) = await PrepareAnaAsync(fixture);
+        using var _ = api;
+        await SyncAsync(ana, accounts["acc-a"]);
+        Assert.Equal(1, await SyncAsync(ana, accounts["acc-b"])); // a2-b1
+
+        var removed = await ana.DeleteAsync($"{Route}/connections/{accounts["acc-b"].ConnectionId}");
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+
+        await using (var db = fixture.Context())
+            Assert.Null(await db.OpenFinanceTransactions.IgnoreQueryFilters()
+                .Where(x => x.ProviderTransactionId == "a2").Select(x => x.CounterpartId).SingleAsync());
+        // Before the fix this sync failed (500): reconciliation looked up the deleted side of the pair.
+        Assert.Equal(0, await SyncAsync(ana, accounts["acc-a"]));
+    }
+
+    [Fact]
+    public async Task APairLeftDanglingByOldDataIsClearedInsteadOfBreakingTheSync()
+    {
+        using var fixture = new AssistantFixture();
+        var (api, ana, accounts) = await PrepareAnaAsync(fixture);
+        using var _ = api;
+        await SyncAsync(ana, accounts["acc-a"]);
+        Assert.Equal(1, await SyncAsync(ana, accounts["acc-b"])); // a2-b1
+        // What a connection removed by an older version left behind: one side gone, the other still pointing at it.
+        await using (var db = fixture.Context())
+            await db.OpenFinanceTransactions.IgnoreQueryFilters().Where(x => x.ProviderTransactionId == "b1").ExecuteDeleteAsync();
+
+        Assert.Equal(0, await SyncAsync(ana, accounts["acc-a"]));
+
+        await using var after = fixture.Context();
+        Assert.Null(await after.OpenFinanceTransactions.IgnoreQueryFilters()
+            .Where(x => x.ProviderTransactionId == "a2").Select(x => x.CounterpartId).SingleAsync());
+    }
+
+    [Fact]
     public async Task MigrationFillsSignedAmountOfAlreadyImportedTransactions()
     {
         using var fixture = new AssistantFixture();

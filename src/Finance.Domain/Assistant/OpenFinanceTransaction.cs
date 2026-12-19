@@ -129,6 +129,13 @@ public sealed class OpenFinanceTransaction
         other.CounterpartId = null;
     }
 
+    /// <summary>
+    /// Clears a link whose other side is gone (or no longer points back), so the transaction can
+    /// be paired again. Data left by older versions: removing a connection did not unpair the
+    /// transactions of other connections.
+    /// </summary>
+    public void ForgetBrokenPair() => CounterpartId = null;
+
     /// <summary>The person says the pair is wrong: it is broken and neither side is paired automatically again.</summary>
     public static void RejectPair(OpenFinanceTransaction one, OpenFinanceTransaction other)
     {
