@@ -1,4 +1,5 @@
 using Finance.Infrastructure.Assistant;
+using Finance.Infrastructure.OpenFinance;
 using Finance.Infrastructure.Pluggy;
 using Microsoft.Extensions.Options;
 
@@ -28,6 +29,8 @@ public static class AssistantSetup
             client.BaseAddress = new Uri(options.BaseUrl);
             client.Timeout = TimeSpan.FromSeconds(30);
         });
+        // The only place the API names the aggregator (spec 022): everything else uses IOpenFinanceProvider.
+        builder.Services.AddScoped<IOpenFinanceProvider, PluggyProvider>();
         builder.Services.AddHttpClient<ICnpjLookup, BrasilApiCnpjClient>(client =>
         {
             client.BaseAddress = new Uri("https://brasilapi.com.br/");

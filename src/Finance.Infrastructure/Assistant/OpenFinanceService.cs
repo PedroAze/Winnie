@@ -1,8 +1,8 @@
-using Finance.Infrastructure.Pluggy;
+using Finance.Infrastructure.OpenFinance;
 
 namespace Finance.Infrastructure.Assistant;
 
-public sealed class OpenFinanceService(IPluggyClient pluggy, ICurrentPerson person, OpenFinanceOwnership ownership)
+public sealed class OpenFinanceService(IOpenFinanceProvider provider, ICurrentPerson person, OpenFinanceOwnership ownership)
 {
     public async Task<OpenFinanceConnectionsResult> ListConnectionsAsync(
         CancellationToken cancellationToken)
@@ -10,24 +10,24 @@ public sealed class OpenFinanceService(IPluggyClient pluggy, ICurrentPerson pers
         if (person.Id == Guid.Empty)
             throw new InvalidOperationException("An authenticated person is required.");
 
-        var items = await pluggy.ListItemsAsync(cancellationToken);
-        var owned = items.Results.Where(ownership.BelongsToCurrentPerson).ToArray();
+        var connections = await provider.ListConnectionsAsync(cancellationToken);
+        var owned = connections.Where(ownership.BelongsToCurrentPerson).ToArray();
         return new(
             owned.Length,
-            owned.Select(item => new PluggyItemSummary(
-                item.Id,
-                item.Connector?.Name,
-                item.Status,
-                item.LastUpdatedAt,
-                "MeuPluggy")).ToArray());
+            owned.Select(connection => new ProviderConnectionSummary(
+                connection.Id,
+                connection.Institution,
+                connection.Status,
+                connection.UpdatedAt,
+                provider.ConnectionOrigin)).ToArray());
     }
 }
 
 public sealed record OpenFinanceConnectionsResult(
     int Total,
-    IReadOnlyList<PluggyItemSummary> Connections);
+    IReadOnlyList<ProviderConnectionSummary> Connections);
 
-public sealed record PluggyItemSummary(
+public sealed record ProviderConnectionSummary(
     string Id,
     string? Institution,
     string? Status,
