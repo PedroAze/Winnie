@@ -1,5 +1,5 @@
 using Finance.Infrastructure.Assistant;
-using Finance.Infrastructure.Pluggy;
+using Finance.Infrastructure.OpenFinance;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Assistant;
@@ -29,10 +29,10 @@ public sealed class OpenFinanceOwnershipFilter : IEndpointFilter
                 return AssistantProblems.Error(context, 403, "connection_not_authorized", "A conexão não está vinculada à sua pessoa.");
             return await next(invocation);
         }
-        catch (Exception ex) when (ex is PluggyDependencyException or HttpRequestException
+        catch (Exception ex) when (ex is OpenFinanceProviderException or HttpRequestException
             || ex is OperationCanceledException && !ct.IsCancellationRequested)
         {
-            return AssistantProblems.Error(context, 503, "pluggy_unavailable", "Não foi possível validar ou sincronizar a conexão agora.");
+            return AssistantProblems.Error(context, 503, OpenFinanceEndpoints.ProviderUnavailableCode, "Não foi possível validar ou sincronizar a conexão agora.");
         }
     }
 
@@ -67,7 +67,7 @@ public sealed class OpenFinanceOwnershipFilter : IEndpointFilter
 
     private static async Task<bool> BelongsToCurrentPersonAsync(HttpContext context, string itemId, CancellationToken ct)
     {
-        var item = await context.RequestServices.GetRequiredService<IPluggyClient>().GetItemAsync(itemId, ct);
+        var item = await context.RequestServices.GetRequiredService<IOpenFinanceProvider>().GetConnectionAsync(itemId, ct);
         var ownership = context.RequestServices.GetRequiredService<OpenFinanceOwnership>();
         return item.Id == itemId && ownership.BelongsToCurrentPerson(item);
     }

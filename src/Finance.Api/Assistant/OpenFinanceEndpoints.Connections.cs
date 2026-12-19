@@ -1,6 +1,6 @@
 using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistant;
-using Finance.Infrastructure.Pluggy;
+using Finance.Infrastructure.OpenFinance;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Assistant;
@@ -8,7 +8,7 @@ namespace Finance.Api.Assistant;
 public static partial class OpenFinanceEndpoints
 {
     private const int MaxItemIdLength = 200;
-    // Stored when neither Pluggy nor the app report a status.
+    // Stored when neither the provider nor the app report a status.
     private const string AuthorizedStatus = "authorized";
 
     private static void MapConnections(RouteGroupBuilder group)
@@ -22,17 +22,17 @@ public static partial class OpenFinanceEndpoints
     }
 
     private static async Task<IResult> CreateConnectTokenAsync(
-        IPluggyClient pluggy, ICurrentPerson person, HttpContext context, CancellationToken ct)
+        IOpenFinanceProvider provider, ICurrentPerson person, HttpContext context, CancellationToken ct)
     {
         if (person.Id == Guid.Empty) return NotAuthenticated(context);
         try
         {
-            var token = await pluggy.CreateConnectTokenAsync(person.Id.ToString(), ct);
-            return Results.Ok(new { accessToken = token.AccessToken });
+            var token = await provider.CreateConnectTokenAsync(person.Id, ct);
+            return Results.Ok(new { accessToken = token });
         }
-        catch (PluggyDependencyException exception)
+        catch (OpenFinanceProviderException exception)
         {
-            return PluggyUnavailable(context, exception, "create connect token", null,
+            return ProviderUnavailable(context, exception, "create connect token", null,
                 "Não foi possível iniciar a conexão do Open Finance agora.");
         }
     }
@@ -56,39 +56,39 @@ public static partial class OpenFinanceEndpoints
                 }),
             });
         }
-        catch (PluggyDependencyException exception)
+        catch (OpenFinanceProviderException exception)
         {
-            return PluggyUnavailable(context, exception, "list connections", null,
+            return ProviderUnavailable(context, exception, "list connections", null,
                 "Não foi possível consultar as conexões do Open Finance agora.");
         }
     }
 
     /// <summary>
-    /// Saves the connection created by the Pluggy widget, but only after confirming at the
+    /// Saves the connection created by the provider's widget, but only after confirming at the
     /// provider that the item belongs to the authenticated person.
     /// </summary>
     private static async Task<IResult> RegisterConnectionAsync(
         ConnectionRegistrationRequest request, AssistantDbContext db, ICurrentPerson person,
-        IPluggyClient pluggy, OpenFinanceOwnership ownership, HttpContext context, CancellationToken ct)
+        IOpenFinanceProvider provider, OpenFinanceOwnership ownership, HttpContext context, CancellationToken ct)
     {
         if (person.Id == Guid.Empty) return NotAuthenticated(context);
         if (string.IsNullOrWhiteSpace(request.ItemId) || request.ItemId.Trim().Length > MaxItemIdLength)
             return InvalidData(context, "O identificador da conexão é inválido.");
 
         var itemId = request.ItemId.Trim();
-        PluggyItem item;
+        ProviderConnection item;
         try
         {
-            item = await pluggy.GetItemAsync(itemId, ct);
+            item = await provider.GetConnectionAsync(itemId, ct);
         }
-        catch (PluggyDependencyException exception)
+        catch (OpenFinanceProviderException exception)
         {
-            return PluggyUnavailable(context, exception, "get item", itemId, "Não foi possível validar a conexão agora.");
+            return ProviderUnavailable(context, exception, "get item", itemId, "Não foi possível validar a conexão agora.");
         }
         if (item.Id != itemId || !ownership.BelongsToCurrentPerson(item))
             return AssistantProblems.Error(context, 403, "connection_not_authorized", "A conexão não está vinculada à sua pessoa.");
 
-        var institution = item.Connector?.Name ?? request.Institution;
+        var institution = item.Institution ?? request.Institution;
         var status = item.Status ?? request.Status ?? AuthorizedStatus;
         var connection = await db.OpenFinanceConnections.SingleOrDefaultAsync(x => x.ProviderItemId == itemId, ct);
         if (connection is null)
@@ -96,7 +96,7 @@ public static partial class OpenFinanceEndpoints
             connection = new OpenFinanceConnection(Guid.NewGuid(), person.Id, itemId, institution, status, DateTimeOffset.UtcNow);
             db.OpenFinanceConnections.Add(connection);
         }
-        connection.Update(institution, status, item.LastUpdatedAt);
+        connection.Update(institution, status, item.UpdatedAt);
 
         await db.SaveChangesAsync(ct);
         return Results.Ok(new
@@ -113,28 +113,28 @@ public static partial class OpenFinanceEndpoints
     /// institution name and status on the way.
     /// </summary>
     private static async Task<IResult> ListSavedConnectionsAsync(
-        AssistantDbContext db, IPluggyClient pluggy, OpenFinanceOwnership ownership,
+        AssistantDbContext db, IOpenFinanceProvider provider, OpenFinanceOwnership ownership,
         HttpContext context, CancellationToken ct)
     {
         var saved = await db.OpenFinanceConnections.ToListAsync(ct);
         var owned = new List<OpenFinanceConnection>();
         foreach (var connection in saved)
         {
-            PluggyItem item;
+            ProviderConnection item;
             try
             {
-                item = await pluggy.GetItemAsync(connection.ProviderItemId, ct);
+                item = await provider.GetConnectionAsync(connection.ProviderItemId, ct);
             }
-            catch (PluggyDependencyException exception)
+            catch (OpenFinanceProviderException exception)
             {
-                return PluggyUnavailable(context, exception, "get saved item", connection.ProviderItemId,
+                return ProviderUnavailable(context, exception, "get saved item", connection.ProviderItemId,
                     "Não foi possível validar as conexões salvas agora.");
             }
             if (item.Id != connection.ProviderItemId || !ownership.BelongsToCurrentPerson(item)) continue;
 
             owned.Add(connection);
-            var institution = await IdentifyInstitutionAsync(pluggy, connection, item, context, ct);
-            connection.Update(institution, item.Status ?? connection.Status, item.LastUpdatedAt);
+            var institution = await IdentifyInstitutionAsync(provider, connection, item, context, ct);
+            connection.Update(institution, item.Status ?? connection.Status, item.UpdatedAt);
         }
 
         await db.SaveChangesAsync(ct);
@@ -156,21 +156,21 @@ public static partial class OpenFinanceEndpoints
     /// Failing to list accounts does not break the listing — it only keeps the current name.
     /// </summary>
     private static async Task<string?> IdentifyInstitutionAsync(
-        IPluggyClient pluggy, OpenFinanceConnection connection, PluggyItem item, HttpContext context, CancellationToken ct)
+        IOpenFinanceProvider provider, OpenFinanceConnection connection, ProviderConnection item, HttpContext context, CancellationToken ct)
     {
-        var institution = item.Connector?.Name ?? connection.Institution;
+        var institution = item.Institution ?? connection.Institution;
         if (!IsProviderPlaceholderName(institution)) return institution;
         try
         {
-            var accounts = await pluggy.ListAccountsAsync(connection.ProviderItemId, ct);
-            var accountName = accounts.Results
+            var accounts = await provider.ListAccountsAsync(connection.ProviderItemId, ct);
+            var accountName = accounts
                 .Select(x => x.MarketingName ?? x.Name)
                 .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
             return accountName ?? institution;
         }
-        catch (PluggyDependencyException exception)
+        catch (OpenFinanceProviderException exception)
         {
-            LogPluggyFailure(context, exception, "identify the institution", connection.ProviderItemId);
+            LogProviderFailure(context, exception, "identify the institution", connection.ProviderItemId);
             return institution;
         }
     }

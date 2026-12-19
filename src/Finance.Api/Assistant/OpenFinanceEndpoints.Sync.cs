@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistant;
-using Finance.Infrastructure.Pluggy;
+using Finance.Infrastructure.OpenFinance;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Assistant;
@@ -22,54 +22,54 @@ public static partial class OpenFinanceEndpoints
     }
 
     private static async Task<IResult> SyncAccountsAsync(
-        Guid connectionId, AssistantDbContext db, IPluggyClient pluggy, HttpContext context, CancellationToken ct)
+        Guid connectionId, AssistantDbContext db, IOpenFinanceProvider provider, HttpContext context, CancellationToken ct)
     {
         var connection = await db.OpenFinanceConnections.SingleOrDefaultAsync(x => x.Id == connectionId, ct);
         if (connection is null) return NotFound(context, "A conexão não foi encontrada.");
 
-        PluggyAccountsResponse providerAccounts;
+        IReadOnlyList<ProviderAccount> providerAccounts;
         try
         {
-            providerAccounts = await pluggy.ListAccountsAsync(connection.ProviderItemId, ct);
+            providerAccounts = await provider.ListAccountsAsync(connection.ProviderItemId, ct);
         }
-        catch (PluggyDependencyException exception)
+        catch (OpenFinanceProviderException exception)
         {
-            return PluggyUnavailable(context, exception, "list accounts", connectionId, "Não foi possível consultar as contas agora.");
+            return ProviderUnavailable(context, exception, "list accounts", connectionId, "Não foi possível consultar as contas agora.");
         }
 
         var saved = await db.OpenFinanceAccounts
             .Where(x => x.ConnectionId == connection.Id)
             .ToDictionaryAsync(x => x.ProviderAccountId, ct);
         var now = DateTimeOffset.UtcNow;
-        foreach (var external in providerAccounts.Results)
+        foreach (var external in providerAccounts)
         {
             // An account without id or from another item means a corrupted response: abort it all (503 in the filter).
-            if (string.IsNullOrWhiteSpace(external.Id) || external.ItemId != connection.ProviderItemId)
-                throw new PluggyDependencyException("Provider account without a valid link to the item.");
+            if (string.IsNullOrWhiteSpace(external.Id) || external.ConnectionId != connection.ProviderItemId)
+                throw new OpenFinanceProviderException("Provider account without a valid link to the item.");
 
             var type = external.Type ?? UnknownAccountType;
             if (saved.TryGetValue(external.Id, out var account))
             {
                 account.Update(type, external.Subtype, external.Number, external.Name,
-                    external.MarketingName, external.Balance, external.CurrencyCode, now);
+                    external.MarketingName, external.Balance, external.Currency, now);
             }
             else
             {
                 db.OpenFinanceAccounts.Add(new OpenFinanceAccount(
                     Guid.NewGuid(), connection.PersonId, connection.Id, external.Id,
                     type, external.Subtype, external.Number, external.Name, external.MarketingName,
-                    external.Balance, external.CurrencyCode, now));
+                    external.Balance, external.Currency, now));
             }
         }
 
-        var institutionName = providerAccounts.Results
+        var institutionName = providerAccounts
             .Select(x => x.Name)
             .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
         if (IsProviderPlaceholderName(connection.Institution) && institutionName is not null)
             connection.Update(institutionName, connection.Status, connection.ProviderUpdatedAt);
 
         await db.SaveChangesAsync(ct);
-        return Results.Ok(new { total = providerAccounts.Total });
+        return Results.Ok(new { total = providerAccounts.Count });
     }
 
     private static async Task<IResult> ListAccountsAsync(
@@ -103,7 +103,7 @@ public static partial class OpenFinanceEndpoints
     /// keyword classifier. Reconciliation runs at the end.
     /// </summary>
     private static async Task<IResult> SyncTransactionsAsync(
-        Guid accountId, AssistantDbContext db, IPluggyClient pluggy, ReconciliationService reconciliation,
+        Guid accountId, AssistantDbContext db, IOpenFinanceProvider provider, ReconciliationService reconciliation,
         HttpContext context, CancellationToken ct)
     {
         var account = await db.OpenFinanceAccounts.SingleOrDefaultAsync(x => x.Id == accountId, ct);
@@ -119,20 +119,20 @@ public static partial class OpenFinanceEndpoints
         var imported = 0;
         try
         {
-            await foreach (var external in PluggyTransactionReader.ReadAllAsync(pluggy, account.ProviderAccountId, ct))
+            await foreach (var external in ProviderTransactionReader.ReadAllAsync(provider, account.ProviderAccountId, ct))
             {
-                // Inline on purpose: this way the compiler knows Description/CurrencyCode are not null.
+                // Inline on purpose: this way the compiler knows Description/Currency are not null.
                 if (string.IsNullOrWhiteSpace(external.Id)
                     || !string.Equals(external.AccountId, account.ProviderAccountId, StringComparison.Ordinal)
                     || string.IsNullOrWhiteSpace(external.Description)
-                    || string.IsNullOrWhiteSpace(external.CurrencyCode))
-                    throw new PluggyDependencyException("Provider transaction incomplete or from another account.");
+                    || string.IsNullOrWhiteSpace(external.Currency))
+                    throw new OpenFinanceProviderException("Provider transaction incomplete or from another account.");
 
                 var now = DateTimeOffset.UtcNow;
                 if (saved.TryGetValue(external.Id, out var transaction))
                 {
                     transaction.Update(external.Date, external.Description, external.Amount,
-                        external.CurrencyCode, external.Status, external.Type, now);
+                        external.Currency, external.Status, external.Type, now);
                     transaction.SuggestCategory(SuggestCategory(transaction, rules));
                 }
                 else if (seenIds.Add(external.Id))
@@ -140,16 +140,16 @@ public static partial class OpenFinanceEndpoints
                     var created = new OpenFinanceTransaction(
                         Guid.NewGuid(), account.PersonId, account.Id, external.Id,
                         external.Date, external.Description, external.Amount,
-                        external.CurrencyCode, external.Status, external.Type, now);
+                        external.Currency, external.Status, external.Type, now);
                     created.SuggestCategory(SuggestCategory(created, rules));
                     db.OpenFinanceTransactions.Add(created);
                     imported++;
                 }
             }
         }
-        catch (PluggyDependencyException exception)
+        catch (OpenFinanceProviderException exception)
         {
-            return PluggyUnavailable(context, exception, "list transactions", accountId, "Não foi possível consultar as transações agora.");
+            return ProviderUnavailable(context, exception, "list transactions", accountId, "Não foi possível consultar as transações agora.");
         }
 
         await db.SaveChangesAsync(ct);

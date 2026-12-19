@@ -1,17 +1,15 @@
-using Finance.Infrastructure.Pluggy;
-using Microsoft.Extensions.Options;
+using Finance.Infrastructure.OpenFinance;
 
 namespace Finance.Infrastructure.Assistant;
 
-public sealed class OpenFinanceOwnership(IOptions<PluggyOptions> options, ICurrentPerson person)
+public sealed class OpenFinanceOwnership(ICurrentPerson person)
 {
-    public bool BelongsToCurrentPerson(PluggyItem item)
-    {
-        if (person.Id == Guid.Empty) return false;
-        // An explicit link at the provider can never be overridden by the local fallback.
-        if (!string.IsNullOrWhiteSpace(item.ClientUserId))
-            return Guid.TryParse(item.ClientUserId, out var owner) && owner == person.Id;
-        return options.Value.LegacyItemOwners.TryGetValue(item.Id, out var legacyOwner)
-            && legacyOwner == person.Id;
-    }
+    /// <summary>
+    /// True only when the provider names the logged-in person as the owner. How the provider
+    /// knows the owner (its own field, a legacy list) is the adapter's business.
+    /// </summary>
+    public bool BelongsToCurrentPerson(ProviderConnection connection) =>
+        person.Id != Guid.Empty
+        && Guid.TryParse(connection.OwnerId, out var owner)
+        && owner == person.Id;
 }

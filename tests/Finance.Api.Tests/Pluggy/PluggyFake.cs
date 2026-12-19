@@ -9,8 +9,10 @@ internal sealed class PluggyFake : IPluggyClient
     public Func<string, string?, PluggyTransactionsResponse> Transactions { get; set; }
         = (_, _) => new(0, [], null);
     public bool Unavailable { get; set; }
+    /// <summary>What <see cref="GetItemAsync"/> throws while <see cref="Unavailable"/>.</summary>
+    public PluggyDependencyException Failure { get; set; } = new("Unavailable");
     public Task<PluggyItem> GetItemAsync(string itemId, CancellationToken cancellationToken)
-        => Unavailable ? throw new PluggyDependencyException("Unavailable")
+        => Unavailable ? throw Failure
             : Task.FromResult(Items.Single(x => x.Id == itemId));
     public Task<PluggyItemsResponse> ListItemsAsync(CancellationToken cancellationToken)
         => Task.FromResult(new PluggyItemsResponse(Items.Count, Items));

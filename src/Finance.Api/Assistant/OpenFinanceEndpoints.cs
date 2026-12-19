@@ -1,11 +1,11 @@
 using Finance.Domain.Assistant;
 using Finance.Infrastructure.Assistant;
-using Finance.Infrastructure.Pluggy;
+using Finance.Infrastructure.OpenFinance;
 
 namespace Finance.Api.Assistant;
 
 /// <summary>
-/// Open Finance (Pluggy) routes, split by subject into partial files: Connections, Sync,
+/// Open Finance routes (the aggregator is behind IOpenFinanceProvider; today, Pluggy), split by subject into partial files: Connections, Sync,
 /// History, Categories and Reconciliation.
 /// </summary>
 /// <remarks>
@@ -40,22 +40,28 @@ public static partial class OpenFinanceEndpoints
     private static IResult NotFound(HttpContext context, string message)
         => AssistantProblems.Error(context, 404, "not_found", message);
 
+    /// <summary>
+    /// The error code the app receives when the aggregator fails. It keeps the old name: it is part
+    /// of the API contract, and the app's messages do not depend on which aggregator is behind it.
+    /// </summary>
+    internal const string ProviderUnavailableCode = "pluggy_unavailable";
+
     /// <summary>Logs the provider failure without personal data and returns 503 to the app.</summary>
-    private static IResult PluggyUnavailable(
-        HttpContext context, PluggyDependencyException exception,
+    private static IResult ProviderUnavailable(
+        HttpContext context, OpenFinanceProviderException exception,
         string action, object? resource, string messageForPerson)
     {
-        LogPluggyFailure(context, exception, action, resource);
-        return AssistantProblems.Error(context, 503, "pluggy_unavailable", messageForPerson);
+        LogProviderFailure(context, exception, action, resource);
+        return AssistantProblems.Error(context, 503, ProviderUnavailableCode, messageForPerson);
     }
 
-    private static void LogPluggyFailure(
-        HttpContext context, PluggyDependencyException exception, string action, object? resource)
+    private static void LogProviderFailure(
+        HttpContext context, OpenFinanceProviderException exception, string action, object? resource)
     {
         context.RequestServices.GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Finance.Pluggy")
+            .CreateLogger("Finance.OpenFinance")
             .LogWarning(
-                "Pluggy failed to {Action}. Resource: {Resource}; Operation: {Operation}; Provider status: {Status}; Correlation: {Correlation}",
+                "The Open Finance provider failed to {Action}. Resource: {Resource}; Operation: {Operation}; Provider status: {Status}; Correlation: {Correlation}",
                 action,
                 resource ?? "-",
                 exception.Operation ?? action,
