@@ -203,9 +203,14 @@ public static partial class OpenFinanceEndpoints
         await using var dbTransaction = await db.Database.BeginTransactionAsync(ct);
         var accounts = db.OpenFinanceAccounts.Where(x => x.ConnectionId == connectionId && x.PersonId == person.Id);
         var accountIds = accounts.Select(x => x.Id);
+        var transactions = db.OpenFinanceTransactions.Where(x => x.PersonId == person.Id && accountIds.Contains(x.AccountId));
+        var transactionIds = transactions.Select(x => x.Id);
+        // The other side of a transfer may live in another connection: unpair it first, or it would
+        // keep pointing at a deleted row and break every later reconciliation.
         await db.OpenFinanceTransactions
-            .Where(x => x.PersonId == person.Id && accountIds.Contains(x.AccountId))
-            .ExecuteDeleteAsync(ct);
+            .Where(x => x.PersonId == person.Id && x.CounterpartId != null && transactionIds.Contains(x.CounterpartId.Value))
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.CounterpartId, (Guid?)null), ct);
+        await transactions.ExecuteDeleteAsync(ct);
         await accounts.ExecuteDeleteAsync(ct);
         await db.OpenFinanceConnections
             .Where(x => x.Id == connectionId && x.PersonId == person.Id)

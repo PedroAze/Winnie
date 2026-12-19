@@ -62,6 +62,23 @@ public sealed class TransactionReconciliationTests
     }
 
     [Fact]
+    public void ABrokenPairIsForgottenAndTheTransactionCanPairAgain()
+    {
+        var outgoing = NewTransaction(-100m, "DEBIT");
+        var gone = NewTransaction(100m, "CREDIT");
+        var replacement = NewTransaction(100m, "CREDIT");
+        OpenFinanceTransaction.Pair(outgoing, gone);
+
+        outgoing.ForgetBrokenPair();
+
+        Assert.Null(outgoing.CounterpartId);
+        Assert.False(outgoing.IsInternalMovement);
+        Assert.False(outgoing.CounterpartRejected);
+        OpenFinanceTransaction.Pair(outgoing, replacement);
+        Assert.Equal(replacement.Id, outgoing.CounterpartId);
+    }
+
+    [Fact]
     public void UnpairAndRejectRequireTransactionsPairedWithEachOther()
     {
         var outgoing = NewTransaction(-500m, "DEBIT");
