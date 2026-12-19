@@ -32,7 +32,7 @@ Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.
 
 ## Fase 4 — Demais telas (US3), na ordem de uso
 
-> **Pausada em 19/12/2026.** O trial do Pluggy expirou em 13/12/2026; a T022 espera uma conexão real (issue #31) e a T024 e a Fase 5 não começaram. Retomar quando a questão do agregador estiver resolvida (plano do Pluggy para uso não comercial ou outro provedor).
+> **Pausada de 13 a 19/12/2026** (trial do Pluggy expirado; acesso de volta pelo Pluggy Demo App). Retomada: a T022 ainda espera uma conexão real (issue #31) e a T024 é a próxima.
 
 Cada item aplica a regra (a)–(e) do topo.
 

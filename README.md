@@ -8,7 +8,7 @@ Winnie is a C# study project: an ASP.NET Core API, an Android app and a local Po
 
 It is **not a bank**: it makes no payments, moves no money, and does not present imported numbers as the institution's official balance.
 
-> **Status (December 2026): paused.** The Pluggy trial account (the Open Finance aggregator Winnie uses) expired on 2026-12-13, so new bank connections and syncs may fail. Data already imported keeps working locally. The migration of the Android screens to .NET MAUI Blazor Hybrid ([spec 020](specs/020-migracao-maui/tasks.md)) stopped in Phase 4: "Conectar banco" still needs a real end-to-end connection ([#31](https://github.com/PedroAze/Winnie/issues/31)), and sign-up/password recovery and retiring the old app were not started. Work resumes once the provider question is settled (a Pluggy plan for non-commercial use, or another aggregator).
+> **Status (December 2026): resumed.** The Pluggy trial account expired on 2026-12-13 and the API was disabled ("Client is disabled"). Access came back on 2026-12-19 by reactivating the **Pluggy Demo App** in the Pluggy dashboard, which reads the bank connections made in Meu Pluggy for personal use. Testing the first sync after that found and fixed a real bug: removing a connection left transfer pairs pointing at deleted rows, and every later transaction sync failed (#36). In the migration to .NET MAUI Blazor Hybrid ([spec 020](specs/020-migracao-maui/tasks.md)), "Conectar banco" still needs a real end-to-end connection ([#31](https://github.com/PedroAze/Winnie/issues/31)).
 
 ## What works today
 
@@ -46,7 +46,7 @@ Categories and enrichment are aids: some transactions may stay uncategorized or 
 
 ## Known limitations
 
-- The Pluggy trial expired (2026-12-13): connecting a bank and syncing depend on the aggregator account and may fail until it is sorted out (see the status note above).
+- Bank data comes through the Pluggy Demo App (free, personal use): data refreshes about once a day at Pluggy, and new connections are made in Meu Pluggy. If the API logs Pluggy answering 401 "Client is disabled", the Demo App must be reactivated in the Pluggy dashboard; until then syncs answer 503. Since spec 022 the aggregator sits behind `IOpenFinanceProvider`, so moving to another one means a new adapter and its connection widget.
 - The Oracle deployment is prepared but has not been run (no free capacity in the region on the first attempt).
 - The Android app is built locally but not in CI; its only automated check is an instrumentation test run on a device.
 - The Open Finance screen shows up to 100 transactions of an account; the history screen pages through all of them on the server.
