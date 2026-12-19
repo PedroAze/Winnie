@@ -8,6 +8,8 @@ O Winnie é um projeto de estudo em C#. Ele reúne uma API ASP.NET Core, um apli
 
 Ele **não é um banco**: não faz pagamentos, não movimenta dinheiro e não apresenta os números importados como saldo oficial da instituição.
 
+> **Status (dezembro de 2026): pausado.** O trial da conta no Pluggy (o agregador de Open Finance que o Winnie usa) expirou em 13/12/2026, então conectar banco e sincronizar podem falhar. Os dados já importados continuam funcionando localmente. A migração das telas Android para .NET MAUI Blazor Hybrid ([spec 020](specs/020-migracao-maui/tasks.md)) parou na Fase 4: "Conectar banco" ainda precisa de uma conexão real de ponta a ponta ([#31](https://github.com/PedroAze/Winnie/issues/31)), e cadastro/recuperação de senha e a aposentadoria do app antigo não começaram. O trabalho volta quando a questão do provedor estiver resolvida (um plano do Pluggy para uso não comercial ou outro agregador).
+
 ## O que já funciona
 
 - cadastro, confirmação de email, login e perfil pessoal;
@@ -42,6 +44,7 @@ As categorias e o enriquecimento são auxiliares: alguns lançamentos podem cont
 
 ## Limitações conhecidas
 
+- O trial do Pluggy expirou (13/12/2026): conectar banco e sincronizar dependem da conta no agregador e podem falhar até isso ser resolvido (ver o aviso de status no topo).
 - A publicação na Oracle está preparada mas não foi executada (faltou capacidade gratuita na região na primeira tentativa).
 - O app Android é compilado localmente, não no CI; a única verificação automatizada dele é um teste instrumentado rodado no aparelho.
 - A tela Open Finance mostra até 100 transações de uma conta; a tela de histórico pagina todas no servidor.

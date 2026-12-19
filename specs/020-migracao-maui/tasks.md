@@ -32,6 +32,8 @@ Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.
 
 ## Fase 4 — Demais telas (US3), na ordem de uso
 
+> **Pausada em 19/12/2026.** O trial do Pluggy expirou em 13/12/2026; a T022 espera uma conexão real (issue #31) e a T024 e a Fase 5 não começaram. Retomar quando a questão do agregador estiver resolvida (plano do Pluggy para uso não comercial ou outro provedor).
+
 Cada item aplica a regra (a)–(e) do topo.
 
 - [X] T018 Histórico (`HistoryActivity`) e Detalhe da transação (`TransactionDetailActivity`). *`HistoryService`/`TransactionReviewService` no Mobile.Core (16 testes); telas antigas validadas byte a byte no S24; páginas Blazor com 15 testes bUnit, validadas no S24 (abrir, filtrar, detalhe, voltar). O filtro sobrevive à ida ao detalhe; "Voltar" usa o histórico da WebView, igual à tecla do Android. Revisão não foi salva no aparelho para não mexer em dado real.*
