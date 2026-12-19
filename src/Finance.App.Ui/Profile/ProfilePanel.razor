@@ -1,0 +1,94 @@
+@*
+  The old ProfileActivity and PreferencesActivity in one page (the old menu already grouped them
+  as "Perfil e preferências"). Same name and hidden-values settings (ProfileService, IDisplaySettings).
+  Differences on purpose (spec 020, T023):
+  - the name is checked before saving (1 to 100 characters), with a message that says so;
+  - no "Consultar perfil": the name loads when the page opens;
+  - no "Usar tema escuro": the old app saved the choice but nothing ever read it;
+  - no second "Sair" or links to other screens: they are on the dashboard; "Pendências" and
+    notification capture were discontinued.
+*@
+@inject ProfileService Profile
+@inject IDisplaySettings Display
+
+<header class="page-header">
+    <BackButton />
+    <h1>Perfil e preferências</h1>
+</header>
+<p class="muted">Seus registros ficam separados dos de outras pessoas.</p>
+
+<h2>Identificação</h2>
+<form @onsubmit="SaveAsync" novalidate>
+    <label for="display-name">Como você quer ser chamado?</label>
+    <input id="display-name" @bind="name" @bind:event="oninput" maxlength="100" disabled="@(busy || !loaded)" autocomplete="nickname" />
+    <StatusMessage Text="@status" IsError="statusIsError" />
+    <PrimaryButton Text="Salvar perfil" BusyText="Salvando..." Type="submit" Busy="busy" Disabled="!loaded" />
+</form>
+
+<h2>Privacidade</h2>
+<label class="switch">
+    <input type="checkbox" checked="@hideValues" @onchange="ToggleHideValues" />
+    <span>Ocultar valores financeiros</span>
+</label>
+<p class="muted">Vale para todas as telas, como o botão do dashboard.</p>
+
+@code {
+    private string? name;
+    private bool loaded;
+    private bool hideValues;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        hideValues = Display.HideValues;
+        await RunAsync("Carregando perfil...", async () =>
+        {
+            name = await Profile.LoadNameAsync();
+            loaded = true;
+            return null;
+        }, ProfileService.LoadFailed);
+    }
+
+    private Task SaveAsync()
+    {
+        if (ProfileService.Check(name) is { } invalid)
+        {
+            (status, statusIsError) = (invalid, true);
+            return Task.CompletedTask;
+        }
+        return RunAsync("Salvando...", async () =>
+        {
+            await Profile.SaveNameAsync(name);
+            return ProfileService.Saved;
+        });
+    }
+
+    private void ToggleHideValues(ChangeEventArgs e)
+    {
+        hideValues = e.Value is true;
+        Display.HideValues = hideValues;
+    }
+
+    // One action at a time; the action returns what to say, or null for nothing.
+    private async Task RunAsync(string working, Func<Task<string?>> action, string? failure = null)
+    {
+        if (busy) return;
+        busy = true;
+        (status, statusIsError) = (working, false);
+        try
+        {
+            status = await action();
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            // A dead connection keeps the app's usual message; an API refusal uses the screen's own.
+            (status, statusIsError) = (failure is not null && exception is ApiFailure ? failure : FailureMessage.Of(exception), true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
