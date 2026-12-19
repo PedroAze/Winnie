@@ -2,7 +2,7 @@
 
 **Funcionalidade**: 022-porta-open-finance
 **Criada em**: 19/12/2026
-**Status**: em andamento
+**Status**: implementada
 
 ## Objetivo
 
@@ -30,14 +30,16 @@ Deixar o Pluggy como **uma implementação** de um provedor de Open Finance, e n
 
 **D3 — O cliente HTTP do Pluggy continua como está.** `PluggyClient`, `IPluggyClient`, os contratos JSON e os testes deles não mudam; o adaptador `PluggyProvider` fica por cima. Assim o refactor não toca na autenticação nem no tratamento de erros HTTP, que já têm testes.
 
-**D4 — Fora do escopo.**
+**D4 — Os testes da API continuam trocando o cliente do Pluggy, não a porta.** A ideia inicial era trocar o `PluggyFake` por um dublê da porta. Na implementação ficou melhor o contrário: os testes de integração continuam registrando o `PluggyFake` no lugar do `IPluggyClient`, e o `PluggyProvider` real fica entre ele e a API. Assim os testes existentes rodam **sem nenhuma mudança** (a melhor prova de que um refactor não mudou comportamento) e, de quebra, exercitam o adaptador em todos os cenários. Só os testes da regra de dono e do leitor de páginas foram reescritos, porque as assinaturas mudaram.
+
+**D5 — Fora do escopo.**
 - Escolher ou integrar outro agregador (a pesquisa de alternativas é separada).
 - O widget de conexão nos apps (`PluggyConnectPage`, `ConnectBankPage`). Cada provedor tem o próprio fluxo de consentimento; quando houver um segundo, a API pode devolver o nome do provedor junto com o token para o app escolher a página.
 - A regra de sinal das transações (`DEBIT`/`CREDIT`, spec 019) foi medida em dados do Pluggy. Um provedor novo exige medir de novo antes de confiar nos resumos.
 
 ## Critérios de aceite
 
-1. Todos os testes atuais passam. Nos testes, muda só o dublê: `PluggyFake` dá lugar a um dublê da porta.
-2. Fora de `Finance.Infrastructure/Pluggy`, o único lugar da API que cita o Pluggy é o registro de serviços (`AssistantSetup`). Verificável com busca no código.
+1. Todos os testes atuais passam, e os de integração da API sem nenhuma mudança (D4).
+2. Fora de `Finance.Infrastructure/Pluggy`, nenhum tipo do Pluggy é usado na API e na Infrastructure; o único lugar que os nomeia é o registro de serviços (`AssistantSetup`). Comentários que descrevem dados medidos no Pluggy (tipos de conta, nome genérico da instituição) continuam, porque falam de fatos dos dados. O código de erro `pluggy_unavailable` também fica: é contrato com o app.
 3. O adaptador tem testes próprios: mapeamento dos campos, dono pelo `clientUserId`, dono legado, vínculo explícito inválido que não cai no legado, e erro do cliente virando `OpenFinanceProviderException`.
 4. O JSON dos endpoints de Open Finance não muda (os testes de contrato da API cobrem).
