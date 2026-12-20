@@ -27,6 +27,9 @@ internal sealed class RoutedApi : HttpMessageHandler
     /// <summary>Body of every request ("" when there is none), in order.</summary>
     public List<string> Bodies { get; } = [];
 
+    /// <summary>Authorization header of every request (null when there is none), in order.</summary>
+    public List<string?> Authorizations { get; } = [];
+
     public AssistantClient Client { get; }
 
     public RoutedApi() =>
@@ -51,6 +54,7 @@ internal sealed class RoutedApi : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath;
         Calls.Add(request.RequestUri.PathAndQuery);
         Methods.Add(request.Method);
+        Authorizations.Add(request.Headers.Authorization?.ToString());
         // The client disposes each request after sending it, so the body is read while it arrives.
         Bodies.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken));
         // The last matching route wins, so a test can override a shared answer.
