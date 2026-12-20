@@ -1,0 +1,91 @@
+@*
+  The old SignUpActivity: create an account and resend the confirmation email (AccountAccessService).
+  Differences on purpose (spec 020, T024):
+  - the password rule is checked before sending: the API answers a weak password with a generic
+    "confira os campos", which does not say what is wrong;
+  - no "Voltar para entrar" button: the back button at the top (and Android's) returns to the login.
+*@
+@page "/cadastro"
+@inject AccountAccessService Access
+
+<header class="page-header">
+    <BackButton />
+    <h1>Criar seu acesso</h1>
+</header>
+<p class="muted">Cadastre um email e confirme a mensagem recebida antes de entrar.</p>
+
+<form @onsubmit="RegisterAsync" novalidate>
+    <label for="email">Email</label>
+    <input id="email" type="email" inputmode="email" autocomplete="username" @ref="emailInput"
+           @bind="email" @bind:event="oninput" disabled="@busy" aria-invalid="@Invalid(AccessField.Email)" />
+
+    <label for="password">Senha</label>
+    <input id="password" type="password" autocomplete="new-password" aria-describedby="password-rule" @ref="passwordInput"
+           @bind="password" @bind:event="oninput" disabled="@busy" aria-invalid="@Invalid(AccessField.Password)" />
+    <p id="password-rule" class="field-hint">@AccountAccessService.PasswordRule</p>
+
+    <StatusMessage Text="@status" IsError="statusIsError" />
+    <PrimaryButton Text="Cadastrar" BusyText="Enviando..." Type="submit" Busy="busy" />
+</form>
+
+<button type="button" class="secondary-button resend" disabled="@busy" @onclick="ResendAsync">Reenviar confirmação</button>
+
+@code {
+    private ElementReference emailInput;
+    private ElementReference passwordInput;
+    private string? email;
+    private string? password;
+    private AccessField? invalidField;
+    private string? status;
+    private bool statusIsError;
+    private bool busy;
+
+    private string? Invalid(AccessField field) => invalidField == field ? "true" : null;
+
+    private Task RegisterAsync()
+    {
+        var problem = AccountAccessService.CheckSignUp(email, password);
+        if (problem is null && AccountAccessService.CheckPasswordRule(password) is { } weak)
+            problem = new AccessProblem(AccessField.Password, weak);
+        return RunAsync(problem, async () =>
+        {
+            await Access.RegisterAsync(email!, password!);
+            password = null;
+            return AccountAccessService.Registered;
+        });
+    }
+
+    private Task ResendAsync() =>
+        RunAsync(AccountAccessService.CheckEmail(email), async () =>
+        {
+            await Access.ResendConfirmationAsync(email!);
+            return AccountAccessService.ConfirmationResent;
+        });
+
+    // A field to fix is pointed at and nothing is sent; otherwise one request at a time.
+    private async Task RunAsync(AccessProblem? problem, Func<Task<string>> action)
+    {
+        if (busy) return;
+        invalidField = problem?.Field;
+        if (problem is not null)
+        {
+            (status, statusIsError) = (problem.Message, true);
+            await (problem.Field == AccessField.Email ? emailInput : passwordInput).FocusAsync();
+            return;
+        }
+        busy = true;
+        (status, statusIsError) = ("Aguarde...", false);
+        try
+        {
+            (status, statusIsError) = (await action(), false);
+        }
+        catch (Exception exception) when (exception is ApiFailure or HttpRequestException or TaskCanceledException)
+        {
+            (status, statusIsError) = (FailureMessage.Of(exception), true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
