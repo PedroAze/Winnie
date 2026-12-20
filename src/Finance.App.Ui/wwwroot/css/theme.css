@@ -108,6 +108,17 @@ input:disabled {
     opacity: 0.6;
 }
 
+/* A line under a field saying what it accepts (like the password rule). */
+.field-hint {
+    margin: var(--space-xs) 0 0;
+    color: var(--color-muted);
+    font-size: var(--font-size-small);
+}
+
+input[aria-invalid="true"] {
+    border-color: var(--color-negative);
+}
+
 form .primary-button,
 form .status {
     margin-top: var(--space-lg);

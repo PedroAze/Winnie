@@ -39,6 +39,7 @@ public sealed class FakeApi : HttpMessageHandler
         context.Services.AddSingleton(api.Session);
         context.Services.AddSingleton(client);
         context.Services.AddSingleton(new SignInService(client));
+        context.Services.AddSingleton(new AccountAccessService(client));
         context.Services.AddSingleton(new DashboardLoader(client));
         context.Services.AddSingleton(new MonthlyFlowService(client));
         context.Services.AddSingleton(new HistoryService(client));

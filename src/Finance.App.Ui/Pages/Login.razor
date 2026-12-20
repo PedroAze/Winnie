@@ -24,6 +24,9 @@
     <PrimaryButton Text="Entrar" BusyText="Entrando..." Type="submit" Busy="isSigningIn" />
 </form>
 
+<button type="button" class="secondary-button sign-up" disabled="@isSigningIn" @onclick="() => Navigation.NavigateTo(Routes.SignUp)">Criar cadastro</button>
+<button type="button" class="secondary-button recover" disabled="@isSigningIn" @onclick="() => Navigation.NavigateTo(Routes.PasswordRecovery)">Esqueci minha senha</button>
+
 <p class="muted notice">Use a senha do assistente. Nunca informe sua senha bancária.</p>
 
 @code {

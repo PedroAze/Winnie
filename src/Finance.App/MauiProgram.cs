@@ -20,6 +20,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(services =>
             new AssistantClient(ApiHttpClient.Create(), services.GetRequiredService<Session>()));
         builder.Services.AddSingleton<SignInService>();
+        builder.Services.AddSingleton<AccountAccessService>();
         builder.Services.AddSingleton<DashboardLoader>();
         builder.Services.AddSingleton<MonthlyFlowService>();
         builder.Services.AddSingleton<HistoryService>();
