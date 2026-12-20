@@ -32,7 +32,7 @@ Decisões D1 (Blazor Hybrid), D3 (lado a lado) e D6 (CSS próprio) de [research.
 
 ## Fase 4 — Demais telas (US3), na ordem de uso
 
-> **Pausada de 13 a 19/12/2026** (trial do Pluggy expirado; acesso de volta pelo Pluggy Demo App). Retomada: a T022 ainda espera uma conexão real (issue #31) e a T024 é a próxima.
+> **Pausada de 13 a 19/12/2026** (trial do Pluggy expirado; acesso de volta pelo Pluggy Demo App). Retomada: a T022 ainda espera uma conexão real (issue #31); a T024 foi concluída em 20/12/2026.
 
 Cada item aplica a regra (a)–(e) do topo.
 
@@ -42,7 +42,7 @@ Cada item aplica a regra (a)–(e) do topo.
 - [X] T021 Contas (`OpenFinanceActivity`). *`ConnectionsService` (11 testes); tela antiga idêntica byte a byte no S24 (conexões, contas e transações); três páginas Blazor com 16 testes bUnit, resumos iguais aos do app antigo no S24 e Voltar físico percorrendo os três níveis. Remover pede confirmação inline e volta para a lista; remoção e sincronização não foram executadas no aparelho (só confirmar → cancelar).*
 - [ ] T022 Conectar banco (`ConnectOpenFinanceActivity`): página MAUI em XAML com `WebView` (D4); validar a conexão de um banco real de ponta a ponta. *Feito: `PluggyConnectPage`/`BankConnectionService` no Mobile.Core (15 testes); tela antiga idêntica antes/depois no S24 (widget carrega, Back volta); página XAML no app novo, aberta pelo dashboard (3 testes bUnit), widget carrega no S24. **Pendente: conexão de um banco real** — o trial do Pluggy expirou em 13/12/2026 (issue #31). Fica aberta até essa validação, antes da Fase 5.*
 - [X] T023 Perfil (`ProfileActivity`) e Preferências (`PreferencesActivity`). *`ProfileService` (8 testes); telas antigas idênticas byte a byte no S24; uma página Blazor "Perfil e preferências" com 9 testes bUnit, mesmo nome do app antigo no S24 e "Ocultar valores" valendo no dashboard (ajuste restaurado depois). O nome é conferido antes de salvar; "Usar tema escuro" não migrou (nada lia a escolha). Salvar não foi exercitado no aparelho para não gravar dado real.*
-- [ ] T024 Cadastro (`SignUpActivity`) e Recuperação de senha (`PasswordRecoveryActivity`).
+- [X] T024 Cadastro (`SignUpActivity`) e Recuperação de senha (`PasswordRecoveryActivity`). *`AccountAccessService` (23 testes, incluindo que nenhuma chamada leva token); telas antigas usam o serviço e foram conferidas pelo código, não no S24: o login antigo só aparece depois de "Sair"/"Encerrar sessão", que revogam a sessão na API, então os 41 textos das telas do master foram comparados com o código novo (todos iguais) e a ordem das validações ficou a mesma. Páginas Blazor `/cadastro` e `/recuperar-senha`, abertas pelo login, com 15 testes bUnit; validadas no S24 com o app novo deslogado (dados locais limpos com consentimento): telas, validações sem chamar a API e Voltar. A regra da senha é conferida antes de enviar; "Limpar acesso deste aparelho" não migrou (o `SecureTokenStore` já descarta sessão ilegível e a página só abre deslogado). Cadastro e troca de senha reais não foram exercitados (API desligada durante a validação).*
 
 Não migram: `ReviewActivity` e `SourcesActivity` (captura descontinuada).
 
