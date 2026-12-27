@@ -10,6 +10,10 @@ Ele **não é um banco**: não faz pagamentos, não movimenta dinheiro e não ap
 
 > **Status (dezembro de 2026): retomado.** O trial da conta no Pluggy expirou em 13/12/2026 e a API foi desativada ("Client is disabled"). O acesso voltou em 19/12/2026 reativando o **Pluggy Demo App** no painel do Pluggy, que lê as conexões bancárias feitas no Meu Pluggy para uso pessoal. O teste do primeiro sync depois disso achou e corrigiu um bug real: remover uma conexão deixava pares de transferência apontando para linhas apagadas, e todo sync de transações seguinte falhava (#36). Na migração para .NET MAUI Blazor Hybrid ([spec 020](specs/020-migracao-maui/tasks.md)), "Conectar banco" ainda precisa de uma conexão real de ponta a ponta ([#31](https://github.com/PedroAze/Winnie/issues/31)).
 
+## Como isso é construído
+
+Estou aprendendo C#/.NET através desse projeto, e construo com uso forte e deliberado do Claude (assistente de IA da Anthropic) em vez de escrever cada linha na mão. O fluxo é spec-first, não "pede e aceita": cada funcionalidade começa como uma spec escrita e uma lista de tarefas em `specs/` (usando [Spec-Kit](https://github.com/github/spec-kit)) antes de qualquer código ser gerado, e nada entra sem compilar limpo e passar nos testes do CI (veja [Integração contínua](#integração-contínua)). Eu reviso cada mudança, peço pra IA justificar decisões não óbvias, e as [Decisões de design](#decisões-de-design) abaixo são as que eu consigo explicar e defender, não só as que passaram no build. Bug real encontrado no caminho ganhou um teste que falha, commitado antes do fix — os dois problemas de cross-platform no CI, e o bug de pares pendurados acima, são exemplos disso. Esse repositório é tanto um registro de eu aprendendo a dirigir e auditar desenvolvimento assistido por IA quanto um app financeiro.
+
 ## O que já funciona
 
 - cadastro, confirmação de email, login e perfil pessoal;

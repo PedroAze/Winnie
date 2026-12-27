@@ -10,6 +10,10 @@ It is **not a bank**: it makes no payments, moves no money, and does not present
 
 > **Status (December 2026): resumed.** The Pluggy trial account expired on 2026-12-13 and the API was disabled ("Client is disabled"). Access came back on 2026-12-19 by reactivating the **Pluggy Demo App** in the Pluggy dashboard, which reads the bank connections made in Meu Pluggy for personal use. Testing the first sync after that found and fixed a real bug: removing a connection left transfer pairs pointing at deleted rows, and every later transaction sync failed (#36). In the migration to .NET MAUI Blazor Hybrid ([spec 020](specs/020-migracao-maui/tasks.md)), "Conectar banco" still needs a real end-to-end connection ([#31](https://github.com/PedroAze/Winnie/issues/31)).
 
+## How this is built
+
+I'm learning C#/.NET through this project, and I build it with heavy, deliberate use of Claude (Anthropic's AI coding assistant) rather than writing every line by hand. The workflow is spec-first, not prompt-and-accept: each feature starts as a written spec and a task breakdown in `specs/` (using [Spec-Kit](https://github.com/github/spec-kit)) before any code is generated, and nothing merges unless it builds clean and passes its tests in CI (see [Continuous integration](#continuous-integration)). I review every change, ask the AI to justify non-obvious decisions, and the [Design decisions](#design-decisions) below are the ones I can explain and defend, not just ones that happened to pass. Real bugs found along the way got a failing test committed first, then the fix — the two cross-platform issues under CI, and the dangling-pair bug above, are examples. Treat this repo as much as a log of me learning to direct and audit AI-assisted development as it is a finance app.
+
 ## What works today
 
 - sign-up, email confirmation, login and profile;
