@@ -12,7 +12,9 @@ It is **not a bank**: it makes no payments, moves no money, and does not present
 
 ## How this is built
 
-I'm learning C#/.NET through this project, and I build it with heavy, deliberate use of Claude (Anthropic's AI coding assistant) rather than writing every line by hand. The workflow is spec-first, not prompt-and-accept: each feature starts as a written spec and a task breakdown in `specs/` (using [Spec-Kit](https://github.com/github/spec-kit)) before any code is generated, and nothing merges unless it builds clean and passes its tests in CI (see [Continuous integration](#continuous-integration)). I review every change, ask the AI to justify non-obvious decisions, and the [Design decisions](#design-decisions) below are the ones I can explain and defend, not just ones that happened to pass. Real bugs found along the way got a failing test committed first, then the fix — the two cross-platform issues under CI, and the dangling-pair bug above, are examples. Treat this repo as much as a log of me learning to direct and audit AI-assisted development as it is a finance app.
+Most of the code was written with Claude, Anthropic's AI assistant, and most commits carry a `Co-Authored-By` line for it. I'm still learning C#/.NET and working towards being able to explain all of it.
+
+Features are described in `specs/` with [Spec-Kit](https://github.com/github/spec-kit), and GitHub Actions builds the backend and runs its tests on every push and pull request (see [Continuous integration](#continuous-integration)).
 
 ## What works today
 

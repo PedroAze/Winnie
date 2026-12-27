@@ -12,7 +12,9 @@ Ele **não é um banco**: não faz pagamentos, não movimenta dinheiro e não ap
 
 ## Como isso é construído
 
-Estou aprendendo C#/.NET através desse projeto, e construo com uso forte e deliberado do Claude (assistente de IA da Anthropic) em vez de escrever cada linha na mão. O fluxo é spec-first, não "pede e aceita": cada funcionalidade começa como uma spec escrita e uma lista de tarefas em `specs/` (usando [Spec-Kit](https://github.com/github/spec-kit)) antes de qualquer código ser gerado, e nada entra sem compilar limpo e passar nos testes do CI (veja [Integração contínua](#integração-contínua)). Eu reviso cada mudança, peço pra IA justificar decisões não óbvias, e as [Decisões de design](#decisões-de-design) abaixo são as que eu consigo explicar e defender, não só as que passaram no build. Bug real encontrado no caminho ganhou um teste que falha, commitado antes do fix — os dois problemas de cross-platform no CI, e o bug de pares pendurados acima, são exemplos disso. Esse repositório é tanto um registro de eu aprendendo a dirigir e auditar desenvolvimento assistido por IA quanto um app financeiro.
+A maior parte do código foi escrita com o Claude, assistente de IA da Anthropic, e a maioria dos commits tem uma linha `Co-Authored-By` com o nome dele. Ainda estou aprendendo C#/.NET e trabalhando para conseguir explicar o projeto inteiro.
+
+As funcionalidades são descritas em `specs/` com o [Spec-Kit](https://github.com/github/spec-kit), e o GitHub Actions compila o backend e roda os testes a cada push e pull request (veja [Integração contínua](#integração-contínua)).
 
 ## O que já funciona
 
